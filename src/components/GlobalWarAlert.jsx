@@ -96,7 +96,11 @@ export default function GlobalWarAlert() {
         setAlert({ id: m.id, att, def });
         play(8);
         if (timerRef.current) clearTimeout(timerRef.current);
-        timerRef.current = setTimeout(() => setAlert(null), 9000);
+        timerRef.current = setTimeout(() => {
+          setAlert(null);
+          // موزیک بعد از پایان اعلان جنگ از سر گرفته می‌شود
+          window.dispatchEvent(new CustomEvent('nexus-music-resume'));
+        }, 9000);
       })
       .subscribe();
     return () => {

@@ -8,7 +8,7 @@ import { cn } from '../utils/cn';
 const CLIP = '[clip-path:polygon(0_0,calc(100%-22px)_0,100%_22px,100%_100%,22px_100%,0_calc(100%-22px))]';
 const CLIP_SM = '[clip-path:polygon(0_0,calc(100%-12px)_0,100%_12px,100%_100%,12px_100%,0_calc(100%-12px))]';
 const JOKES = [
-  'تحلیلگر ارشد نکسوس: «اگر سناریوی حمله‌ات را با ایموجی بنویسی، هوش مصنوعی آن را شعر تلقی می‌کند نه جنگ!»',
+  'تحلیلگر ارشد نکسوس: «اگر سناریوی حمله‌ات را با ایموجی بنویسی، ستاد کل آن را شعر تلقی می‌کند نه جنگ!»',
   'شایعه بازار: قیمت موشک به دلیل خرید هیجانی یک فرمانده ناشناس ۳٪ بالا رفت.',
   'گزارش ویژه: یک جاسوس هنگام اسکن کشور دشمن لو رفت چون اسمش را «جاسوس۱۲۳» گذاشته بود.',
   'مصاحبه با سرباز صفر: «منتظر دستور حمله‌ام؛ فرماندهم گفته اول سناریو را با غلط املایی ننویسم.»',
@@ -105,7 +105,7 @@ export default function NexusTimes() {
               <p className="mt-4 text-sm leading-8 text-slate-300">
                 {headline ? headline.public_result : 'در ۲۴ ساعت گذشته نبردی به پایان نرسیده است؛ اما دیپلمات‌ها می‌گویند طوفان در راه است. فرماندهان در اتاق‌های جنگ خود مشغول نگارش سناریوهای تازه‌اند...'}
               </p>
-              {winnerSummary && <p className="mt-3 border-r-2 border-amber-400/50 pr-3 text-xs leading-6 text-slate-400">از تحلیل ژنرال AI: «{winnerSummary}»</p>}
+              {winnerSummary && <p className="mt-3 border-r-2 border-amber-400/50 pr-3 text-xs leading-6 text-slate-400">از تحلیل ستاد کل: «{winnerSummary}»</p>}
               <div className="mt-4 flex flex-wrap gap-2 text-[9px]">
                 <span className={cn('border border-white/10 bg-white/5 px-2 py-1 text-slate-400', CLIP_SM)}>📡 خبرنگار جنگ: رادار مرکزی</span>
                 <span className={cn('border border-white/10 bg-white/5 px-2 py-1 text-slate-400', CLIP_SM)}>⏱ {headline ? new Date(headline.finished_at || headline.created_at).toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit' }) : '—'}</span>

@@ -25,6 +25,7 @@ export default function SiteLockdown() {
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
+  const [splashDone, setSplashDone] = useState(false);
   const lockSoundPlayedRef = useRef(false);
 
   const isAdmin = profile?.role === 'admin';
@@ -63,17 +64,20 @@ export default function SiteLockdown() {
   useEffect(() => {
     let cancelled = false;
     const load = async () => {
-      const { data } = await supabase
-        .from('site_settings')
-        .select('*')
-        .eq('id', 1)
-        .maybeSingle();
+      // اگر شبکه/سوپابیس پاسخ نداد، اسپلش نباید سایت را قفل کند
+      const { data } = await Promise.race([
+        supabase.from('site_settings').select('*').eq('id', 1).maybeSingle(),
+        new Promise((resolve) => setTimeout(() => resolve({ data: null }), 5000)),
+      ]);
       if (!cancelled) {
         if (data) setSettings(data);
         setLoaded(true);
       }
     };
     load();
+
+    // سقف مطلق اسپلش: حداکثر ~۳ ثانیه
+    const cap = setTimeout(() => setSplashDone(true), 3200);
 
     const channel = supabase
       .channel('site-lockdown')
@@ -84,6 +88,7 @@ export default function SiteLockdown() {
 
     return () => {
       cancelled = true;
+      clearTimeout(cap);
       supabase.removeChannel(channel);
     };
   }, []);
@@ -114,7 +119,7 @@ export default function SiteLockdown() {
   }, [active, loaded, isAdmin]);
 
   /* ── اسپلش برند: تا آمدن وضعیت، سایت هرگز فلش نمی‌زند ── */
-  if (!loaded || authLoading) {
+  if ((!loaded || authLoading) && !splashDone) {
     return (
       <div className="fixed inset-0 z-[20000] grid place-items-center bg-[#050510]">
         <div className="relative">

@@ -32,6 +32,7 @@
   html {
     scroll-behavior: smooth;
     -webkit-tap-highlight-color: transparent;
+    overflow-x: clip;
   }
   body {
     @apply overflow-x-hidden bg-[#04060f] font-body text-slate-200 antialiased;
@@ -411,3 +412,654 @@ tbody tr:hover {
   button::after { display: none; }
   .glass:hover, .glass-strong:hover { transform: none; }
 }
+/* ═══════════════════════════════════════════════════════════════
+   NEXUS UI v7 — لایه گرافیکی «هولوگرافیک پریمیوم»
+   افزودنی و سازگار با نسخه قبل؛ هیچ کلاس قبلی حذف نشده است.
+   ═══════════════════════════════════════════════════════════════ */
+
+:root {
+  --nx-glow-strong: 0 0 0 1px rgba(34, 211, 238, 0.22), 0 18px 60px -24px rgba(34, 211, 238, 0.55);
+  --nx-ink: #03040c;
+  --nx-panel: linear-gradient(160deg, rgba(13, 20, 44, 0.92), rgba(6, 9, 22, 0.94));
+  --nx-ring-soft: 0 0 0 1px rgba(255, 255, 255, 0.06);
+  --nx-holo: linear-gradient(115deg, #22d3ee, #818cf8 38%, #e879f9 68%, #fbbf24);
+}
+
+html {
+  color-scheme: dark;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background-color: var(--nx-ink);
+  background-image:
+    radial-gradient(1200px 600px at 15% -10%, rgba(34, 211, 238, 0.12), transparent 60%),
+    radial-gradient(900px 520px at 90% 0%, rgba(232, 121, 249, 0.1), transparent 55%),
+    radial-gradient(1000px 700px at 50% 110%, rgba(129, 140, 248, 0.12), transparent 62%);
+  background-attachment: fixed;
+}
+
+/* ── هاله نورانی متحرک پشت کل صفحه ── */
+html::after {
+  content: '';
+  position: fixed;
+  inset: -25%;
+  z-index: -7;
+  pointer-events: none;
+  opacity: 0.5;
+  background:
+    conic-gradient(from 0deg at 50% 50%,
+      rgba(34, 211, 238, 0.10),
+      transparent 22%,
+      rgba(232, 121, 249, 0.10) 40%,
+      transparent 62%,
+      rgba(251, 191, 36, 0.07) 78%,
+      transparent 100%);
+  filter: blur(80px);
+  animation: nxHaloSpin 46s linear infinite;
+}
+@keyframes nxHaloSpin { to { transform: rotate(360deg); } }
+
+/* ── سطوح شیشه‌ای نسل جدید ── */
+.nx-surface {
+  position: relative;
+  border: 1px solid rgba(148, 197, 255, 0.14);
+  border-radius: var(--nx-radius);
+  background: var(--nx-panel);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 24px 60px -32px rgba(2, 6, 23, 0.95);
+  backdrop-filter: blur(14px) saturate(135%);
+  -webkit-backdrop-filter: blur(14px) saturate(135%);
+}
+
+.nx-holo-border {
+  position: relative;
+  isolation: isolate;
+}
+.nx-holo-border::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: var(--nx-holo);
+  background-size: 220% 220%;
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  animation: nxHoloShift 8s linear infinite;
+  opacity: 0.6;
+  pointer-events: none;
+  z-index: 1;
+}
+@keyframes nxHoloShift {
+  0% { background-position: 0% 50%; }
+  100% { background-position: 200% 50%; }
+}
+
+/* ── کارت با نور دنبال‌کننده موس (اختیاری) ── */
+.nx-spot {
+  position: relative;
+  overflow: hidden;
+}
+.nx-spot::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.35s ease;
+  background: radial-gradient(
+    420px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(34, 211, 238, 0.16),
+    rgba(232, 121, 249, 0.08) 40%,
+    transparent 70%
+  );
+}
+.nx-spot:hover::after { opacity: 1; }
+
+/* ── بلندشدن نرم و درخشش در هاور ── */
+.nx-lift {
+  transition: transform 0.45s var(--nx-ease), box-shadow 0.45s var(--nx-ease), border-color 0.35s ease;
+  will-change: transform;
+}
+@media (hover: hover) {
+  .nx-lift:hover {
+    transform: translateY(-6px) scale(1.008);
+    border-color: rgba(34, 211, 238, 0.45);
+    box-shadow: var(--nx-glow-strong);
+  }
+}
+
+/* ── نشان (chip) هولوگرافیک ── */
+.nx-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  border: 1px solid rgba(34, 211, 238, 0.25);
+  border-radius: 999px;
+  padding: 0.25rem 0.7rem;
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #a5f3fc;
+  background: linear-gradient(120deg, rgba(34, 211, 238, 0.14), rgba(232, 121, 249, 0.1));
+  backdrop-filter: blur(8px);
+}
+
+/* ── تیتر با درخشش و خط زیرین گرادیانی ── */
+.nx-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: 'Orbitron', 'Vazirmatn', sans-serif;
+  font-size: 9px;
+  letter-spacing: 0.42em;
+  text-transform: uppercase;
+  color: rgba(103, 232, 249, 0.85);
+}
+.nx-kicker::before {
+  content: '';
+  width: 26px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #22d3ee);
+  box-shadow: 0 0 10px rgba(34, 211, 238, 0.8);
+}
+
+.nx-headline {
+  font-family: 'Orbitron', 'Vazirmatn', sans-serif;
+  font-weight: 900;
+  letter-spacing: -0.01em;
+  background: linear-gradient(180deg, #ffffff 10%, #c7f9ff 45%, #7dd3fc 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 6px 26px rgba(34, 211, 238, 0.25));
+}
+
+/* ── ستون نور عمودی متحرک (اسکنر) ── */
+.nx-scanbeam {
+  position: absolute;
+  inset-inline: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(34, 211, 238, 0.55), transparent);
+  box-shadow: 0 0 18px rgba(34, 211, 238, 0.55);
+  animation: nxScanY 9s linear infinite;
+  pointer-events: none;
+}
+@keyframes nxScanY {
+  0% { top: -2%; opacity: 0; }
+  8% { opacity: 1; }
+  92% { opacity: 1; }
+  100% { top: 102%; opacity: 0; }
+}
+
+/* ── شبکه نقطه‌ای ظریف (به جای گرید سنگین) ── */
+.nx-dots {
+  background-image: radial-gradient(rgba(148, 197, 255, 0.18) 1px, transparent 1px);
+  background-size: 22px 22px;
+  mask-image: radial-gradient(ellipse at 50% 40%, black 20%, transparent 75%);
+  -webkit-mask-image: radial-gradient(ellipse at 50% 40%, black 20%, transparent 75%);
+}
+
+/* ── شکل‌های شش‌گوشی تزئینی ── */
+.nx-hex {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='64' viewBox='0 0 56 64'%3E%3Cpath d='M28 0L56 16v32L28 64 0 48V16z' fill='none' stroke='%2322d3ee' stroke-opacity='0.16' stroke-width='1'/%3E%3C/svg%3E");
+  background-size: 56px 64px;
+}
+
+/* ── برجسته‌سازی اعداد و آمار ── */
+.nx-num {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+}
+
+/* ── جداکننده گرادیانی ── */
+.nx-divider {
+  height: 1px;
+  border: 0;
+  background: linear-gradient(90deg, transparent, rgba(34, 211, 238, 0.35), rgba(232, 121, 249, 0.3), transparent);
+}
+
+/* ── حاشیه فعال برای نوارها/تب‌ها ── */
+.nx-tab-active {
+  box-shadow: inset 0 -2px 0 0 #22d3ee, 0 12px 28px -16px rgba(34, 211, 238, 0.8);
+}
+
+/* ── نور پشت لوگو/آیکن ── */
+.nx-aura {
+  position: relative;
+}
+.nx-aura::before {
+  content: '';
+  position: absolute;
+  inset: -35%;
+  border-radius: 999px;
+  background: conic-gradient(from 0deg, rgba(34, 211, 238, 0.35), rgba(232, 121, 249, 0.28), rgba(251, 191, 36, 0.2), rgba(34, 211, 238, 0.35));
+  filter: blur(18px);
+  opacity: 0.55;
+  animation: nxHaloSpin 12s linear infinite;
+  pointer-events: none;
+}
+
+/* ── انیمیشن ورود کارت‌ها در اسکرول (اختیاری) ── */
+@keyframes nxRise {
+  from { opacity: 0; transform: translateY(22px) scale(0.985); }
+  to { opacity: 1; transform: none; }
+}
+.nx-rise { animation: nxRise 0.7s var(--nx-ease) both; }
+
+/* ── بهبود ظاهر جدول‌ها ── */
+thead tr {
+  background: linear-gradient(90deg, rgba(34, 211, 238, 0.08), rgba(232, 121, 249, 0.05));
+}
+th {
+  letter-spacing: 0.06em;
+}
+
+/* ── اسکرول‌بار باریک‌تر و درخشان ── */
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #22d3ee, #8b5cf6 60%, #e879f9);
+  box-shadow: 0 0 10px rgba(34, 211, 238, 0.45);
+}
+
+/* ── حالت تمرکز بهتر برای دسترس‌پذیری ── */
+:focus-visible {
+  outline: 2px solid rgba(34, 211, 238, 0.75);
+  outline-offset: 3px;
+}
+
+/* ── لینک‌های داخل محتوا ── */
+main a:not([class]) {
+  color: #67e8f9;
+  text-decoration-color: rgba(103, 232, 249, 0.35);
+  text-underline-offset: 3px;
+}
+
+/* ── تصاویر و مدیا ── */
+img, video, canvas { max-width: 100%; }
+
+/* ── احترام کامل به کاهش حرکت ── */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+  html::after { display: none; }
+}
+
+/* ── بهینه‌سازی موبایل ── */
+@media (max-width: 640px) {
+  html::after { display: none; }
+  .nx-surface { backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+  .nx-scanbeam { display: none; }
+  body { background-attachment: scroll; }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   NEXUS UI v8 — «IMPACT» · لایه ظاهری سراسری (روی همه صفحات)
+   ═══════════════════════════════════════════════════════════════ */
+
+/* FRAME — قاب سینمایی + براکت گوشه‌ها روی کل سایت */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 14px;
+  z-index: 55;
+  pointer-events: none;
+  border-radius: 20px;
+  border: 1px solid rgba(103, 232, 249, 0.10);
+  box-shadow: inset 0 0 90px rgba(34, 211, 238, 0.05);
+  animation: none !important;
+  background:
+    linear-gradient(#67e8f9, #67e8f9) left top / 26px 1px no-repeat,
+    linear-gradient(#67e8f9, #67e8f9) left top / 1px 26px no-repeat,
+    linear-gradient(#67e8f9, #67e8f9) right top / 26px 1px no-repeat,
+    linear-gradient(#67e8f9, #67e8f9) right top / 1px 26px no-repeat,
+    linear-gradient(#67e8f9, #67e8f9) left bottom / 26px 1px no-repeat,
+    linear-gradient(#67e8f9, #67e8f9) left bottom / 1px 26px no-repeat,
+    linear-gradient(#67e8f9, #67e8f9) right bottom / 26px 1px no-repeat,
+    linear-gradient(#67e8f9, #67e8f9) right bottom / 1px 26px no-repeat;
+  opacity: 0.7;
+}
+
+/* تیتر اصلی صفحات (بدون فرزند) گرادیانی */
+main h1:not(:has(*)) {
+  background-image: linear-gradient(180deg, #ffffff 8%, #d6fbff 46%, #67e8f9 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 10px 34px rgba(34, 211, 238, 0.28));
+  letter-spacing: -0.01em;
+}
+main h2 {
+  letter-spacing: -0.005em;
+  text-shadow: 0 0 32px rgba(34, 211, 238, 0.22);
+}
+
+/* INPUTS — یکدست‌سازی فرم‌ها در همه صفحات */
+main input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not([type='file']),
+main select,
+main textarea {
+  background-color: rgba(6, 10, 22, 0.72) !important;
+  border-color: rgba(125, 170, 255, 0.18) !important;
+  border-radius: 12px !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  transition: border-color 0.25s ease, box-shadow 0.25s ease, background-color 0.25s ease;
+}
+main input:focus,
+main select:focus,
+main textarea:focus {
+  outline: none !important;
+  border-color: rgba(34, 211, 238, 0.6) !important;
+  box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.12), 0 0 30px -8px rgba(34, 211, 238, 0.5) !important;
+  background-color: rgba(8, 14, 30, 0.9) !important;
+}
+main ::placeholder { color: rgba(148, 163, 184, 0.55); }
+
+/* TABLES */
+main table { border-collapse: separate; border-spacing: 0; }
+main thead th {
+  background-image: linear-gradient(180deg, rgba(34, 211, 238, 0.10), rgba(34, 211, 238, 0.015));
+  color: #a5f3fc;
+}
+main tbody tr { transition: background-color 0.2s ease; }
+main tbody tr:hover { background-color: rgba(34, 211, 238, 0.05); }
+
+/* BUTTONS */
+main button:not(:disabled) {
+  transition: transform 0.22s ease, box-shadow 0.28s ease, filter 0.22s ease,
+    background-color 0.22s ease, border-color 0.22s ease;
+}
+main button:not(:disabled):active { transform: scale(0.985); }
+
+/* قاب‌های سفید کمی آبی‌تر و تمیزتر */
+[class*='border-white/10'] { border-color: rgba(148, 197, 255, 0.15); }
+
+/* SELECTION & DETAILS */
+::selection { background: rgba(34, 211, 238, 0.3); color: #fff; }
+main hr { border-color: rgba(148, 197, 255, 0.12); }
+::-webkit-scrollbar-thumb:hover { filter: brightness(1.25); }
+
+@media (max-width: 640px) {
+  body::after { inset: 8px; border-radius: 14px; opacity: 0.45; }
+}
+
+/* ══════ v8b — کارت‌ها، دکمه‌ها، چیپ‌ها ══════ */
+
+/* شاین شیشه‌ای روی همه پنل‌های اصلی سایت */
+[class*='bg-[#070b18]'], [class*='bg-[#0a0c08]'] {
+  background-image: linear-gradient(155deg, rgba(255,255,255,0.06), rgba(255,255,255,0.012) 34%, transparent 62%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.06), 0 30px 70px -46px rgba(0,0,0,0.95);
+  transition: border-color 0.35s ease, box-shadow 0.35s ease, transform 0.35s ease;
+}
+@media (hover: hover) {
+  [class*='bg-[#070b18]']:hover, [class*='bg-[#0a0c08]']:hover {
+    border-color: rgba(34, 211, 238, 0.34);
+    box-shadow:
+      inset 0 1px 0 rgba(255,255,255,0.09),
+      0 0 0 1px rgba(34,211,238,0.10),
+      0 36px 80px -48px rgba(0,0,0,1),
+      0 0 46px -16px rgba(34,211,238,0.45);
+    transform: translateY(-2px);
+  }
+}
+
+/* دکمه گرادیانی — نفس نور */
+main [class*='bg-gradient-to-r'][class*='from-cyan-400'],
+main [class*='bg-gradient-to-r'][class*='from-purple-500'] {
+  background-size: 160% 160%;
+  animation: nxBtnBreath 7s ease-in-out infinite;
+}
+@keyframes nxBtnBreath {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+
+/* چیپ آمار زنده */
+.nx-stat-chip {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgba(148, 197, 255, 0.14);
+  border-radius: 14px;
+  background: linear-gradient(160deg, rgba(13, 20, 44, 0.72), rgba(6, 9, 22, 0.72));
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  padding: 0.75rem 1rem;
+  transition: border-color 0.3s ease, box-shadow 0.3s ease, transform 0.3s ease;
+}
+.nx-stat-chip:hover {
+  border-color: rgba(34, 211, 238, 0.35);
+  box-shadow: 0 0 34px -12px rgba(34, 211, 238, 0.5);
+  transform: translateY(-2px);
+}
+
+/* واترمارک تایپوگرافی */
+.nx-watermark {
+  position: absolute;
+  inset-inline: 0;
+  top: -2.5rem;
+  text-align: center;
+  font-family: 'Orbitron', 'Vazirmatn', sans-serif;
+  font-weight: 900;
+  font-size: 17vw;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  color: transparent;
+  background-image: linear-gradient(180deg, rgba(255,255,255,0.045), rgba(34,211,238,0.012));
+  -webkit-background-clip: text;
+  background-clip: text;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* براکت گوشه رادار */
+.nx-bracket { position: absolute; width: 18px; height: 18px; pointer-events: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  [class*='bg-[#070b18]']:hover, [class*='bg-[#0a0c08]']:hover { transform: none; }
+  main [class*='bg-gradient-to-r'][class*='from-cyan-400'],
+  main [class*='bg-gradient-to-r'][class*='from-purple-500'] { animation: none; }
+}
+
+/* ══════ v8c — درخشش دکمه‌ها + جزئیات پایانی ══════ */
+
+/* شاین نور روی دکمه‌های گرادیانی هنگام هاور */
+main a[class*='bg-gradient'],
+main button[class*='bg-gradient'] {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+main a[class*='bg-gradient']::after,
+main button[class*='bg-gradient']::after {
+  content: '';
+  position: absolute;
+  inset: -40% -10%;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(115deg, transparent 34%, rgba(255, 255, 255, 0.42) 50%, transparent 66%);
+  transform: translateX(-130%) skewX(-8deg);
+  transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+  mix-blend-mode: overlay;
+}
+main a[class*='bg-gradient']:hover::after,
+main button[class*='bg-gradient']:hover::after {
+  transform: translateX(130%) skewX(-8deg);
+}
+
+/* فوکوس قابل‌دیدن برای دسترس‌پذیری */
+main :focus-visible {
+  outline: 2px solid rgba(103, 232, 249, 0.75);
+  outline-offset: 3px;
+  border-radius: 8px;
+}
+
+/* خط جداکننده بالای فوتر با درخشش */
+footer {
+  border-top-color: rgba(34, 211, 238, 0.22) !important;
+  box-shadow: 0 -1px 40px -18px rgba(34, 211, 238, 0.5);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  main a[class*='bg-gradient']::after,
+  main button[class*='bg-gradient']::after { transition: none; }
+}
+
+/* ══════ v9 — ورود کارت‌ها با اسکرول (MotionReveal) ══════ */
+@keyframes nxMotionIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 20px, 0) scale(0.985);
+    filter: blur(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    filter: blur(0);
+  }
+}
+.nx-motion-in {
+  animation: nxMotionIn 0.62s cubic-bezier(0.22, 1, 0.36, 1) var(--nx-delay, 0ms) backwards;
+  transform-origin: center bottom;
+  will-change: transform, opacity, filter;
+}
+
+/* ══════ v9b — نفس نرم پنل‌های ویژه + خط درخشان ══════ */
+@keyframes nxSoftPulse {
+  0%, 100% { box-shadow: 0 0 26px -16px rgba(34, 211, 238, 0.5), inset 0 1px 0 rgba(255,255,255,0.05); }
+  50% { box-shadow: 0 0 48px -12px rgba(34, 211, 238, 0.65), inset 0 1px 0 rgba(255,255,255,0.08); }
+}
+.nx-stat-chip { animation: nxSoftPulse 6s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .nx-motion-in { animation: none !important; }
+  .nx-stat-chip { animation: none !important; }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   NEXUS UI v10 — «عرشه فرماندهی ۲۰۸۶»
+   قاب‌های هولوگرافیک، گوشه‌های براکتی و اسکن نوری کارت‌ها.
+   تمام کلاس‌ها افزودنی‌اند و روی هیچ استایل قبلی بازنویسی نمی‌کنند.
+   ═══════════════════════════════════════════════════════════════ */
+
+/* ── قاب شیشه‌ای هولوگرافیک (GlassCard) ── */
+.nx-glass {
+  position: relative;
+  isolation: isolate;
+}
+.nx-glass::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.045), transparent 28%),
+    radial-gradient(120% 90% at 50% -20%, rgba(34, 211, 238, 0.08), transparent 60%);
+}
+
+/* ── گوشه‌های براکتی کارت ── */
+.nx-card-corner {
+  position: absolute;
+  z-index: 2;
+  width: 14px;
+  height: 14px;
+  pointer-events: none;
+  opacity: 0.75;
+  transition: opacity 0.3s ease, box-shadow 0.3s ease;
+  border-color: rgba(103, 232, 249, 0.75);
+}
+.nx-card-corner.tl { top: 7px; left: 7px; border-top: 1.5px solid; border-left: 1.5px solid; border-top-left-radius: 6px; }
+.nx-card-corner.tr { top: 7px; right: 7px; border-top: 1.5px solid; border-right: 1.5px solid; border-top-right-radius: 6px; }
+.nx-card-corner.bl { bottom: 7px; left: 7px; border-bottom: 1.5px solid; border-left: 1.5px solid; border-bottom-left-radius: 6px; }
+.nx-card-corner.br { bottom: 7px; right: 7px; border-bottom: 1.5px solid; border-right: 1.5px solid; border-bottom-right-radius: 6px; }
+.nx-glass:hover .nx-card-corner { opacity: 1; }
+
+/* ── خط اسکن عمودی که آرام روی کارت عبور می‌کند ── */
+@keyframes nxCardScan {
+  0% { transform: translateY(-120%); opacity: 0; }
+  10% { opacity: 0.55; }
+  90% { opacity: 0.35; }
+  100% { transform: translateY(560%); opacity: 0; }
+}
+.nx-card-scan {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  top: 8px;
+  z-index: 1;
+  height: 46px;
+  pointer-events: none;
+  border-radius: inherit;
+  background: linear-gradient(180deg, transparent, rgba(34, 211, 238, 0.06) 45%, rgba(34, 211, 238, 0.14) 50%, rgba(34, 211, 238, 0.06) 55%, transparent);
+  animation: nxCardScan 7.5s linear infinite;
+  animation-delay: var(--nx-scan-delay, 0ms);
+  opacity: 0;
+}
+
+/* ── پوسته نوار ناوبری: خط اسکن افقی + لبه طیفی ── */
+.nx-nav-shell {
+  background:
+    linear-gradient(180deg, rgba(10, 16, 34, 0.88), rgba(5, 8, 20, 0.82));
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  box-shadow:
+    0 0 0 1px rgba(34, 211, 238, 0.06),
+    0 20px 50px -30px rgba(0, 0, 0, 0.9),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+.nx-nav-shell::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  overflow: hidden;
+  background:
+    linear-gradient(90deg, transparent, rgba(34, 211, 238, 0.28) 22%, transparent 42%, transparent 58%, rgba(232, 121, 249, 0.22) 78%, transparent);
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 1px, #000 2px, transparent 3px);
+  mask-image: linear-gradient(180deg, transparent 0, #000 1px, #000 2px, transparent 3px);
+  opacity: 0.9;
+}
+.nx-nav-shell::after {
+  content: '';
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  bottom: -1px;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(34, 211, 238, 0.55), rgba(232, 121, 249, 0.4), transparent);
+  filter: blur(0.2px);
+}
+
+/* ── قاب صفحه: هاله‌های گوشه‌ای تله‌متری ── */
+.nx-page {
+  position: relative;
+}
+.nx-page::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(52% 30% at 8% 0%, rgba(34, 211, 238, 0.055), transparent 70%),
+    radial-gradient(46% 26% at 96% 4%, rgba(232, 121, 249, 0.045), transparent 70%);
+}
+
+@media (max-width: 768px), (prefers-reduced-motion: reduce) {
+  .nx-card-scan { animation: none; display: none; }
+  .nx-nav-shell { backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nx-page { animation: none !important; }
+}
+

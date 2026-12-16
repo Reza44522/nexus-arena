@@ -56,7 +56,8 @@ function StatCard({ icon: Icon, label, value, suffix, cls, delay }) {
 
 /* ─────────── Home v2 — ضربان زنده آرنا ─────────── */
 export default function Home() {
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
+  const isAdmin = profile?.role === 'admin';
   const navigate = useNavigate();
   const [now, setNow] = useState(Date.now());
   const [matches, setMatches] = useState([]);
@@ -158,12 +159,14 @@ export default function Home() {
         </div>
         <div className="absolute -top-32 left-1/4 h-[380px] w-[520px] rounded-full bg-cyan-500/10 blur-[130px]" style={{ animation: 'aurora 9s ease-in-out infinite alternate' }} />
         <div className="absolute top-10 right-1/4 h-[320px] w-[460px] rounded-full bg-fuchsia-600/10 blur-[120px]" style={{ animation: 'aurora 11s ease-in-out infinite alternate-reverse' }} />
+        <div className="nx-scanbeam" />
         <div className="absolute inset-0 opacity-[0.05]" style={{ backgroundImage: 'url("data:image/svg+xml,%3Csvg width=\'56\' height=\'64\' viewBox=\'0 0 56 64\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cpath d=\'M28 0L56 16v32L28 64 0 48V16z\' fill=\'none\' stroke=\'%2322d3ee\' stroke-width=\'1\'/%3E%3C/svg%3E")', backgroundSize: '56px 64px' }} />
         <div className="absolute inset-0" style={{ background: 'radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,.6) 100%)' }} />
         <div className="absolute left-0 right-0 h-px bg-gradient-to-r from-transparent via-cyan-400/30 to-transparent" style={{ animation: 'scanY 7s linear infinite' }} />
       </div>
 
       <div className="relative mx-auto max-w-7xl">
+        <div className="nx-watermark hidden md:block">NEXUS</div>
         {/* ─────────── HERO ─────────── */}
         <div className="grid items-center gap-10 lg:grid-cols-2">
           <div>
@@ -194,17 +197,51 @@ export default function Home() {
 
           {/* رادار تزئینی HERO */}
           <div className="relative mx-auto hidden h-72 w-72 lg:block" style={{ animation: 'floatY 6s ease-in-out infinite' }}>
+            <div className="nx-aura absolute inset-0 rounded-full" />
             <div className="absolute inset-0 rounded-full border border-cyan-400/30" />
             <div className="absolute inset-6 rounded-full border border-cyan-400/20" />
             <div className="absolute inset-12 rounded-full border border-cyan-400/15" />
-            <div className="absolute inset-0 rounded-full" style={{ background: 'conic-gradient(from 0deg, rgba(34,211,238,.4), transparent 80deg)', animation: 'nxSpin 3s linear infinite' }} />
+            <div className="absolute inset-[38%] rounded-full border border-dashed border-fuchsia-400/30" style={{ animation: 'nxSpin 18s linear infinite reverse' }} />
+            <div className="absolute inset-0 rounded-full" style={{ background: 'conic-gradient(from 0deg, rgba(34,211,238,.55), transparent 76deg)' , maskImage: 'radial-gradient(circle, black 62%, transparent 64%)', WebkitMaskImage: 'radial-gradient(circle, black 62%, transparent 64%)', animation: 'nxSpin 3s linear infinite' }} />
+            <div className="absolute left-1/2 top-0 h-full w-px -translate-x-1/2 bg-gradient-to-b from-transparent via-cyan-400/20 to-transparent" />
+            <div className="absolute top-1/2 left-0 w-full h-px -translate-y-1/2 bg-gradient-to-r from-transparent via-cyan-400/20 to-transparent" />
             <span className="absolute left-[30%] top-[40%] h-2 w-2 animate-ping rounded-full bg-red-400" />
             <span className="absolute left-[65%] top-[60%] h-2 w-2 animate-ping rounded-full bg-amber-400" style={{ animationDelay: '0.7s' }} />
             <span className="absolute left-[55%] top-[25%] h-2 w-2 animate-ping rounded-full bg-fuchsia-400" style={{ animationDelay: '1.3s' }} />
-            <div className="absolute inset-0 m-auto grid h-16 w-16 place-items-center rounded-full bg-cyan-400/10 shadow-[0_0_40px_rgba(34,211,238,0.4)]"><Radar size={28} className="text-cyan-300" /></div>
+            <div className="absolute inset-0 m-auto grid h-16 w-16 place-items-center rounded-full border border-cyan-300/30 bg-cyan-400/10 shadow-[0_0_50px_rgba(34,211,238,0.55)]"><Radar size={28} className="text-cyan-200" /></div>
+            <span className="nx-bracket left-0 top-0 border-l border-t border-cyan-300/60" />
+            <span className="nx-bracket right-0 top-0 border-r border-t border-cyan-300/60" />
+            <span className="nx-bracket bottom-0 left-0 border-b border-l border-cyan-300/60" />
+            <span className="nx-bracket bottom-0 right-0 border-b border-r border-cyan-300/60" />
+            <div className="absolute -left-32 top-6 rounded-lg border border-red-400/25 bg-[#050810]/85 px-3 py-2 backdrop-blur-md">
+              <p className="font-mono text-[8px] tracking-[0.32em] text-red-400/60">THREAT</p>
+              <p className="font-display text-xs font-black text-red-300">HIGH // 88</p>
+            </div>
+            <div className="absolute -right-28 bottom-8 rounded-lg border border-fuchsia-400/25 bg-[#050810]/85 px-3 py-2 backdrop-blur-md">
+              <p className="font-mono text-[8px] tracking-[0.32em] text-fuchsia-400/60">SIGNAL</p>
+              <p className="font-display text-xs font-black text-cyan-200">LOCKED // 98%</p>
+            </div>
           </div>
         </div>
 
+
+    {/* ─────────── نوار وضعیت زنده ─────────── */}
+    <div className="mt-12 grid grid-cols-2 gap-3 sm:grid-cols-4">
+      {[
+        { icon: Swords, label: 'نبردهای جاری', value: matches.filter((m) => m.status !== 'finished').length, color: 'text-red-300' },
+        { icon: Snowflake, label: 'تحریم‌های فعال', value: sanctions.length, color: 'text-cyan-300' },
+        { icon: Search, label: 'عملیات جاسوسی', value: spies.length, color: 'text-purple-300' },
+        { icon: Trophy, label: 'جام‌های فعال', value: tours.length, color: 'text-amber-300' },
+      ].map((s) => (
+        <div key={s.label} className="nx-stat-chip">
+          <div className="flex items-center gap-2">
+            <s.icon size={13} className={s.color} />
+            <span className="text-[9px] font-bold uppercase tracking-[0.16em] text-slate-400">{s.label}</span>
+          </div>
+          <p className={cn('mt-1 font-display text-2xl font-black', s.color)}>{toFa(s.value)}</p>
+        </div>
+      ))}
+    </div>
 
         {/* ─────────── 🛰 نقشه ماهواره‌ای تصرف جهانی ─────────── */}
     <HomeWorldMap />
@@ -296,7 +333,7 @@ export default function Home() {
           <div className="absolute inset-x-0 top-0 h-2" style={HAZARD} />
           <h2 className="font-display text-2xl font-black text-white md:text-4xl">امپراتوری‌ات را همین حالا بساز</h2>
           <p className="mx-auto mt-3 max-w-md text-xs leading-6 text-slate-400">{toFa(countries.length)} کشور فعال در آرنا منتظر چالش تو هستند. تاریخ را قهرمانان می‌نویسند — نه تماشاگران.</p>
-          <button onClick={() => navigate(user ? '/war' : '/claim')} className={cn('mt-6 inline-flex items-center gap-2 bg-gradient-to-r from-red-500 to-amber-500 px-10 py-4 font-display text-xs font-black uppercase tracking-[0.3em] text-slate-950 shadow-[0_0_40px_rgba(239,68,68,0.4)] transition hover:brightness-110', CLIP_SM)}>
+          <button onClick={() => navigate(user ? (isAdmin ? '/admin?tab=warroom' : '/war') : '/claim')} className={cn('mt-6 inline-flex items-center gap-2 bg-gradient-to-r from-red-500 to-amber-500 px-10 py-4 font-display text-xs font-black uppercase tracking-[0.3em] text-slate-950 shadow-[0_0_40px_rgba(239,68,68,0.4)] transition hover:brightness-110', CLIP_SM)}>
             <Flame size={15} /> شروع فرماندهی
           </button>
         </motion.div>

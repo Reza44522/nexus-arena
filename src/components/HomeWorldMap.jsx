@@ -6,6 +6,7 @@ import 'leaflet/dist/leaflet.css';
 import * as topojson from 'topojson-client';
 import { Globe, Crown, MapPin } from 'lucide-react';
 import { supabase } from '../lib/supabase';
+import { useAuth } from '../context/AuthContext';
 import { toFa } from '../data/countries';
 import { cn } from '../utils/cn';
 
@@ -43,6 +44,8 @@ function fixAntimeridian(geo) {
 /* ─────────── HomeWorldMap — نقشه ماهواره‌ای تصرف جهانی (صفحه اول) ─────────── */
 export default function HomeWorldMap() {
   const navigate = useNavigate();
+  const { profile } = useAuth();
+  const isAdmin = profile?.role === 'admin';
   const mapElRef = useRef(null);
   const mapRef = useRef(null);
   const geoRef = useRef(null);
@@ -177,12 +180,14 @@ export default function HomeWorldMap() {
         )}
       </motion.div>
 
-      {/* CTA */}
-      <div className="mt-6 text-center">
-        <button onClick={() => navigate('/claim')} className={cn('inline-flex items-center gap-2 bg-gradient-to-r from-cyan-400 to-fuchsia-500 px-8 py-3.5 font-display text-xs font-black uppercase tracking-[0.25em] text-slate-950 shadow-[0_0_30px_rgba(34,211,238,0.4)] transition hover:shadow-[0_0_50px_rgba(34,211,238,0.6)]', CLIP_SM)}>
-          <MapPin size={14} /> کشور خودت را تصرف کن
-        </button>
-      </div>
+      {/* CTA — ادمین کشور نمی‌سازد */}
+      {!isAdmin && (
+        <div className="mt-6 text-center">
+          <button onClick={() => navigate('/claim')} className={cn('inline-flex items-center gap-2 bg-gradient-to-r from-cyan-400 to-fuchsia-500 px-8 py-3.5 font-display text-xs font-black uppercase tracking-[0.25em] text-slate-950 shadow-[0_0_30px_rgba(34,211,238,0.4)] transition hover:shadow-[0_0_50px_rgba(34,211,238,0.6)]', CLIP_SM)}>
+            <MapPin size={14} /> کشور خودت را تصرف کن
+          </button>
+        </div>
+      )}
     </section>
   );
 }

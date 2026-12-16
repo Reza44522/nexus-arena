@@ -4,8 +4,9 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        display: ['Orbitron', 'ui-sans-serif', 'system-ui', 'sans-serif'],
-        body: ['Rajdhani', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        display: ['Orbitron', 'Vazirmatn', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        body: ['Vazirmatn', 'Segoe UI', 'Tahoma', 'ui-sans-serif', 'sans-serif'],
+        mono: ['JetBrains Mono', 'Consolas', 'monospace'],
       },
       colors: {
         night: { DEFAULT: '#05050e', 800: '#0a0a1a', 700: '#101024' },

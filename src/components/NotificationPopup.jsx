@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { X, CheckCheck, MailOpen } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
+import { playNotificationSound } from '../utils/sound';
 
 /* ─────────── NotificationPopup — پیام هولولوگرافیک وسط صفحه ───────────
    سکانس: ظاهرشدن با انیمیشن تا-باز شو (متن پنهان) → باز شدن کارت →
@@ -18,32 +19,8 @@ export default function NotificationPopup() {
   const shownIdsRef = useRef(new Set());
   const current = queue[0] || null;
 
-  /* 🔊 پخش خودکار صدا بدون نیاز به کلیک */
-  const playSound = () => {
-    try {
-      const a = new Audio('/audio/notification.mp3');
-      a.volume = 0.9;
-      a.muted = true; // شروع بی‌صدا = مجاز از نظر Autoplay
-      a.play()
-        .then(() => {
-          setTimeout(() => {
-            a.muted = false;
-            console.log('🔊 [NotificationPopup] صدا پخش شد');
-          }, 120);
-        })
-        .catch((e) => {
-          console.warn('🔇 [NotificationPopup] پخش خودکار ممکن نبود؛ با اولین کلیک...', e?.name);
-          a.muted = false;
-          const unlock = () => {
-            window.removeEventListener('pointerdown', unlock);
-            window.removeEventListener('keydown', unlock);
-            a.play().catch(() => {});
-          };
-          window.addEventListener('pointerdown', unlock);
-          window.addEventListener('keydown', unlock);
-        });
-    } catch {}
-  };
+  /* 🔊 پخش خودکار صدا (با ضد تکرار سراسری) */
+  const playSound = () => playNotificationSound({ volume: 0.9 });
 
   const push = useCallback((n) => {
     if (shownIdsRef.current.has(n.id)) return;

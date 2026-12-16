@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Radar, X, ShieldAlert, Eye } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
+import { playRadarPing } from '../utils/sound';
 
 /* ─────────── SpyRadarAlert v4 — بدون فیلتر زمانی + لاگ کامل ─────────── */
 export default function SpyRadarAlert() {
@@ -29,15 +30,8 @@ export default function SpyRadarAlert() {
     return () => { alive = false; };
   }, [user?.id]);
 
-  /* ۲) صدای هشدار */
-  const playPing = () => {
-    try {
-      const a = new Audio('/audio/warning-siren.mp3');
-      a.volume = 0.5;
-      a.play().catch(() => {});
-      setTimeout(() => { try { a.pause(); } catch (e) {} }, 4000);
-    } catch (e) { /* بی‌صدا */ }
-  };
+  /* ۲) صدای رادار — کاملاً متمایز از آژیر اخطار ادمین */
+  const playPing = () => playRadarPing();
 
   /* ۳) نمایش هشدار */
   const show = async (row) => {

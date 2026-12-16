@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '../context/AuthContext';
 import { supabase } from '../lib/supabase';
@@ -15,9 +16,10 @@ import GroupsTab from '../components/admin/GroupsTab';
 import SiteLockControl from '../components/admin/SiteLockControl';
 import WarControlTab from '../components/admin/WarControlTab';
 import SpySettingsTab from '../components/admin/SpySettingsTab';
+import MarketAdmin from '../components/admin/MarketControl';
 import { toFa, fmtNum } from '../data/countries';
 import { cn } from '../utils/cn';
-import { Activity, Users, Shield, Swords, Search, Snowflake, Trophy, Banknote, Bell, Lock, Newspaper, Layers, Trash2, Eye, Zap, Skull, Clock, Globe, Ticket, Tv, Coins, Flame, TrendingUp, Radar } from 'lucide-react';
+import { Activity, Users, Shield, Swords, Search, Snowflake, Trophy, Banknote, Bell, Lock, Newspaper, Layers, Trash2, Eye, Zap, Skull, Clock, Globe, Ticket, Tv, Coins, Flame, TrendingUp, Radar, ShoppingCart } from 'lucide-react';
 
 const CLIP = '[clip-path:polygon(0_0,calc(100%-18px)_0,100%_18px,100%_100%,18px_100%,0_calc(100%-18px))]';
 const CLIP_SM = '[clip-path:polygon(0_0,calc(100%-10px)_0,100%_10px,100%_100%,10px_100%,0_calc(100%-10px))]';
@@ -35,6 +37,7 @@ const SIDEBAR = [
     { id: 'overview', label: 'آمار زنده', icon: Activity },
     { id: 'warroom', label: 'اتاق جنگ', icon: Swords },
     { id: 'economy', label: 'اقتصاد کلان', icon: Coins },
+    { id: 'market', label: 'کنترل بازار', icon: ShoppingCart },
     { id: 'war', label: 'جنگ و اقتصاد', icon: Flame },
     { id: 'spy', label: '🕵️ جاسوسی', icon: Eye },
   ]},
@@ -59,9 +62,12 @@ const SIDEBAR = [
 /* ─────────── Admin v3 — فرماندهی کل اولترا + بازار آزاد ─────────── */
 export default function Admin() {
   const { user, profile, getAllUsers, deleteUser, moderateUser, sendNotification, isAdmin, isOwner } = useAuth();
+  const [searchParams] = useSearchParams();
+  const requestedTab = searchParams.get('tab');
+  const validTab = SIDEBAR.some((g) => g.items.some((i) => i.id === requestedTab)) ? requestedTab : 'overview';
   const [users, setUsers] = useState([]);
   const [loadingUsers, setLoadingUsers] = useState(true);
-  const [activeTab, setActiveTab] = useState('overview');
+  const [activeTab, setActiveTab] = useState(validTab);
   const [modTarget, setModTarget] = useState(null);
   const [modAction, setModAction] = useState('ban');
   const [modHours, setModHours] = useState('1');
@@ -80,6 +86,13 @@ export default function Admin() {
   const [busy, setBusy] = useState(null);
   const [notice, setNotice] = useState('');
   const flash = (m) => { setNotice(m); setTimeout(() => setNotice(''), 4000); };
+
+  /* پشتیبانی از لینک مستقیم /admin?tab=market */
+  useEffect(() => {
+    if (requestedTab && SIDEBAR.some((g) => g.items.some((i) => i.id === requestedTab))) {
+      setActiveTab(requestedTab);
+    }
+  }, [requestedTab]);
 
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, []);
 
@@ -402,6 +415,7 @@ export default function Admin() {
             )}
 
             {/* ═══════════ جنگ و اقتصاد (قبلی) ═══════════ */}
+            {activeTab === 'market' && <MarketAdmin embedded />}
             {activeTab === 'war' && <WarControlTab />}
             {activeTab === 'spy' && (
   <SpySettingsTab />

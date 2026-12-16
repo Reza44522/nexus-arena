@@ -17,9 +17,9 @@ const CATS = [
   { id: 'pop', label: 'پرجمعیت‌ها', icon: Users, get: (r) => r.country?.population || 0, fmt: (v) => fmtNum(v), sub: (r) => r.country?.name_fa || '—' },
 ];
 const PODIUM = [
-  { i: 1, h: 'h-40', ring: 'border-amber-400/70 shadow-[0_0_50px_rgba(251,191,36,0.35)]', txt: 'text-amber-300', medal: '🥇' },
-  { i: 0, h: 'h-28', ring: 'border-slate-300/50 shadow-[0_0_35px_rgba(203,213,225,0.25)]', txt: 'text-slate-300', medal: '🥈' },
-  { i: 2, h: 'h-24', ring: 'border-orange-600/50 shadow-[0_0_35px_rgba(217,119,6,0.25)]', txt: 'text-orange-400', medal: '🥉' },
+  { i: 1, h: 'min-h-[248px]', ring: 'border-amber-400/70 shadow-[0_0_50px_rgba(251,191,36,0.35)]', txt: 'text-amber-300', medal: '🥇' },
+  { i: 0, h: 'min-h-[224px]', ring: 'border-slate-300/50 shadow-[0_0_35px_rgba(203,213,225,0.25)]', txt: 'text-slate-300', medal: '🥈' },
+  { i: 2, h: 'min-h-[208px]', ring: 'border-orange-600/50 shadow-[0_0_35px_rgba(217,119,6,0.25)]', txt: 'text-orange-400', medal: '🥉' },
 ];
 
 function useCountUp(target, dur = 1200) {
@@ -173,13 +173,13 @@ export default function Rankings() {
                 {p.i === 0 && (
                   <motion.span animate={{ y: [0, -8, 0] }} transition={{ duration: 2, repeat: Infinity }} className="absolute -top-9 left-1/2 -translate-x-1/2 text-3xl drop-shadow-[0_0_14px_rgba(251,191,36,0.8)]">👑</motion.span>
                 )}
-                <div className={cn('relative border bg-[#0a0c08]/90 p-4 text-center backdrop-blur-xl', p.h, CLIP, p.ring)} style={{ animation: 'floatY 6s ease-in-out infinite', animationDelay: `${idx * 0.7}s` }}>
+                <div className={cn('relative flex flex-col items-center justify-center border bg-[#0a0c08]/90 p-4 text-center backdrop-blur-xl', p.h, CLIP, p.ring)} style={{ animation: 'floatY 6s ease-in-out infinite', animationDelay: `${idx * 0.7}s` }}>
                   <span className="pointer-events-none absolute left-2 top-2 h-3 w-3 border-l-2 border-t-2 border-white/20" />
                   <p className="text-2xl">{p.medal}</p>
                   <div className={cn('mx-auto mt-2 grid h-14 w-14 place-items-center bg-gradient-to-br from-cyan-400/30 to-fuchsia-500/30 font-display text-lg font-black text-white', CLIP_SM)}>
                     {(r.username || '').slice(0, 2).toUpperCase()}
                   </div>
-                  <p className="mt-2 truncate text-xs font-black text-white">{r.username} {r.is_owner && '👑'}</p>
+                  <p className="mt-2 w-full max-w-full truncate px-1 text-xs font-black text-white">{r.username} {r.is_owner && '👑'}</p>
                   <p className="mt-0.5 text-[9px] text-slate-500">{r.country ? `${r.country.flag} ${r.country.name_fa}` : 'بدون کشور'}</p>
                   <p className={cn('mt-1 font-display text-sm font-black', p.txt)}>{C.fmt(C.get(r))}</p>
                 </div>

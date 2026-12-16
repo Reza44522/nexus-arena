@@ -5,6 +5,7 @@ import { X, MessageSquare, BellRing } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
 import { cn } from '../utils/cn';
+import { playNotificationSound } from '../utils/sound';
 
 const CLIP = '[clip-path:polygon(0_0,calc(100%-22px)_0,100%_22px,100%_100%,22px_100%,0_calc(100%-22px))]';
 const CLIP_SM = '[clip-path:polygon(0_0,calc(100%-12px)_0,100%_12px,100%_100%,12px_100%,0_calc(100%-12px))]';
@@ -28,26 +29,8 @@ export default function FriendMessagePopup() {
     enabledRef.current = enabledIds;
   }, [enabledIds]);
 
-  /* 🔊 صدا با ترفند Autoplay */
-  const playSound = () => {
-    try {
-      const a = new Audio('/audio/notification.mp3');
-      a.volume = 0.9;
-      a.muted = true;
-      a.play()
-        .then(() => setTimeout(() => { a.muted = false; }, 120))
-        .catch(() => {
-          a.muted = false;
-          const unlock = () => {
-            window.removeEventListener('pointerdown', unlock);
-            window.removeEventListener('keydown', unlock);
-            a.play().catch(() => {});
-          };
-          window.addEventListener('pointerdown', unlock);
-          window.addEventListener('keydown', unlock);
-        });
-    } catch {}
-  };
+  /* 🔊 صدا با ضد تکرار سراسری (هم‌زمان با NotificationPopup دو بار پخش نمی‌شود) */
+  const playSound = () => playNotificationSound({ volume: 0.9 });
 
   /* بارگذاری ترجیحات اعلان */
   useEffect(() => {

@@ -6,7 +6,7 @@ export const tracks = [
     duration: 336,              // مدت آهنگ به ثانیه (دقت کن درست باشد!)
     icon: '🌆',
     gradient: 'from-cyan-500 to-blue-600',
-    src: '/public/audio/track1.mp3',   // ← آدرس فایل واقعی
+    src: '/audio/track1.mp3',   // ← آدرس فایل واقعی
   },
   {
     id: 2,

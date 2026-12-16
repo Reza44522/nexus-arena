@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { ArrowUp } from 'lucide-react';
 import DateTimeBadge from '../ui/DateTimeBadge';
 import gsap from 'gsap';
+import { useAuth } from '../../context/AuthContext';
 
 const MARQUEE_REPEAT = 3;
 
@@ -43,10 +44,23 @@ function MarqueeHalf({ hidden = false }) {
 export default function Footer() {
   const scopeRef = useRef(null);
   const trackRef = useRef(null);
+  const { user, profile } = useAuth();
+  const isAdmin = profile?.role === 'admin';
+
+  const quickLinks = [
+    { to: '/', label: 'Home' },
+    { to: '/stream', label: 'Live Stream' },
+    ...(isAdmin ? [{ to: '/admin', label: 'Command Deck' }] : [{ to: '/dashboard', label: 'Dashboard' }]),
+    ...(user ? [] : [
+      { to: '/login', label: 'Login' },
+      { to: '/register', label: 'Register' },
+    ]),
+  ];
 
   useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const ctx = gsap.context(() => {
-      gsap.to(trackRef.current, { xPercent: -50, duration: 24, ease: 'none', repeat: -1 });
+      gsap.to(trackRef.current, { xPercent: -50, duration: 30, ease: 'none', repeat: -1 });
     }, scopeRef);
     return () => ctx.revert();
   }, []);
@@ -59,6 +73,31 @@ export default function Footer() {
       <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-cyan-400/70 to-transparent shadow-[0_0_18px_rgba(34,211,238,0.5)]" />
       {/* اسکن‌لاین محو */}
       <div className="scanlines pointer-events-none absolute inset-0 opacity-[0.04]" />
+
+      {/* نوار دعوت به آرنا — فقط برای مهمان‌ها (کاربر کشورساخته این را نمی‌بیند) */}
+      {!user && (
+        <div className="relative mx-auto max-w-7xl px-6 pt-12">
+          <div className="nx-holo-border relative overflow-hidden rounded-2xl border border-cyan-300/20 bg-gradient-to-r from-cyan-500/10 via-indigo-500/10 to-fuchsia-500/10 p-6 md:p-8">
+            <div className="pointer-events-none absolute -left-10 -top-16 h-40 w-40 rounded-full bg-cyan-400/20 blur-3xl" />
+            <div className="pointer-events-none absolute -bottom-16 -right-10 h-40 w-40 rounded-full bg-fuchsia-500/20 blur-3xl" />
+            <div className="relative flex flex-col items-start justify-between gap-4 md:flex-row md:items-center">
+              <div>
+                <p className="nx-kicker">JOIN THE ARENA</p>
+                <h3 className="mt-2 font-display text-2xl font-black text-white md:text-3xl">هنوز کشورت را نساخته‌ای؟</h3>
+                <p className="mt-2 text-sm text-slate-300">ثبت‌نام کن، پرچمت را بالا ببر و اولین نبردت را شروع کن.</p>
+              </div>
+              <div className="flex flex-wrap gap-3">
+                <Link to="/register" className="rounded-xl bg-gradient-to-r from-cyan-400 to-fuchsia-500 px-6 py-3 text-sm font-black text-slate-950 shadow-[0_12px_36px_-14px_rgba(34,211,238,0.9)] transition hover:brightness-110">
+                  ساخت کشور
+                </Link>
+                <Link to="/times" className="rounded-xl border border-white/15 bg-white/5 px-6 py-3 text-sm font-bold text-white transition hover:bg-white/10">
+                  خواندن اخبار
+                </Link>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       <div className="relative mx-auto grid max-w-7xl gap-10 px-6 py-12 md:grid-cols-3">
         {/* برند */}
@@ -98,13 +137,7 @@ export default function Footer() {
         <div>
           <h4 className="font-display text-xs font-bold uppercase tracking-[0.3em] text-white">Quick Links</h4>
           <ul className="mt-4 space-y-2.5 text-sm">
-            {[
-              { to: '/', label: 'Home' },
-              { to: '/stream', label: 'Live Stream' },
-              { to: '/dashboard', label: 'Dashboard' },
-              { to: '/login', label: 'Login' },
-              { to: '/register', label: 'Register' },
-            ].map((l) => (
+            {quickLinks.map((l) => (
               <li key={l.to}>
                 <Link to={l.to} className="group inline-flex items-center gap-2 text-slate-400 transition-colors hover:text-cyan-300">
                   <span className="inline-block text-cyan-400/60 transition-transform group-hover:-translate-x-1 group-hover:text-cyan-300">→</span>
@@ -129,9 +162,9 @@ export default function Footer() {
         </div>
       </div>
 
-      {/* مارکی متحرک با لبه‌های محو */}
-      <div className="overflow-hidden border-t border-white/5 py-6 [mask-image:linear-gradient(90deg,transparent,black_8%,black_92%,transparent)]">
-        <div ref={trackRef} className="flex w-max">
+      {/* مارکی متحرک با لبه‌های محو — dir=ltr تا حرکت از چپ به راست بدون پرش باشد */}
+      <div dir="ltr" className="overflow-hidden border-t border-white/5 py-6 [mask-image:linear-gradient(90deg,transparent,black_8%,black_92%,transparent)]">
+        <div ref={trackRef} className="flex w-max will-change-transform">
           <MarqueeHalf />
           <MarqueeHalf hidden />
         </div>
@@ -157,6 +190,9 @@ export default function Footer() {
       >
         <ArrowUp size={16} />
       </button>
+
+      {/* فضای امن موبایل تا دکمه‌های شناور روی کپی‌رایت نیفتند */}
+      <div aria-hidden="true" className="h-16 md:hidden" />
     </footer>
   );
 }

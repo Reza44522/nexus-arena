@@ -5,6 +5,19 @@ import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
 import Badge from './ui/Badge';
 
+const SPY_SENDER_RE = /(spy|system|radar|جاسوس|سیستم|رادار|ناشناس)/i;
+
+/* فقط اخطارهای واقعی ادمین باید آژیر و پاپ‌آپ قرمز را فعال کنند.
+   اعلان‌های سیستمی/جاسوسی معمولاً sender_name ندارند و قبلاً با مقدار
+   پیش‌فرض «ادمین» نمایش داده می‌شدند و آژیر اشتباه پخش می‌شد. */
+function isGenuineAdminWarning(n) {
+  if (!n || n.type !== 'warning') return false;
+  const sender = String(n.sender_name || '').trim();
+  if (!sender) return false;
+  if (SPY_SENDER_RE.test(sender)) return false;
+  return true;
+}
+
 export default function WarningAlert() {
   const { user, profile, loading: authLoading } = useAuth();
   const [warning, setWarning] = useState(null);
@@ -113,9 +126,12 @@ export default function WarningAlert() {
       // فقط اگر در ۳۰ ثانیه اخیر ساخته شده
       if (latest && latest.id !== lastWarningIdRef.current) {
         const age = Date.now() - new Date(latest.created_at).getTime();
-        if (age < 30000) {
-          console.log('🔔 [WarningAlert] اخطار خوانده‌نشده پیدا شد، نمایش:', latest);
+        if (age < 30000 && isGenuineAdminWarning(latest)) {
+          console.log('🔔 [WarningAlert] اخطار ادمین پیدا شد، نمایش:', latest);
           trigger(latest);
+        } else if (age < 30000) {
+          console.log('🛰 [WarningAlert] اعلان سیستمی/جاسوسی نادیده گرفته شد (بدون فرستنده ادمین)');
+          lastWarningIdRef.current = latest.id;
         }
       }
     };
@@ -135,7 +151,7 @@ export default function WarningAlert() {
         (payload) => {
           const newItem = payload?.new;
           if (!newItem) return;
-          if (newItem.type === 'warning') trigger(newItem);
+          if (isGenuineAdminWarning(newItem)) trigger(newItem);
         }
       )
       .subscribe();

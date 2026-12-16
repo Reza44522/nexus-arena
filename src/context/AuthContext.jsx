@@ -29,16 +29,11 @@ export function AuthProvider({ children }) {
       .is('deleted_at', null)
       .single();
     if (!error && data) {
-      if (data.status !== 'active' && data.restrict_until) {
-        if (new Date(data.restrict_until) < new Date()) {
-          const { data: updated } = await supabase
-            .from('profiles')
-            .update({ status: 'active', restrict_until: null, restrict_reason: null })
-            .eq('id', userId)
-            .select()
-            .single();
-          if (updated) { setProfile(updated); return updated; }
-        }
+      // انقضای محدودیت فقط به‌صورت نمایشی محاسبه می‌شود؛ تغییر واقعی در دیتابیس توسط expire_bans انجام می‌شود.
+      if (data.status !== 'active' && data.restrict_until && new Date(data.restrict_until) < new Date()) {
+        const local = { ...data, status: 'active', restrict_until: null, restrict_reason: null };
+        setProfile(local);
+        return local;
       }
       setProfile(data);
     }
@@ -48,6 +43,8 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     const initAuth = async () => {
       try {
+        // آزادسازی محدودیت‌های منقضی — سمت دیتابیس (اگر تابع نصب شده باشد)
+        supabase.rpc('expire_bans').then(() => {}, () => {});
         const { data: { session } } = await withTimeout(supabase.auth.getSession(), 8000);
         if (session?.user) {
           setUser(session.user);
@@ -85,13 +82,7 @@ export function AuthProvider({ children }) {
           const p = payload.new;
           if (!p) return;
           if (p.status !== 'active' && p.restrict_until && new Date(p.restrict_until) < new Date()) {
-            const { data: updated } = await supabase
-              .from('profiles')
-              .update({ status: 'active', restrict_until: null, restrict_reason: null })
-              .eq('id', user.id)
-              .select()
-              .single();
-            if (updated) setProfile(updated);
+            setProfile({ ...p, status: 'active', restrict_until: null, restrict_reason: null });
             return;
           }
           setProfile(p);
@@ -104,11 +95,7 @@ export function AuthProvider({ children }) {
   const register = async ({ name, email, password }) => {
     if (name.trim().length < 3) return { ok: false, error: 'نام کاربری باید حداقل ۳ کاراکتر باشد' };
     if (password.length < 6) return { ok: false, error: 'رمز باید حداقل ۶ کاراکتر باشد' };
-    const { count } = await supabase
-      .from('profiles')
-      .select('*', { count: 'exact', head: true })
-      .is('deleted_at', null);
-    const isFirstUser = count === 0;
+    // ⚠️ نقش کاربر هرگز از سمت مرورگر تعیین نمی‌شود؛ فقط دیتابیس تصمیم می‌گیرد.
     const { data, error } = await supabase.auth.signUp({
       email: email.trim().toLowerCase(),
       password,
@@ -116,14 +103,18 @@ export function AuthProvider({ children }) {
         data: {
           username: name.trim(),
           full_name: name.trim(),
-          role: isFirstUser ? 'admin' : 'user',
-          is_owner: isFirstUser,
         },
       },
     });
     if (error) {
       if (error.message.includes('already registered')) return { ok: false, error: 'این ایمیل قبلاً ثبت شده است' };
       return { ok: false, error: error.message };
+    }
+    // اگر هیچ ادمینی در سیستم نباشد، اولین کاربر توسط تابع امن دیتابیس مالک می‌شود.
+    try {
+      await supabase.rpc('bootstrap_first_admin');
+    } catch (e) {
+      /* اگر تابع نصب نشده باشد، بی‌صدا رد می‌شویم — مدیر می‌تواند دستی نقش بدهد */
     }
     return { ok: true, user: data.user };
   };
@@ -163,6 +154,14 @@ export function AuthProvider({ children }) {
 
   const deleteUser = async (userId) => {
     if (profile?.role !== 'admin') return { ok: false, error: 'دسترسی ندارید' };
+    if (userId === user.id) return { ok: false, error: 'نمی‌توانید حساب خودتان را حذف کنید' };
+    // مسیر امن: تصمیم نهایی سمت دیتابیس
+    const rpc = await supabase.rpc('admin_delete_user', { p_user_id: userId });
+    if (!rpc.error) {
+      if (rpc.data && rpc.data.ok === false) return { ok: false, error: rpc.data.error };
+      return { ok: true };
+    }
+    console.warn('[auth] admin_delete_user در دسترس نیست؛ اسکریپت SQL امن‌سازی را اجرا کنید.');
     const { data: targetUser } = await supabase
       .from('profiles')
       .select('is_owner, role, username')
@@ -170,7 +169,6 @@ export function AuthProvider({ children }) {
       .single();
     if (!targetUser) return { ok: false, error: 'کاربر یافت نشد' };
     if (targetUser.is_owner) return { ok: false, error: 'مالک سیستم قابل حذف نیست' };
-    if (userId === user.id) return { ok: false, error: 'نمی‌توانید حساب خودتان را حذف کنید' };
     if (targetUser.role === 'admin' && !profile?.is_owner) {
       return { ok: false, error: 'فقط مالک می‌تواند ادمین‌ها را حذف کند' };
     }
@@ -184,20 +182,37 @@ export function AuthProvider({ children }) {
 
   const promoteUser = async (userId) => {
     if (profile?.role !== 'admin') return { ok: false, error: 'دسترسی ندارید' };
-    const { error } = await supabase.from('profiles').update({ role: 'admin' }).eq('id', userId);
-    if (error) return { ok: false, error: error.message };
+    const { data, error } = await supabase.rpc('admin_set_role', { p_user_id: userId, p_role: 'admin' });
+    if (!error) {
+      if (data && data.ok === false) return { ok: false, error: data.error };
+      return { ok: true };
+    }
+    console.warn('[auth] admin_set_role در دسترس نیست؛ اسکریپت SQL امن‌سازی را اجرا کنید.');
+    const { error: e2 } = await supabase.from('profiles').update({ role: 'admin' }).eq('id', userId);
+    if (e2) return { ok: false, error: e2.message };
     return { ok: true };
   };
 
   const moderateUser = async (userId, { status, hours = 0, reason = null }) => {
     if (profile?.role !== 'admin') return { ok: false, error: 'دسترسی ندارید' };
+    if (userId === user.id) return { ok: false, error: 'نمی‌توانید خودتان را محدود کنید' };
+    const until = hours > 0 ? new Date(Date.now() + hours * 3600000).toISOString() : null;
+    const rpc = await supabase.rpc('admin_set_user_status', {
+      p_user_id: userId,
+      p_status: status,
+      p_reason: reason,
+      p_until: until,
+    });
+    if (!rpc.error) {
+      if (rpc.data && rpc.data.ok === false) return { ok: false, error: rpc.data.error };
+      return { ok: true };
+    }
+    console.warn('[auth] admin_set_user_status در دسترس نیست؛ اسکریپت SQL امن‌سازی را اجرا کنید.');
     const { data: targetUser } = await supabase.from('profiles').select('is_owner').eq('id', userId).single();
     if (targetUser?.is_owner && !profile?.is_owner) {
       return { ok: false, error: 'فقط مالک می‌تواند مالک را مدیریت کند' };
     }
-    if (userId === user.id) return { ok: false, error: 'نمی‌توانید خودتان را محدود کنید' };
-    const updates = { status, restrict_reason: reason };
-    updates.restrict_until = hours > 0 ? new Date(Date.now() + hours * 3600000).toISOString() : null;
+    const updates = { status, restrict_reason: reason, restrict_until: until };
     const { error } = await supabase.from('profiles').update(updates).eq('id', userId);
     if (error) return { ok: false, error: error.message };
     return { ok: true };

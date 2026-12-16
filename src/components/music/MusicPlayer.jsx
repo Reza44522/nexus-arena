@@ -27,22 +27,45 @@ export default function MusicPlayer() {
   const [expanded, setExpanded] = useState(false);
   const [showList, setShowList] = useState(false);
   const [visualBars, setVisualBars] = useState(Array(24).fill(8));
+  const resumeWantedRef = useRef(false);
   const track = TRACKS[currentTrack];
 
   /* 🌐 اعلام وضعیت پخش به سیستم اخطار */
   useEffect(() => {
+    if (typeof window === 'undefined') return;
+    window.__NEXUS_MUSIC_PLAYING__ = isPlaying;
     window.NEXUS_MUSIC_PLAYING = isPlaying;
   }, [isPlaying]);
 
-  /* کنترل از بیرون (توقف/ادامه توسط سیستم اخطار) */
+  /* همگام‌سازی وضعیت با رویدادهای واقعی عنصر صوتی */
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    const onPlay = () => setIsPlaying(true);
+    const onPause = () => setIsPlaying(false);
+    audio.addEventListener('play', onPlay);
+    audio.addEventListener('pause', onPause);
+    return () => {
+      audio.removeEventListener('play', onPlay);
+      audio.removeEventListener('pause', onPause);
+    };
+  }, []);
+
+  /* کنترل از بیرون (توقف/ادامه توسط سیستم اخطار)
+     فقط اگر موزیک قبل از رویداد در حال پخش بوده، ادامه پیدا می‌کند. */
   useEffect(() => {
     const pause = () => {
-      audioRef.current?.pause();
+      const audio = audioRef.current;
+      if (!audio) return;
+      resumeWantedRef.current = !audio.paused;
+      if (!audio.paused) audio.pause();
       setIsPlaying(false);
     };
     const resume = () => {
-      audioRef.current?.play().catch(() => {});
-      setIsPlaying(true);
+      const audio = audioRef.current;
+      if (!audio || !resumeWantedRef.current) return;
+      resumeWantedRef.current = false;
+      audio.play().then(() => setIsPlaying(true)).catch(() => {});
     };
     window.addEventListener('nexus-music-pause', pause);
     window.addEventListener('nexus-music-resume', resume);
@@ -56,9 +79,8 @@ export default function MusicPlayer() {
     const audio = audioRef.current;
     if (!audio) return;
     try {
-      if (isPlaying) audio.pause();
-      else await audio.play();
-      setIsPlaying(!isPlaying);
+      if (audio.paused) await audio.play();
+      else audio.pause();
     } catch (err) {
       console.error('Audio error:', err);
     }
@@ -77,15 +99,20 @@ export default function MusicPlayer() {
   useEffect(() => {
     const audio = audioRef.current;
     if (!audio) return;
+    setProgress(0);
+    setDuration(0);
     const onTime = () => {
       setProgress(audio.currentTime);
       setDuration(audio.duration || 0);
     };
+    const onMeta = () => setDuration(audio.duration || 0);
     const onEnd = () => nextTrack();
     audio.addEventListener('timeupdate', onTime);
+    audio.addEventListener('loadedmetadata', onMeta);
     audio.addEventListener('ended', onEnd);
     return () => {
       audio.removeEventListener('timeupdate', onTime);
+      audio.removeEventListener('loadedmetadata', onMeta);
       audio.removeEventListener('ended', onEnd);
     };
   }, [currentTrack]);
@@ -139,7 +166,7 @@ export default function MusicPlayer() {
         initial={{ y: 100, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         transition={{ delay: 1, type: 'spring' }}
-        className="fixed bottom-4 left-4 z-40"
+        className="fixed bottom-4 left-4 z-40 w-14"
       >
         <AnimatePresence>
           {expanded && (
@@ -148,8 +175,8 @@ export default function MusicPlayer() {
               animate={{ opacity: 1, y: 0, scale: 1, rotateX: 0 }}
               exit={{ opacity: 0, y: 24, scale: 0.92 }}
               transition={{ type: 'spring', stiffness: 260, damping: 22 }}
-              style={{ transformPerspective: 1000, transformOrigin: 'bottom center' }}
-              className={cn('relative mb-3 w-[22rem] border border-cyan-400/40 bg-[#070b18]/95 p-4 shadow-[0_0_60px_rgba(34,211,238,0.35)] backdrop-blur-2xl', CLIP)}
+              style={{ transformPerspective: 1000, transformOrigin: 'bottom left' }}
+              className={cn('absolute bottom-full left-0 mb-3 w-[22rem] max-w-[calc(100vw-2rem)] border border-cyan-400/40 bg-[#070b18]/95 p-4 shadow-[0_0_60px_rgba(34,211,238,0.35)] backdrop-blur-2xl', CLIP)}
             >
               {/* خط اسکن + براکت‌ها */}
               <div className="pointer-events-none absolute left-0 right-0 h-px bg-gradient-to-r from-transparent via-cyan-400/50 to-transparent" style={{ animation: 'mpScan 4s linear infinite' }} />

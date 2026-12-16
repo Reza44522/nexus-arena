@@ -16,7 +16,7 @@ export default function SectionTitle({ center = false, tag, title, subtitle, cla
       {...rest}
     >
       {tag && (
-        <span className="inline-flex items-center gap-2 rounded-full border border-cyan-400/30 bg-cyan-400/10 px-4 py-1 font-display text-[10px] font-bold uppercase tracking-[0.3em] text-cyan-300 shadow-[0_0_18px_rgba(34,211,238,0.2)]">
+        <span className="nx-chip font-display font-bold">
           <span className="h-1 w-1 rounded-full bg-cyan-300 shadow-[0_0_8px_rgba(34,211,238,0.9)]" />
           {tag}
         </span>

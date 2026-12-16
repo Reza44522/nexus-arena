@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Swords, Crosshair, Shield, Trophy, Banknote, Flame, Radar, X, ScrollText, Snowflake, Eye, BookOpen, Activity, Globe, Search, Terminal, Medal, FlaskConical, Zap } from 'lucide-react';
+import { Swords, Crosshair, Shield, Trophy, Banknote, Flame, Radar, X, ScrollText, Snowflake, Eye, BookOpen, Activity, Globe, Search, Terminal, Medal, FlaskConical, Zap, ShoppingCart } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
-import { analyzeWar } from '../lib/warAI';
+import { analyzeBattle } from '../lib/battleEngine';
 import AllianceWarTab from '../components/war/AllianceWarTab';
 import CoordWarTab from '../components/war/CoordWarTab';
+import WarLiveMap from '../components/war/WarLiveMap';
 import { RESOURCES, toFa, fmtNum } from '../data/countries';
 import { cn } from '../utils/cn';
 
@@ -195,7 +196,7 @@ export default function War() {
   const [tours, setTours] = useState([]);
   const [settings, setSettings] = useState(null);
   const [sanctions, setSanctions] = useState([]);
-  const [tab, setTab] = useState('duel');
+  const [tab, setTab] = useState('live');
   const [now, setNow] = useState(Date.now());
   const [target, setTarget] = useState(null);
   const [sanTarget, setSanTarget] = useState(null);
@@ -547,25 +548,24 @@ const openBlitzPlanRef = useRef(null);
     const { data: m2 } = await supabase.from('war_matches').select('*').eq('id', planId).single();
     if (m2?.att_sub && m2?.def_sub) {
       let res;
-      let usedAI = false;
-      let ai = null;
-      flash(m2.mode === 'blitz' ? '⚡ نبرد سریع: ابتدا هوش مصنوعی، در صورت قطعی موتور داخلی...' : '🤖 هوش مصنوعی در حال تحلیل سناریوهاست...');
-      ai = await analyzeWar({
+      const battle = analyzeBattle({
         attName: nameOf(m2.attacker_country), defName: nameOf(m2.defender_country),
         attScenario: m2.att_scenario, defScenario: m2.def_scenario,
         attCommit: m2.att_commit, defCommit: m2.def_commit,
         playerSide: planSide,
       });
-      usedAI = !!ai;
-      res = ai
-        ? await supabase.rpc('war_resolve_match', { p_id: planId, p_ai_sa: ai.sa, p_ai_sd: ai.sd, p_ai_att: ai.att, p_ai_def: ai.def, p_ai_pub: ai.pub })
-        : await supabase.rpc('war_resolve_match_auto_ai', { p_id: planId });
+      flash(m2.mode === 'blitz' ? '⚡ نبرد سریع: ستاد کل در حال داوری...' : '🎖 ستاد کل در حال تحلیل سناریوهاست...');
+      res = await supabase.rpc('war_resolve_match', { p_id: planId, p_ai_sa: battle.sa, p_ai_sd: battle.sd, p_ai_att: battle.att, p_ai_def: battle.def, p_ai_pub: battle.pub });
       if (res.error) flash('❌ خطای حل نبرد: ' + res.error.message);
       else if (res.data && res.data.ok === false) flash('❌ ' + res.data.error);
       else {
-        if (usedAI && ai.report) await supabase.rpc('war_set_ai_report', { p_id: planId, p_report: ai.report });
-        pushLog('🎯 نبرد حل شد: ' + (usedAI ? 'تحلیل AI (Gemini)' : 'موتور داخلی ستاد'));
-        flash(m2.mode === 'blitz' ? '⚡ نبرد سریع حل شد!' : usedAI ? '🤖 تحلیل AI ثبت شد!' : '⚙️ موتور داخلی ستاد تحلیل کرد');
+        if (battle.report) {
+          const rep = await supabase.rpc('war_set_battle_report', { p_id: planId, p_report: battle.report });
+          // سازگاری با پروژه‌های قدیمی که هنوز تابع قبلی را دارند
+          if (rep.error) await supabase.rpc('war_set_ai_report', { p_id: planId, p_report: battle.report });
+        }
+        pushLog('🎯 نبرد حل شد — داوری ستاد کل');
+        flash(m2.mode === 'blitz' ? '⚡ نبرد سریع حل شد!' : '🎖 گزارش نبرد از ستاد کل صادر شد!');
         const { data: m3 } = await supabase.from('war_matches').select('*').eq('id', planId).single();
         if (m3) setAnalysis(m3);
       }
@@ -609,6 +609,7 @@ const openBlitzPlanRef = useRef(null);
   ];
 
   const TABS = [
+    { id: 'live', label: '🌐 نقشه زنده', icon: Globe },
     { id: 'duel', label: 'نبرد تن‌به‌تن', icon: Swords },
     { id: 'blitz', label: '⚡ جنگ سریع', icon: Zap },
     { id: 'tournament', label: 'جام بزرگ جنگ', icon: Trophy },
@@ -616,6 +617,7 @@ const openBlitzPlanRef = useRef(null);
     { id: 'history', label: 'بایگانی + فید جهانی', icon: ScrollText },
     { id: 'alliance', label: 'جنگ اتحادها', icon: Shield },
     { id: 'coord', label: 'جنگ مختصاتی', icon: Crosshair },
+    { id: 'market', label: '🎖 بازار نظامی', icon: ShoppingCart }
   ];
 
   const modeLabel = (m) => (m.mode === 'blitz' ? '⚡ جنگ سریع (BLITZ)' : m.mode === 'duel' ? 'نبرد تن‌به‌تن' : `جام — دور ${toFa(m.round)}`);
@@ -665,16 +667,17 @@ const openBlitzPlanRef = useRef(null);
         </div>
 
         <Ticker items={tickerItems} />
-    {/* 🔐 اطلاعیه مهم VPN — بزرگ و برجسته */}
-    <div dir="rtl" className={cn('mb-6 flex items-center gap-4 border-2 border-amber-400/70 bg-gradient-to-r from-amber-500/20 via-red-500/15 to-amber-500/20 px-6 py-5 text-right shadow-[0_0_40px_rgba(251,191,36,0.4)]', CLIP)} style={{ animation: 'pulse 2s ease-in-out infinite' }}>
-      <span className="text-5xl">🔐</span>
+    {/* ⚔️ اطلاعیه داوری ستاد کل */}
+    <div dir="rtl" className={cn('mb-6 flex items-center gap-4 border border-cyan-400/40 bg-gradient-to-r from-cyan-500/10 via-slate-500/5 to-fuchsia-500/10 px-6 py-5 text-right shadow-[0_0_40px_rgba(34,211,238,0.18)]', CLIP)}>
+      <span className="text-4xl">🎖️</span>
       <div className="flex-1">
-        <p className="mb-1.5 font-display text-lg font-black tracking-widest text-amber-200 md:text-xl" style={{ textShadow: '0 0 20px rgba(251,191,36,0.6)' }}>
-          ⚠️ فیلترشکن / VPN خود را روشن کنید!
+        <p className="mb-1.5 font-display text-lg font-black tracking-widest text-cyan-200 md:text-xl">
+          داوری نبرد با ستاد کل
         </p>
-        <p className="text-sm leading-7 text-amber-100/90 md:text-base">
-          برای دریافت <b className="text-white">تحلیل هوش مصنوعی دقیق</b> و <b className="text-white">گزارش کامل نبرد</b>، حتماً VPN خود را روشن کنید.
-          {' '}بدون VPN، نتیجه با «موتور داخلی ستاد» اعلام می‌شود که دقت کمتری دارد.
+        <p className="text-sm leading-7 text-slate-300 md:text-base">
+          تحلیل نبرد آنی و کاملاً آفلاین توسط <b className="text-white">ستاد کل نکسوس</b> انجام می‌شود.
+          {' '}سناریوی دقیق‌تر، تعهد بالاتر و ترکیب هوشمندانه‌تر تاکتیک‌ها شانس پیروزی را بالا می‌برد.
+          {' '}هیچ فیلترشکن یا اتصال خارجی لازم نیست.
         </p>
       </div>
     </div>
@@ -745,15 +748,6 @@ const openBlitzPlanRef = useRef(null);
           </div>
         )}
 
-    {/* 🔐 اطلاعیه VPN */}
-    <div className={cn('mb-4 flex items-center gap-3 border border-amber-400/40 bg-amber-400/10 px-4 py-3', CLIP_SM)}>
-      <span className="text-lg">🔐</span>
-      <p className="text-[10px] leading-5 text-amber-200">
-        <b>برای تحلیل هوش مصنوعی (نتیجهٔ دقیق‌تر و گزارش کامل) فیلترشکن/VPN خود را روشن کنید.</b>
-        {' '}بدون VPN، نتیجه با «موتور داخلی ستاد» اعلام می‌شود و ممکن است دقت کمتری داشته باشد.
-      </p>
-    </div>
-
     {/* تب‌ها */}
     <div className="mb-8 flex flex-wrap gap-2">
           {TABS.map((t) => (
@@ -762,6 +756,17 @@ const openBlitzPlanRef = useRef(null);
             </button>
           ))}
         </div>
+
+        {/* ─────────── تب نقشه زنده ─────────── */}
+        {tab === 'live' && (
+          <WarLiveMap
+            country={country}
+            targets={targets}
+            matches={matches}
+            sanctions={sanctions}
+            powerMap={powerMap}
+          />
+        )}
 
         {/* ─────────── تب دوئل ─────────── */}
         {tab === 'duel' && (
@@ -803,7 +808,7 @@ const openBlitzPlanRef = useRef(null);
                         ⚔️ {modeLabel(m)}
                         <span className={cn('border border-amber-400/40 bg-amber-400/10 px-2 py-0.5 font-display text-[10px] tabular-nums text-amber-300', CLIP_SM)}>⏱ {countdown(m.scheduled_at)}</span>
                       </p>
-                      <p className="mt-1 text-[10px] text-slate-500">۱) درصد تعهد ۲) سناریوی حمله و دفاع ۳) قضاوت هوش مصنوعی. (اول با شبیه‌ساز تست کن!)</p>
+                      <p className="mt-1 text-[10px] text-slate-500">۱) درصد تعهد ۲) سناریوی حمله و دفاع ۳) داوری ستاد کل. (اول با شبیه‌ساز تست کن!)</p>
                       <div className="mt-3 flex flex-wrap items-center gap-2">
                         {!submitted && (
                           <button onClick={() => setPlan({ id: m.id, side, mode: m.mode, deadline: m.scheduled_at })} className={cn('bg-gradient-to-r from-amber-400 to-red-500 px-5 py-2.5 font-display text-[10px] font-black uppercase tracking-[0.2em] text-slate-950', CLIP_SM)}>
@@ -1108,7 +1113,7 @@ const openBlitzPlanRef = useRef(null);
                 <button onClick={() => setHelp(false)} className="grid h-7 w-7 place-items-center text-slate-500 hover:text-white"><X size={14} /></button>
               </div>
               <div className="space-y-4 text-[11px] leading-6 text-slate-300">
-                <div><p className="font-black text-red-300">⚔️ نبرد تن‌به‌تن:</p><p>هدف انتخاب کن، اعلام جنگ بزن (آژیر سراسری)، هر دو فرمانده تعهد + سناریو می‌فرستند، AI قضاوت می‌کند. برنده ۱۵۰ WD + غنیمت.</p></div>
+                <div><p className="font-black text-red-300">⚔️ نبرد تن‌به‌تن:</p><p>هدف انتخاب کن، اعلام جنگ بزن (آژیر سراسری)، هر دو فرمانده تعهد + سناریو می‌فرستند، ستاد کل داوری می‌کند. برنده ۱۵۰ WD + غنیمت.</p></div>
                 <div><p className="font-black text-amber-300">⚡ جنگ سریع (BLITZ):</p><p>صف آنی با فرمانده آنلاین • فقط ۹۰ ثانیه مهلت سناریو • پیروزی: +۴۰۰ WD و +۶۰ XP و غنیمت منابع • شکست: −۲۵۰ WD و −۲۵ XP و از دست دادن منابع. ثبت نکردن = شکست خودکار!</p></div>
                 <div><p className="font-black text-purple-300">🕵️ جاسوسی:</p><p>با ۵۰ WD ذخایر، کابینه و تجهیزات حریف را ببین و هوشمندانه‌تر حمله کن (۱۲ ساعت رایگان می‌ماند).</p></div>
                 <div><p className="font-black text-emerald-300">🧪 شبیه‌ساز:</p><p>قبل از ارسال واقعی، سناریویت را تست کن و نمره‌اش را ببین — رایگان و نامحدود!</p></div>
@@ -1221,7 +1226,7 @@ const openBlitzPlanRef = useRef(null);
                         transition={{ delay: 0.3 }}
                         className="mb-3 font-display text-[11px] uppercase tracking-[0.6em] text-cyan-400/80"
                       >
-                        گزارش تحلیل نبرد {rep?.source === 'staff' ? '— ستاد کل' : '— هوش مصنوعی فرماندهی'}
+                        گزارش تحلیل نبرد {rep?.source === 'staff' ? '— ستاد کل' : '— ستاد فرماندهی'}
                       </motion.p>
                       <motion.h3
                         initial={{ opacity: 0, y: 30 }}

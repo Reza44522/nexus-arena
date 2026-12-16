@@ -45,8 +45,6 @@ export default function Login() {
     }
   };
 
-  const fillDemo = () => setForm({ email: 'demo@nexus.gg', password: 'demo123' });
-
   return (
     <div className="relative flex min-h-screen items-center justify-center overflow-hidden px-4 py-16">
       <style>{`
@@ -229,15 +227,6 @@ export default function Login() {
             {loading ? 'Authenticating…' : 'Enter The Arena'}
           </motion.button>
         </form>
-
-        {/* دکمو */}
-        <button
-          type="button"
-          onClick={fillDemo}
-          className="mt-4 w-full rounded-md border border-dashed border-cyan-400/25 bg-cyan-400/5 px-4 py-2.5 text-left text-[11px] text-slate-400 transition hover:bg-cyan-400/10 hover:text-slate-200"
-        >
-          <span className="font-bold text-cyan-300">DEMO</span> — demo@nexus.gg / demo123 (click to fill)
-        </button>
 
         <p className="mt-5 text-center text-xs text-slate-500">
           حساب نداری؟{' '}

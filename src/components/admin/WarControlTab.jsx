@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
-import { pingAI } from '../../lib/warAI';
 import { cn } from '../../utils/cn';
 
 const CLIP_SM = '[clip-path:polygon(0_0,calc(100%-12px)_0,100%_12px,100%_100%,12px_100%,0_calc(100%-12px))]';
@@ -11,7 +10,6 @@ const ghostBtn = 'rounded-md border border-white/10 bg-white/5 px-3 py-2 text-[1
 /* ─────────── WarControlTab — کنترل جنگ و اقتصاد (نسخه تمیز) ─────────── */
 export default function WarControlTab() {
   const [settings, setSettings] = useState(null);
-  const [ai, setAi] = useState({ provider: 'local', api_key: '', model: '' });
   const [days, setDays] = useState(3);
   const [catalog, setCatalog] = useState([]);
   const [storeItems, setStoreItems] = useState([]);
@@ -25,9 +23,8 @@ export default function WarControlTab() {
   const flash = (m) => { setNotice(m); setTimeout(() => setNotice(''), 4000); };
 
   const load = async () => {
-    const [s, a, c, st, sa, u] = await Promise.all([
+    const [s, c, st, sa, u] = await Promise.all([
       supabase.from('war_settings').select('*').eq('id', 1).maybeSingle(),
-      supabase.from('ai_settings').select('*').eq('id', 1).maybeSingle(),
       supabase.from('military_catalog').select('*').order('cost_wd'),
       supabase.from('store_items').select('*').order('price_wd'),
       supabase.from('sanctions').select('*, def:player_countries!sanctions_defender_country_fkey(name_fa, flag)').order('created_at', { ascending: false }).limit(15),
@@ -35,7 +32,6 @@ export default function WarControlTab() {
     ]);
     setSettings(s.data);
     if (s.data) setDays(s.data.tournament_interval_days);
-    if (a.data) setAi({ provider: a.data.provider, api_key: a.data.api_key || '', model: a.data.model || '' });
     setCatalog(c.data || []);
     setStoreItems(st.data || []);
     setSanctions(sa.data || []);
@@ -56,17 +52,6 @@ export default function WarControlTab() {
     const { data, error } = await supabase.rpc('admin_start_tournament');
     flash(error ? '❌ ' + error.message : data?.ok === false ? '❌ ' + data.error : `🏆 جام شروع شد (${data.countries} کشور)`);
     load();
-  });
-
-  const saveAI = () => run('ai', async () => {
-    const { data, error } = await supabase.rpc('admin_set_ai_settings', { p_provider: ai.provider, p_api_key: ai.api_key, p_model: ai.model });
-    flash(error ? '❌ ' + error.message : data?.ok === false ? '❌ ' + data.error : '✅ تنظیمات AI ذخیره شد');
-  });
-
-  const testAI = () => run('aitest', async () => {
-    flash('🧪 در حال تست اتصال AI...');
-    const r = await pingAI();
-    flash(r.ok ? '✅ AI متصل است! — ' + (r.pub || '').slice(0, 80) : '❌ خطای دقیق: ' + (r.detail || 'نامشخص'));
   });
 
   const grant = () => run('grant', async () => {
@@ -126,30 +111,6 @@ export default function WarControlTab() {
             <button onClick={startCup} disabled={busy === 'cup'} className={cn(ghostBtn, 'border-red-400/40 bg-red-400/10 text-red-300')}>🏆 شروع فوری جام</button>
           </div>
           {settings?.next_tournament_at && <p className="mt-2 text-[10px] text-slate-500">جام بعدی: {new Date(settings.next_tournament_at).toLocaleString('fa-IR')}</p>}
-        </div>
-
-        {/* AI — نسخه تمیز */}
-        <div className={cn('border border-cyan-400/30 bg-[#0a0c08]/85 p-5', CLIP_SM)}>
-          <p className="mb-3 text-sm font-black text-white">🤖 هوش مصنوعی تحلیل جنگ</p>
-          <div className="space-y-2">
-            <select value={ai.provider} onChange={(e) => setAi({ ...ai, provider: e.target.value })} className={inputCls} style={{ colorScheme: 'dark' }}>
-              <option value="local">⚙️ موتور داخلی (بدون کلید — همیشه کار می‌کند)</option>
-                            <option value="deepseek">🐋 DeepSeek (ارزان)</option>
-                            <option value="zai">ⓩ Z.AI / GLM (رایگان ✅)</option>
-                            <option value="bazaarlink">🛒 BazaarLink (ایران + بدون فیلتر ✅)</option>
-              <option value="grok">🚀 Grok / xAI</option>
-              <option value="openai">💬 ChatGPT / OpenAI (نیاز به شارژ)</option>
-              <option value="gemini">💎 Gemini (نیاز به فیلترشکن)</option>
-              <option value="qwen">🌀 Qwen (کلید معتبر DashScope)</option>
-            </select>
-            <input type="password" value={ai.api_key} onChange={(e) => setAi({ ...ai, api_key: e.target.value })} placeholder="API Key (برای موتور داخلی خالی بماند)" className={inputCls} />
-            <input value={ai.model} onChange={(e) => setAi({ ...ai, model: e.target.value })} placeholder="مدل (اختیاری — خالی = پیش‌فرض)" className={inputCls} />
-            <div className="flex flex-wrap gap-2">
-              <button onClick={saveAI} disabled={busy === 'ai'} className={btnCls}>ذخیره AI</button>
-              <button onClick={testAI} disabled={busy === 'aitest'} className={ghostBtn}>🧪 تست اتصال AI</button>
-            </div>
-            <p className="text-[9px] leading-4 text-slate-500">اگر AI وصل نشود، بازی خودکار با موتور داخلی ادامه می‌دهد — هیچ‌وقت نمی‌ایستد.</p>
-          </div>
         </div>
 
         {/* اعطای WD */}

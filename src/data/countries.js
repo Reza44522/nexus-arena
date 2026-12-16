@@ -56,7 +56,7 @@ export const COUNTRIES = {
   'Italy': { fa: 'ایتالیا', capital: 'رم', pop: 58900000, area: 301340, flag: '🇮🇹' },
   'Spain': { fa: 'اسپانیا', capital: 'مادرید', pop: 47500000, area: 505990, flag: '🇪🇸' },
   'Portugal': { fa: 'پرتغال', capital: 'لیسبون', pop: 10300000, area: 92090, flag: '🇵🇹' },
-  'Netherlands': { fa: 'هلند', capital: 'آمستردام', pop: 17600000, area: 41850, flag: '🇳' },
+  'Netherlands': { fa: 'هلند', capital: 'آمستردام', pop: 17600000, area: 41850, flag: '🇳🇱' },
   'Belgium': { fa: 'بلژیک', capital: 'بروکسل', pop: 11600000, area: 30528, flag: '🇧🇪' },
   'Switzerland': { fa: 'سوئیس', capital: 'برن', pop: 8700000, area: 41285, flag: '🇨🇭' },
   'Austria': { fa: 'اتریش', capital: 'وین', pop: 9000000, area: 83871, flag: '🇦🇹' },
