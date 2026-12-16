@@ -17,9 +17,9 @@ export default function NotFound() {
           >
             404
           </motion.h1>
-          <p className="mt-4 font-display uppercase tracking-[0.3em] text-slate-300">Sector not found</p>
-          <p className="mt-2 text-slate-500">The page you're looking for respawned somewhere else.</p>
-          <NeonButton className="mt-8" onClick={() => navigate('/')}>Back to Base</NeonButton>
+          <p className="mt-4 font-display tracking-[0.2em] text-slate-300">این بخش پیدا نشد</p>
+          <p className="mt-2 text-slate-500">صفحه‌ای که دنبالش بودی جای دیگری ظاهر شده.</p>
+          <NeonButton className="mt-8" onClick={() => navigate('/')}>بازگشت به پایگاه</NeonButton>
         </div>
       </div>
     </PageWrapper>

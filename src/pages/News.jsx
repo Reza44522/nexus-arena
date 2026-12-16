@@ -294,10 +294,10 @@ export default function News() {
           <div>
             <p className="flex items-center gap-2 font-display text-[9px] uppercase tracking-[0.35em] text-cyan-400/70">
               <span className="h-1.5 w-1.5 rounded-full bg-cyan-400 shadow-[0_0_8px_rgba(34,211,238,0.9)]" style={{ animation: 'blinkDot 1.6s infinite' }} />
-              News // Data Feed
+              اخبار // خوراک خبری
             </p>
             <h1 className="mt-2 font-display text-3xl font-black tracking-[0.1em] text-white md:text-5xl" style={{ animation: 'glitch 4s infinite' }}>
-              NEXUS <span className="text-gradient">FEED</span>
+              خوراک <span className="text-gradient">نکسوس</span>
             </h1>
             <p className="mt-3 text-sm text-slate-500">اخبار جامعه آرنا — بنویس، بخوان، واکنش نشان بده!</p>
           </div>

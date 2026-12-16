@@ -29,7 +29,7 @@ function Rail({ side = 'left' }) {
           isLeft ? 'left-1.5 rotate-180' : 'right-1.5'
         }`}
       >
-        {isLeft ? 'NEXUS CORE // 2086' : 'UPLINK STABLE // 99.9%'}
+        {isLeft ? 'هسته نکسوس // ۲۰۸۶' : 'اتصال پایدار // ۹۹.۹٪'}
       </span>
     </div>
   );
@@ -42,7 +42,7 @@ export default function SystemHUD() {
     return () => clearInterval(t);
   }, []);
 
-  const time = now.toLocaleTimeString('en-GB', { hour12: false });
+  const time = now.toLocaleTimeString('fa-IR', { hour12: false });
 
   return (
     <>
@@ -55,11 +55,11 @@ export default function SystemHUD() {
         className="pointer-events-none fixed bottom-2 left-1/2 z-[45] hidden -translate-x-1/2 items-center gap-3 font-mono text-[7px] tracking-[0.3em] text-slate-500/45 md:flex"
       >
         <span className="h-px w-10 bg-gradient-to-r from-transparent to-cyan-400/40" />
-        <span className="text-cyan-300/45">SECTOR 07</span>
+        <span className="text-cyan-300/45">بخش ۰۷</span>
         <span>·</span>
-        <span>LAT 35.69 / LON 51.38</span>
+        <span>عرض ۳۵.۶۹ / طول ۵۱.۳۸</span>
         <span>·</span>
-        <span className="text-fuchsia-300/40">T+ {time}</span>
+        <span className="text-fuchsia-300/40">زمان + {time}</span>
         <span className="h-px w-10 bg-gradient-to-l from-transparent to-fuchsia-400/40" />
       </div>
     </>

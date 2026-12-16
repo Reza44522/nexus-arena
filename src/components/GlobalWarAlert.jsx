@@ -139,7 +139,7 @@ export default function GlobalWarAlert() {
             <p className="whitespace-nowrap font-display text-[11px] font-black tracking-[0.5em] text-red-400" style={{ animation: 'gaMarquee 8s linear infinite' }}>⚠ هشدار سطح یک — اعلام جنگ سراسری — همه فرماندهان به پست‌های خود — آژیر فعال ⚠</p>
           </div>
           <div className="absolute inset-x-0 bottom-0 overflow-hidden border-t-2 border-red-500/60 bg-black/80 py-2" style={{ backgroundImage: 'repeating-linear-gradient(45deg, rgba(239,68,68,.25) 0 14px, transparent 14px 28px)' }}>
-            <p className="whitespace-nowrap font-display text-[11px] font-black tracking-[0.5em] text-red-400" style={{ animation: 'gaMarquee 8s linear infinite reverse' }}>GLOBAL WAR ALERT // DEFCON 1 // ALL COMMANDERS REPORT IMMEDIATELY //</p>
+            <p className="whitespace-nowrap font-display text-[11px] font-black tracking-[0.5em] text-red-400" style={{ animation: 'gaMarquee 8s linear infinite reverse' }}>هشدار جنگ سراسری // آماده‌باش ۱ // همه فرماندهان فوراً گزارش دهند //</p>
           </div>
 
           {/* گوشه‌های نظامی */}
@@ -157,7 +157,7 @@ export default function GlobalWarAlert() {
                 <div className="absolute inset-3 grid place-items-center rounded-full border-2 border-red-500/70 bg-black/85 text-5xl" style={{ animation: 'gaFloat 2s ease-in-out infinite' }}>🚨</div>
               </div>
 
-              <p className="font-display text-[10px] font-black uppercase tracking-[0.6em] text-amber-300">DEFCON 1 // WAR DECLARED</p>
+              <p className="font-display text-[10px] font-black uppercase tracking-[0.4em] text-amber-300">آماده‌باش ۱ // اعلام جنگ</p>
               <h1 className="mt-2 font-display text-4xl font-black text-red-500 md:text-7xl" style={{ animation: 'gaGlitch 2.4s infinite' }}>⚠ اعلام جنگ سراسری ⚠</h1>
 
               <div className="mt-8 flex items-center justify-center gap-4 md:gap-10">

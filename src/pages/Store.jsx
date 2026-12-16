@@ -103,10 +103,10 @@ export default function Store() {
         <div className="mb-8 text-center">
           <p className="flex items-center justify-center gap-2 font-display text-[9px] uppercase tracking-[0.35em] text-emerald-400/80">
             <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]" style={{ animation: 'blinkDot 1.6s infinite' }} />
-            Store // War Economy
+            فروشگاه // اقتصاد جنگ
           </p>
           <h1 className="mt-2 font-display text-3xl font-black tracking-[0.1em] text-white md:text-5xl" style={{ animation: 'glitch 4s infinite' }}>
-            NEXUS <span className="text-gradient">ARMORY</span>
+            زرادخانه <span className="text-gradient">نکسوس</span>
           </h1>
           <p className="mt-3 text-sm text-slate-500">همه خریدها فقط با دلار جنگ (WD) — از مالیات، بازار، ماموریت و جنگ WD دربیار!</p>
         </div>

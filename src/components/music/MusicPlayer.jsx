@@ -371,7 +371,7 @@ export default function MusicPlayer() {
           )}
           {/* tooltip */}
           <span className="pointer-events-none absolute left-full ml-3 whitespace-nowrap rounded-lg bg-slate-950/95 px-3 py-1.5 text-xs text-white opacity-0 shadow-lg transition-opacity group-hover:opacity-100">
-            {isPlaying ? track.title : 'Play Music'}
+            {isPlaying ? track.title : 'پخش موسیقی'}
           </span>
         </motion.button>
       </motion.div>

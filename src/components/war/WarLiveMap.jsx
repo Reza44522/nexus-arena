@@ -130,7 +130,7 @@ function buildPool(matches, sanctions, dbEvents, nodes) {
       from,
       to,
       title: e.title || TYPE_META[type].label,
-      meta: 'LIVE EVENT',
+      meta: 'رویداد زنده',
       at: e.created_at,
       real: true,
       matchId: e.match_id ? String(e.match_id) : null,
@@ -639,7 +639,7 @@ export default function WarLiveMap({ country, targets = [], matches = [], sancti
   const active = shots.length;
   const waiting = nodes.length < 2;
   const canTest = !!(mineNode && strikeTargets.length);
-  const linkState = simOn ? 'TRAINING' : realCount > 0 ? 'ACTIVE' : 'STANDBY';
+  const linkState = simOn ? 'رزمایش' : realCount > 0 ? 'فعال' : 'آماده‌باش';
 
   return (
     <div ref={wrapRef} className={cn('nx-live-wrap relative overflow-hidden border border-cyan-300/20 bg-[#050810]/85 p-3 backdrop-blur-2xl md:p-5', CLIP)}>
@@ -671,7 +671,7 @@ export default function WarLiveMap({ country, targets = [], matches = [], sancti
           <div>
             <div className="flex items-center gap-2">
               <h2 className="font-display text-lg font-black tracking-wide text-white md:text-2xl">نقشه زنده نبرد</h2>
-              <span className="rounded border border-red-400/40 bg-red-500/10 px-1.5 py-0.5 font-mono text-[8px] font-black tracking-[0.2em] text-red-300" style={{ animation: 'nlvBlink 1.8s infinite' }}>LIVE</span>
+              <span className="rounded border border-red-400/40 bg-red-500/10 px-1.5 py-0.5 font-mono text-[8px] font-black tracking-[0.2em] text-red-300" style={{ animation: 'nlvBlink 1.8s infinite' }}>زنده</span>
             </div>
             <p className="mt-0.5 text-[9px] text-slate-400 md:text-[10px]">اتاق فرماندهی ماهواره‌ای • تصویر زنده زمین، رصد شلیک، رهگیری، جاسوسی و تحریم</p>
           </div>
@@ -846,12 +846,12 @@ export default function WarLiveMap({ country, targets = [], matches = [], sancti
           <span className="pointer-events-none absolute bottom-3 left-3 h-5 w-5 border-b border-l border-cyan-300/50" />
           <span className="pointer-events-none absolute bottom-3 right-3 h-5 w-5 border-b border-r border-cyan-300/50" />
           <div className="pointer-events-none absolute left-4 top-4 font-mono text-[8px] leading-4 tracking-[0.25em] text-cyan-300/60">
-            <p>SAT-IMG // BLUE MARBLE</p>
-            <p className="text-slate-500">SAT-LINK {linkState}</p>
+            <p>تصویر ماهواره‌ای // کره آبی</p>
+            <p className="text-slate-500">اتصال ماهواره {linkState}</p>
           </div>
           <div className="pointer-events-none absolute bottom-14 right-4 text-right font-mono text-[8px] leading-4 tracking-[0.25em] text-cyan-300/60">
-            <p>ORBIT LOCK</p>
-            <p className="text-slate-500">{toFa(nodes.length)} NODES</p>
+            <p>قفل مدار</p>
+            <p className="text-slate-500">{toFa(nodes.length)} گره</p>
           </div>
 
           {/* کارت کشور انتخابی */}
@@ -867,7 +867,7 @@ export default function WarLiveMap({ country, targets = [], matches = [], sancti
                   <span className="text-xl">{focusNode.flag || '🏳️'}</span>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-[11px] font-black text-white">{focusNode.name_fa}</p>
-                    <p className="text-[8px] text-slate-500">{focusNode.name_en || 'UNKNOWN'}</p>
+                    <p className="text-[8px] text-slate-500">{focusNode.name_en || 'نامشخص'}</p>
                   </div>
                   {focusNode.isMine && <span className="rounded border border-cyan-400/40 bg-cyan-400/10 px-1 py-px text-[7px] font-black text-cyan-300">من</span>}
                 </div>
@@ -894,7 +894,7 @@ export default function WarLiveMap({ country, targets = [], matches = [], sancti
         <div className="flex min-h-[360px] flex-col border border-white/10 bg-black/30 p-3">
           <div className="mb-2 flex items-center justify-between border-b border-white/10 pb-2">
             <p className="flex items-center gap-1.5 font-display text-[10px] font-black uppercase tracking-[0.2em] text-cyan-300">
-              <Radio size={11} /> Live Event Feed
+              <Radio size={11} /> فید زنده رویدادها
             </p>
             <span className="flex items-center gap-1 text-[8px] text-slate-500">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" style={{ animation: 'nlvBlink 1.2s infinite' }} /> {toFa(stats.seen)} رویداد

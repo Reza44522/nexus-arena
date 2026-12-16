@@ -70,7 +70,7 @@ export default function Intel() {
       <div className="relative mx-auto max-w-6xl">
         {/* نوار CLASSIFIED */}
         <div className="mb-6 flex items-center justify-between border-y border-cyan-400/30 py-2" style={{ background: 'repeating-linear-gradient(45deg, rgba(34,211,238,.12) 0 10px, transparent 10px 20px)' }}>
-          <p className="flex items-center gap-2 px-3 font-display text-[9px] font-black uppercase tracking-[0.35em] text-cyan-300">🕵️ Intelligence Dossier // Classified</p>
+          <p className="flex items-center gap-2 px-3 font-display text-[9px] font-black uppercase tracking-[0.35em] text-cyan-300">🕵️ پرونده اطلاعاتی // محرمانه</p>
           <button onClick={() => navigate('/rankings')} className="flex items-center gap-1 px-3 text-[10px] font-bold text-slate-400 transition hover:text-white"><ArrowRight size={11} /> بازگشت</button>
         </div>
 

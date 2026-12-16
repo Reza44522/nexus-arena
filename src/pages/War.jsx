@@ -652,7 +652,7 @@ const openBlitzPlanRef = useRef(null);
 
       <div className="relative mx-auto max-w-7xl">
         <div className="mb-4 flex items-center justify-between border-y border-red-400/30 py-2" style={HAZARD}>
-          <p className="flex items-center gap-2 px-3 font-display text-[9px] font-black uppercase tracking-[0.35em] text-red-400"><Radar size={11} /> War Room Ultra v5 // Live Combat Network</p>
+          <p className="flex items-center gap-2 px-3 font-display text-[9px] font-black uppercase tracking-[0.35em] text-red-400"><Radar size={11} /> اتاق جنگ // شبکه نبرد زنده</p>
           <div className="flex gap-2 px-3">
             <button onClick={() => setSim(true)} className={cn('flex items-center gap-1.5 border border-emerald-400/40 bg-emerald-400/10 px-3 py-1.5 text-[9px] font-black text-emerald-300 transition hover:bg-emerald-400/20', CLIP_SM)}>
               <FlaskConical size={11} /> 🧪 شبیه‌ساز نبرد

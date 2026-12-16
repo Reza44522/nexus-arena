@@ -105,7 +105,7 @@ export default function SpyRadarAlert() {
                     <ShieldAlert className="h-11 w-11 text-purple-300" />
                   </motion.div>
                 </div>
-                <p className="mb-1 font-mono text-[10px] tracking-[0.45em] text-purple-400/80">⚠ THREAT DETECTED // شناسایی جاسوسی</p>
+                <p className="mb-1 font-mono text-[10px] tracking-[0.25em] text-purple-400/80">⚠ تهدید شناسایی شد // شناسایی جاسوسی</p>
                 <h2 className="font-display text-3xl font-black tracking-wider text-white md:text-4xl">🚨 هشدار راداری 🚨</h2>
                 <p className="mt-4 text-sm text-slate-300 md:text-base">یک عامل دشمن اطلاعات کشور تو را اسکن کرد!</p>
                 <div className="mt-3 inline-flex items-center gap-3 rounded-lg border border-purple-400/30 bg-purple-500/10 px-6 py-3">

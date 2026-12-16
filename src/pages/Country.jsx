@@ -350,7 +350,7 @@ export default function Country() {
       <div className="relative mx-auto max-w-7xl">
         {/* نوار CLASSIFIED + ساعت */}
         <div className="mb-6 flex items-center justify-between border-y border-amber-400/30 py-2" style={HAZARD}>
-          <p className="flex items-center gap-2 px-3 font-display text-[9px] font-black uppercase tracking-[0.35em] text-amber-300"><Shield size={11} /> Top Secret // IMPERIUM Status Room</p>
+          <p className="flex items-center gap-2 px-3 font-display text-[9px] font-black uppercase tracking-[0.35em] text-amber-300"><Shield size={11} /> فوق محرمانه // اتاق وضعیت امپراتوری</p>
           <p className="flex items-center gap-2 px-3 font-display text-[9px] uppercase tracking-[0.3em] text-red-400"><Clock size={11} /> {pad(d.getHours())}:{pad(d.getMinutes())}:{pad(d.getSeconds())}</p>
         </div>
 

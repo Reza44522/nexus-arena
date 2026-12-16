@@ -144,10 +144,10 @@ export default function Leaderboard() {
         <div className="mb-8 text-center">
           <p className="flex items-center justify-center gap-2 font-display text-[9px] uppercase tracking-[0.35em] text-amber-400/80">
             <span className="h-1.5 w-1.5 rounded-full bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.9)]" style={{ animation: 'blinkDot 1.6s infinite' }} />
-            Ranking // Live
+            رتبه‌بندی // زنده
           </p>
           <h1 className="mt-2 font-display text-3xl font-black tracking-[0.1em] text-white md:text-5xl" style={{ animation: 'glitch 4s infinite' }}>
-            HALL OF <span className="text-gradient-gold">FAME</span>
+            تالار <span className="text-gradient-gold">افتخارات</span>
           </h1>
           <p className="mt-3 text-sm text-slate-500">برترین‌های NexusArena — با هر مسابقه، رتبه‌ها زنده جابه‌جا می‌شن!</p>
         </div>
@@ -280,7 +280,7 @@ export default function Leaderboard() {
                       <th className="p-4">#</th>
                       <th className="p-4">بازیکن</th>
                       <th className="p-4">سطح</th>
-                      <th className="p-4">XP</th>
+                      <th className="p-4">تجربه</th>
                       <th className="p-4">برد</th>
                       <th className="p-4">درصد برد</th>
                     </tr>

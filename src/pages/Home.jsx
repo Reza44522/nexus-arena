@@ -171,7 +171,7 @@ export default function Home() {
         <div className="grid items-center gap-10 lg:grid-cols-2">
           <div>
             <p className="mb-3 flex items-center gap-2 font-mono text-[10px] tracking-[0.4em] text-cyan-400">
-              <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-400" /> SERVERS ONLINE // فصل ۱۲ زنده است
+              <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-400" /> سرورها آنلاین // فصل ۱۲ زنده است
             </p>
             <h1 className="font-display text-5xl font-black leading-tight text-white md:text-7xl" style={{ animation: 'glitch 4s infinite' }}>
               نبض <span className="text-gradient">نبرد</span><br />در دستان تو
@@ -214,12 +214,12 @@ export default function Home() {
             <span className="nx-bracket bottom-0 left-0 border-b border-l border-cyan-300/60" />
             <span className="nx-bracket bottom-0 right-0 border-b border-r border-cyan-300/60" />
             <div className="absolute -left-32 top-6 rounded-lg border border-red-400/25 bg-[#050810]/85 px-3 py-2 backdrop-blur-md">
-              <p className="font-mono text-[8px] tracking-[0.32em] text-red-400/60">THREAT</p>
-              <p className="font-display text-xs font-black text-red-300">HIGH // 88</p>
+              <p className="font-mono text-[8px] tracking-[0.32em] text-red-400/60">تهدید</p>
+              <p className="font-display text-xs font-black text-red-300">بحرانی // ۸۸</p>
             </div>
             <div className="absolute -right-28 bottom-8 rounded-lg border border-fuchsia-400/25 bg-[#050810]/85 px-3 py-2 backdrop-blur-md">
-              <p className="font-mono text-[8px] tracking-[0.32em] text-fuchsia-400/60">SIGNAL</p>
-              <p className="font-display text-xs font-black text-cyan-200">LOCKED // 98%</p>
+              <p className="font-mono text-[8px] tracking-[0.32em] text-fuchsia-400/60">سیگنال</p>
+              <p className="font-display text-xs font-black text-cyan-200">قفل // ۹۸٪</p>
             </div>
           </div>
         </div>

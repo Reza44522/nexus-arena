@@ -10,10 +10,10 @@ const CLIP = '[clip-path:polygon(0_0,calc(100%-22px)_0,100%_22px,100%_100%,22px_
 const CLIP_SM = '[clip-path:polygon(0_0,calc(100%-12px)_0,100%_12px,100%_100%,12px_100%,0_calc(100%-12px))]';
 
 const schedule = [
-  { id: 1, day: 'Sat', time: '20:00', title: 'Ranked Grind to Diamond', game: 'Cyber Vanguard', accent: 'from-cyan-400 to-blue-500' },
-  { id: 2, day: 'Sun', time: '18:00', title: 'Community Game Night', game: 'Quantum Clash', accent: 'from-fuchsia-500 to-purple-500' },
-  { id: 3, day: 'Tue', time: '21:00', title: 'Speedrun Attempts', game: 'Shadow Protocol', accent: 'from-emerald-400 to-teal-500' },
-  { id: 4, day: 'Thu', time: '20:30', title: 'Tournament Watch Party', game: 'Starfall Odyssey', accent: 'from-amber-400 to-orange-500' },
+  { id: 1, day: 'شنبه', time: '۲۰:۰۰', title: 'تلاش رنک‌آپ تا الماس', game: 'Cyber Vanguard', accent: 'from-cyan-400 to-blue-500' },
+  { id: 2, day: 'یکشنبه', time: '۱۸:۰۰', title: 'شب بازی جامعه', game: 'Quantum Clash', accent: 'from-fuchsia-500 to-purple-500' },
+  { id: 3, day: 'سه‌شنبه', time: '۲۱:۰۰', title: 'تلاش اسپیدران', game: 'Shadow Protocol', accent: 'from-emerald-400 to-teal-500' },
+  { id: 4, day: 'پنجشنبه', time: '۲۰:۳۰', title: 'تماشای گروهی تورنمنت', game: 'Starfall Odyssey', accent: 'from-amber-400 to-orange-500' },
 ];
 
 const channels = [
@@ -80,10 +80,10 @@ export default function Stream() {
         <div className="mb-10 text-center">
           <p className="flex items-center justify-center gap-2 font-display text-[9px] uppercase tracking-[0.35em] text-red-400/80">
             <span className="h-1.5 w-1.5 rounded-full bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.9)]" style={{ animation: 'blinkDot 1.2s infinite' }} />
-            Aparat Live // On Air
+            پخش زنده آپارات // روی آنتن
           </p>
           <h1 className="mt-2 font-display text-3xl font-black tracking-[0.1em] text-white md:text-5xl" style={{ animation: 'glitch 4s infinite' }}>
-            BROADCAST <span className="text-gradient">DECK</span>
+            عرشه <span className="text-gradient">پخش</span>
           </h1>
           <p className="mt-3 text-sm text-slate-500">
             استریم‌های زنده‌ی آرنا را ببین و در چت همراهی کن — یا منتظر بمان و گپ بزن.
@@ -98,7 +98,7 @@ export default function Stream() {
 
         {/* ─────────── زمان‌بندی ─────────── */}
         <section className="mt-16">
-          <SectionHead tag="Schedule" title="Upcoming Streams" subtitle="برنامه‌ی پخش هفته‌ی پیش رو" />
+          <SectionHead tag="زمان‌بندی" title="پخش‌های پیش‌رو" subtitle="برنامه‌ی پخش هفته‌ی پیش رو" />
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {schedule.map((s, i) => (
               <motion.div
@@ -133,7 +133,7 @@ export default function Stream() {
 
         {/* ─────────── کانال‌های پیشنهادی ─────────── */}
         <section className="mt-16">
-          <SectionHead tag="Community" title="Channels You May Like" subtitle="کانال‌های برتر جامعه‌ی آرنا" />
+          <SectionHead tag="جامعه" title="کانال‌هایی که شاید بپسندی" subtitle="کانال‌های برتر جامعه‌ی آرنا" />
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {channels.map((c, i) => (
               <motion.div
@@ -163,7 +163,7 @@ export default function Stream() {
                   </span>
                 ) : (
                   <span className={cn('border border-white/10 bg-white/5 px-2.5 py-1 text-[11px] font-bold text-slate-500', CLIP_SM)}>
-                    Offline
+                    آفلاین
                   </span>
                 )}
               </motion.div>

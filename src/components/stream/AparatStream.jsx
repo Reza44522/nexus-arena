@@ -41,7 +41,7 @@ function LivePlayer({ embedUrl }) {
     <div className="relative h-full w-full overflow-hidden bg-black">
       <iframe
         src={embedUrl}
-        title="Aparat Live Stream"
+        title="پخش زنده آپارات"
         className="absolute inset-0 h-full w-full"
         scrolling="no"
         allowFullScreen
@@ -115,7 +115,7 @@ export default function AparatStream() {
         {/* هدر */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-5 py-4">
           <div className="flex items-center gap-3">
-            {isOnline ? <Badge color="red" pulse>LIVE</Badge> : <Badge color="slate">OFFLINE</Badge>}
+            {isOnline ? <Badge color="red" pulse>زنده</Badge> : <Badge color="slate">آفلاین</Badge>}
             <div>
               <h3 className="font-display text-sm font-bold tracking-wider text-white">{title}</h3>
               <p className="text-xs text-slate-400">aparat.com • {streamConfig.streamCategory}</p>

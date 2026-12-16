@@ -48,12 +48,12 @@ export default function Footer() {
   const isAdmin = profile?.role === 'admin';
 
   const quickLinks = [
-    { to: '/', label: 'Home' },
-    { to: '/stream', label: 'Live Stream' },
-    ...(isAdmin ? [{ to: '/admin', label: 'Command Deck' }] : [{ to: '/dashboard', label: 'Dashboard' }]),
+    { to: '/', label: 'خانه' },
+    { to: '/stream', label: 'پخش زنده' },
+    ...(isAdmin ? [{ to: '/admin', label: 'اتاق فرماندهی' }] : [{ to: '/dashboard', label: 'داشبورد' }]),
     ...(user ? [] : [
-      { to: '/login', label: 'Login' },
-      { to: '/register', label: 'Register' },
+      { to: '/login', label: 'ورود' },
+      { to: '/register', label: 'ثبت‌نام' },
     ]),
   ];
 
@@ -82,7 +82,7 @@ export default function Footer() {
             <div className="pointer-events-none absolute -bottom-16 -right-10 h-40 w-40 rounded-full bg-fuchsia-500/20 blur-3xl" />
             <div className="relative flex flex-col items-start justify-between gap-4 md:flex-row md:items-center">
               <div>
-                <p className="nx-kicker">JOIN THE ARENA</p>
+                <p className="nx-kicker">به آرنا بپیوند</p>
                 <h3 className="mt-2 font-display text-2xl font-black text-white md:text-3xl">هنوز کشورت را نساخته‌ای؟</h3>
                 <p className="mt-2 text-sm text-slate-300">ثبت‌نام کن، پرچمت را بالا ببر و اولین نبردت را شروع کن.</p>
               </div>
@@ -114,7 +114,7 @@ export default function Footer() {
             </span>
           </div>
           <p className="mt-4 max-w-xs text-sm leading-6 text-slate-400">
-            The next-generation gaming platform. Ranked tournaments, live streams and an unstoppable community.
+            پلتفرم نسل جدید بازی و رقابت؛ تورنمنت‌های رتبه‌بندی‌شده، پخش زنده و جامعه‌ای که هیچ‌وقت متوقف نمی‌شود.
           </p>
           <div className="mt-5 flex items-center gap-3">
             {socials.map((s) => (
@@ -135,7 +135,7 @@ export default function Footer() {
 
         {/* لینک‌های سریع */}
         <div>
-          <h4 className="font-display text-xs font-bold uppercase tracking-[0.3em] text-white">Quick Links</h4>
+          <h4 className="font-display text-xs font-bold uppercase tracking-[0.3em] text-white">دسترسی سریع</h4>
           <ul className="mt-4 space-y-2.5 text-sm">
             {quickLinks.map((l) => (
               <li key={l.to}>
@@ -150,9 +150,9 @@ export default function Footer() {
 
         {/* جامعه */}
         <div>
-          <h4 className="font-display text-xs font-bold uppercase tracking-[0.3em] text-white">Community</h4>
+          <h4 className="font-display text-xs font-bold uppercase tracking-[0.3em] text-white">انجمن</h4>
           <ul className="mt-4 space-y-2.5 text-sm text-slate-400">
-            {['Discord Server', 'Forums', 'Tournaments', 'Support Center'].map((c) => (
+            {['سرور دیسکورد', 'انجمن گفتگو', 'تورنمنت‌ها', 'مرکز پشتیبانی'].map((c) => (
               <li key={c} className="group flex cursor-pointer items-center gap-2 transition-colors hover:text-fuchsia-300">
                 <span className="h-1 w-1 rounded-full bg-fuchsia-400/60 shadow-[0_0_8px_rgba(232,121,249,0.8)] transition-transform group-hover:scale-150" />
                 {c}
@@ -178,8 +178,8 @@ export default function Footer() {
       </div>
 
       {/* کپی‌رایت */}
-      <div className="relative border-t border-white/5 py-4 text-center font-display text-xs uppercase tracking-[0.3em] text-slate-500">
-        © 2026 Nexus Arena — All rights reserved
+      <div className="relative border-t border-white/5 py-4 text-center font-display text-xs tracking-[0.2em] text-slate-500">
+        © ۲۰۲۶ نکسوس آرنا — تمامی حقوق محفوظ است
       </div>
 
       {/* دکمه بازگشت به بالا */}

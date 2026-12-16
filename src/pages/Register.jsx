@@ -12,7 +12,7 @@ import { cn } from '../utils/cn';
 const CLIP = '[clip-path:polygon(0_0,calc(100%-22px)_0,100%_22px,100%_100%,22px_100%,0_calc(100%-22px))]';
 const CLIP_SM = '[clip-path:polygon(0_0,calc(100%-12px)_0,100%_12px,100%_100%,12px_100%,0_calc(100%-12px))]';
 
-const strengthLabels = ['Too weak', 'Weak', 'Okay', 'Good', 'Strong', 'Elite'];
+const strengthLabels = ['خیلی ضعیف', 'ضعیف', 'متوسط', 'خوب', 'قوی', 'عالی'];
 const strengthColors = ['bg-rose-500', 'bg-orange-500', 'bg-amber-400', 'bg-lime-400', 'bg-emerald-400', 'bg-cyan-400'];
 const strengthText = ['text-rose-400', 'text-orange-400', 'text-amber-300', 'text-lime-300', 'text-emerald-300', 'text-cyan-300'];
 
@@ -134,15 +134,15 @@ export default function Register() {
           <div className="mb-7 flex items-center justify-between border-b border-white/10 pb-3 font-display text-[9px] uppercase tracking-[0.3em] text-slate-500">
             <span className="flex items-center gap-2">
               <span className="h-1.5 w-1.5 rounded-full bg-fuchsia-400 shadow-[0_0_8px_rgba(232,121,249,0.9)]" style={{ animation: 'blinkDot 1.6s infinite' }} />
-              Recruit Channel
+              کانال پذیرش
             </span>
-            <span>NEXUS-ID // NEW</span>
+            <span>شناسه نکسوس // جدید</span>
           </div>
 
           {/* عنوان گلیچ */}
           <div className="mb-7 text-center">
             <h1 className="font-display text-3xl font-black tracking-[0.12em] text-white" style={{ animation: 'glitch 4s infinite' }}>
-              JOIN<span className="text-gradient">ARENA</span>
+              عضویت در <span className="text-gradient">آرنا</span>
             </h1>
             <p className="mt-2 text-xs text-slate-500">به ۲.۴ میلیون بازیکن آرنا بپیوند!</p>
           </div>
@@ -163,7 +163,7 @@ export default function Register() {
           {/* فرم */}
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="mb-1.5 block font-display text-[9px] uppercase tracking-[0.28em] text-slate-500">Callsign</label>
+              <label className="mb-1.5 block font-display text-[9px] uppercase tracking-[0.28em] text-slate-500">نام نمایشی</label>
               <div className="group relative">
                 <span className="absolute right-0 top-1/2 h-6 w-0.5 -translate-y-1/2 bg-fuchsia-400/25 transition-all group-focus-within:h-9 group-focus-within:bg-fuchsia-300 group-focus-within:shadow-[0_0_12px_rgba(232,121,249,0.8)]" />
                 <User className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-600 transition-colors group-focus-within:text-fuchsia-300" />
@@ -173,14 +173,14 @@ export default function Register() {
                   required
                   minLength={3}
                   autoComplete="username"
-                  placeholder="ShadowHunter"
+                  placeholder="مثلاً ShadowHunter"
                   className="w-full rounded-md border border-white/10 bg-black/40 py-3 pl-4 pr-10 text-sm text-white outline-none transition-all placeholder:text-slate-700 focus:border-fuchsia-400/50"
                 />
               </div>
             </div>
 
             <div>
-              <label className="mb-1.5 block font-display text-[9px] uppercase tracking-[0.28em] text-slate-500">Email</label>
+              <label className="mb-1.5 block font-display text-[9px] uppercase tracking-[0.28em] text-slate-500">ایمیل</label>
               <div className="group relative">
                 <span className="absolute right-0 top-1/2 h-6 w-0.5 -translate-y-1/2 bg-fuchsia-400/25 transition-all group-focus-within:h-9 group-focus-within:bg-fuchsia-300 group-focus-within:shadow-[0_0_12px_rgba(232,121,249,0.8)]" />
                 <Mail className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-600 transition-colors group-focus-within:text-fuchsia-300" />
@@ -197,7 +197,7 @@ export default function Register() {
             </div>
 
             <div>
-              <label className="mb-1.5 block font-display text-[9px] uppercase tracking-[0.28em] text-slate-500">Password</label>
+              <label className="mb-1.5 block font-display text-[9px] uppercase tracking-[0.28em] text-slate-500">رمز عبور</label>
               <div className="group relative">
                 <span className="absolute right-0 top-1/2 h-6 w-0.5 -translate-y-1/2 bg-fuchsia-400/25 transition-all group-focus-within:h-9 group-focus-within:bg-fuchsia-300 group-focus-within:shadow-[0_0_12px_rgba(232,121,249,0.8)]" />
                 <Lock className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-600 transition-colors group-focus-within:text-fuchsia-300" />
@@ -242,7 +242,7 @@ export default function Register() {
             )}
 
             <div>
-              <label className="mb-1.5 block font-display text-[9px] uppercase tracking-[0.28em] text-slate-500">Confirm</label>
+              <label className="mb-1.5 block font-display text-[9px] uppercase tracking-[0.28em] text-slate-500">تکرار رمز عبور</label>
               <div className="group relative">
                 <span className="absolute right-0 top-1/2 h-6 w-0.5 -translate-y-1/2 bg-fuchsia-400/25 transition-all group-focus-within:h-9 group-focus-within:bg-fuchsia-300 group-focus-within:shadow-[0_0_12px_rgba(232,121,249,0.8)]" />
                 <KeyRound className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-600 transition-colors group-focus-within:text-fuchsia-300" />
@@ -285,7 +285,7 @@ export default function Register() {
               )}
             >
               {loading ? <Spinner /> : <ShieldCheck size={15} />}
-              {loading ? 'Creating account…' : 'Enlist Now'}
+              {loading ? 'در حال ساخت حساب…' : 'همین حالا عضو شو'}
             </motion.button>
           </form>
 
@@ -312,7 +312,7 @@ export default function Register() {
               <ScrollText className="h-5 w-5 text-slate-950" />
             </div>
             <div>
-              <h2 className="font-display text-base font-black tracking-[0.15em] text-white">MISSION BRIEFING</h2>
+              <h2 className="font-display text-base font-black tracking-[0.15em] text-white">خلاصه قوانین آرنا</h2>
               <p className="text-[10px] text-slate-500">قبل از ورود به میدان، قوانین رو بخون!</p>
             </div>
           </div>

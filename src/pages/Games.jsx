@@ -60,10 +60,10 @@ export default function Games() {
         <div className="mb-8 text-center">
           <p className="flex items-center justify-center gap-2 font-display text-[9px] uppercase tracking-[0.35em] text-cyan-400/70">
             <span className="h-1.5 w-1.5 rounded-full bg-cyan-400 shadow-[0_0_8px_rgba(34,211,238,0.9)]" style={{ animation: 'blinkDot 1.6s infinite' }} />
-            Library // Nexus Vault
+            کتابخانه // گنجینه بازی‌ها
           </p>
           <h1 className="mt-2 font-display text-3xl font-black tracking-[0.1em] text-white md:text-5xl" style={{ animation: 'glitch 4s infinite' }}>
-            GAME <span className="text-gradient">VAULT</span>
+            گنجینه <span className="text-gradient">بازی‌ها</span>
           </h1>
           <p className="mt-3 text-sm text-slate-500">مجموعه‌ی کامل بازی‌های AAA با گرافیک نسل جدید</p>
         </div>

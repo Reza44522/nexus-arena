@@ -86,7 +86,7 @@ export default function PrivateChatModal({ friend, onClose, onReport }) {
               <p className="font-display font-bold text-white">{displayName}</p>
               <p className="flex items-center gap-1.5 text-[10px] text-emerald-400">
                 <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.9)]" style={{ animation: 'pcmBlink 1.4s infinite' }} />
-                Private Channel // Encrypted
+                کانال خصوصی // رمزنگاری‌شده
               </p>
             </div>
           </div>
@@ -115,7 +115,7 @@ export default function PrivateChatModal({ friend, onClose, onReport }) {
             {onReport && (
               <button
                 onClick={onReport}
-                title="Report"
+                title="گزارش"
                 className={cn('grid h-9 w-9 place-items-center border border-white/10 bg-white/5 text-red-400 transition hover:border-red-400/40 hover:bg-red-500/10', CLIP_SM)}
               >
                 <Flag size={15} />

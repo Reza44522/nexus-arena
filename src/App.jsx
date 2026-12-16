@@ -242,7 +242,7 @@ function RouteLoader() {
           <div className="absolute inset-2 animate-[spin_1.6s_linear_infinite_reverse] rounded-full border-2 border-fuchsia-400/20 border-b-fuchsia-300" />
           <div className="absolute inset-0 m-auto h-2 w-2 rounded-full bg-cyan-300 shadow-[0_0_18px_rgba(34,211,238,0.9)]" />
         </div>
-        <p className="font-display text-[10px] uppercase tracking-[0.4em] text-cyan-300/70">Loading Arena</p>
+        <p className="font-display text-[10px] tracking-[0.3em] text-cyan-300/70">در حال بارگذاری آرنا</p>
       </div>
     </div>
   );

@@ -41,15 +41,24 @@ export default function NotificationPopup() {
         .eq('type', 'private')
         .order('created_at', { ascending: false })
         .limit(3);
-      (data || []).forEach((n) => {
+      const recent = (data || []).filter((n) => {
+        if (n.read === true) return false;
         const age = Date.now() - new Date(n.created_at).getTime();
-        if (age < 60000) push(n);
+        return age < 60000;
       });
+      if (!recent.length) return;
+      const { data: reads } = await supabase
+        .from('notification_reads')
+        .select('notification_id')
+        .eq('user_id', user.id)
+        .in('notification_id', recent.map((n) => n.id));
+      const readSet = new Set((reads || []).map((r) => r.notification_id));
+      recent.forEach((n) => { if (!readSet.has(n.id)) push(n); });
     };
     checkRecent();
 
     const channel = supabase
-      .channel('notif-popup-' + user.id)
+      .channel('notif-popup-' + user.id + '-' + Math.random().toString(36).slice(2))
       .on(
         'postgres_changes',
         { event: 'INSERT', schema: 'public', table: 'notifications', filter: `user_id=eq.${user.id}` },
@@ -76,8 +85,14 @@ export default function NotificationPopup() {
     if (!current) return;
     const n = current;
     setQueue((q) => q.slice(1));
-        await supabase.from('notification_reads').insert({ notification_id: n.id, user_id: user.id });
-    await supabase.from('notifications').update({ read: true }).eq('id', n.id);
+    const { error } = await supabase.from('notification_reads').insert({ notification_id: n.id, user_id: user.id });
+    if (error && error.code !== '23505' && !/duplicate key/i.test(error.message || '')) {
+      console.warn('[popup] ثبت خوانده‌شدن:', error.message);
+    }
+    if (n.user_id === user.id) {
+      supabase.from('notifications').update({ read: true }).eq('id', n.id).eq('user_id', user.id).then(() => {}, () => {});
+    }
+    window.dispatchEvent(new CustomEvent('nexus-notifs-changed', { detail: { source: 'popup', ids: [n.id] } }));
   };
 
   /* ✖ بستن بدون خوانده‌کردن */
@@ -118,7 +133,7 @@ export default function NotificationPopup() {
             <div className="flex items-center justify-between border-b border-white/10 px-5 py-2.5">
               <span className="flex items-center gap-2 font-display text-[9px] uppercase tracking-[0.3em] text-cyan-300">
                 <span className="h-1.5 w-1.5 rounded-full bg-cyan-400 shadow-[0_0_8px_rgba(34,211,238,0.9)]" style={{ animation: 'npBlink 1.2s infinite' }} />
-                Incoming Message
+                پیام جدید
               </span>
               <button
                 onClick={justClose}

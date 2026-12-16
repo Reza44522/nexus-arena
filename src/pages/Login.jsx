@@ -88,9 +88,9 @@ export default function Login() {
       {/* ─────────── ریل آمار زنده (فقط دسکتاپ) ─────────── */}
       <div className="absolute right-10 top-1/2 hidden -translate-y-1/2 flex-col gap-7 xl:flex">
         {[
-          { icon: Activity, label: 'PING', value: '12ms', color: 'text-emerald-400' },
-          { icon: Server, label: 'SERVERS', value: 'ONLINE', color: 'text-cyan-300' },
-          { icon: Users, label: 'PLAYERS', value: '2.4M', color: 'text-fuchsia-300' },
+          { icon: Activity, label: 'پینگ', value: '۱۲ms', color: 'text-emerald-400' },
+          { icon: Server, label: 'سرورها', value: 'آنلاین', color: 'text-cyan-300' },
+          { icon: Users, label: 'بازیکنان', value: '۲.۴ میلیون', color: 'text-fuchsia-300' },
         ].map((s, i) => (
           <motion.div
             key={s.label}
@@ -127,9 +127,9 @@ export default function Login() {
         <div className="mb-7 flex items-center justify-between border-b border-white/10 pb-3 font-display text-[9px] uppercase tracking-[0.3em] text-slate-500">
           <span className="flex items-center gap-2">
             <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]" style={{ animation: 'blinkDot 1.6s infinite' }} />
-            Secure Link
+            اتصال امن
           </span>
-          <span>NEXUS-ID // 07</span>
+          <span>شناسه نکسوس // ۰۷</span>
         </div>
 
         {/* لوگو + عنوان گلیچ */}
@@ -144,7 +144,7 @@ export default function Login() {
             className="font-display text-3xl font-black tracking-[0.12em] text-white"
             style={{ animation: 'glitch 4s infinite' }}
           >
-            SIGN<span className="text-gradient">IN</span>
+            ورود<span className="text-gradient"> به آرنا</span>
           </h1>
           <p className="mt-2 text-xs text-slate-500">دروازه‌ی ورود به آرنا — آماده‌ای؟</p>
         </div>
@@ -165,7 +165,7 @@ export default function Login() {
         {/* فرم */}
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="mb-1.5 block font-display text-[9px] uppercase tracking-[0.28em] text-slate-500">Email</label>
+            <label className="mb-1.5 block font-display text-[9px] uppercase tracking-[0.28em] text-slate-500">ایمیل</label>
             <div className="group relative">
               <span className="absolute right-0 top-1/2 h-6 w-0.5 -translate-y-1/2 bg-cyan-400/25 transition-all group-focus-within:h-9 group-focus-within:bg-cyan-300 group-focus-within:shadow-[0_0_12px_rgba(34,211,238,0.8)]" />
               <Mail className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-600 transition-colors group-focus-within:text-cyan-300" />
@@ -182,7 +182,7 @@ export default function Login() {
           </div>
 
           <div>
-            <label className="mb-1.5 block font-display text-[9px] uppercase tracking-[0.28em] text-slate-500">Password</label>
+            <label className="mb-1.5 block font-display text-[9px] uppercase tracking-[0.28em] text-slate-500">رمز عبور</label>
             <div className="group relative">
               <span className="absolute right-0 top-1/2 h-6 w-0.5 -translate-y-1/2 bg-cyan-400/25 transition-all group-focus-within:h-9 group-focus-within:bg-cyan-300 group-focus-within:shadow-[0_0_12px_rgba(34,211,238,0.8)]" />
               <Lock className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-600 transition-colors group-focus-within:text-cyan-300" />
@@ -207,10 +207,10 @@ export default function Login() {
 
           <div className="flex items-center justify-between text-[11px]">
             <label className="flex items-center gap-2 text-slate-500">
-              <input type="checkbox" className="accent-cyan-400" /> Remember me
+              <input type="checkbox" className="accent-cyan-400" /> مرا به خاطر بسپار
             </label>
             <button type="button" className="text-cyan-400 transition hover:text-cyan-200">
-              Forgot password?
+              رمز عبور را فراموش کردی؟
             </button>
           </div>
 
@@ -224,7 +224,7 @@ export default function Login() {
             )}
           >
             {loading ? <Spinner /> : <LogIn size={15} />}
-            {loading ? 'Authenticating…' : 'Enter The Arena'}
+            {loading ? 'در حال ورود…' : 'ورود به میدان'}
           </motion.button>
         </form>
 

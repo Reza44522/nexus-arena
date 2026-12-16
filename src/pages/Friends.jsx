@@ -143,24 +143,24 @@ export default function Friends() {
 
   const renderActionButton = (u) => {
     if (blockedIds.has(u.id)) {
-      return <NeonButton size="sm" variant="ghost" onClick={() => handleUnblock(u)}>Unblock</NeonButton>;
+      return <NeonButton size="sm" variant="ghost" onClick={() => handleUnblock(u)}>رفع مسدودیت</NeonButton>;
     }
-    if (blockedBy.includes(u.id)) return <span className="text-xs text-slate-500">Unavailable</span>;
-    if (friendIds.has(u.id)) return <span className="text-xs text-emerald-400">✓ Friends</span>;
-    if (sentIds.has(u.id)) return <span className="text-xs text-cyan-400">Request sent</span>;
+    if (blockedBy.includes(u.id)) return <span className="text-xs text-slate-500">در دسترس نیست</span>;
+    if (friendIds.has(u.id)) return <span className="text-xs text-emerald-400">✓ دوست</span>;
+    if (sentIds.has(u.id)) return <span className="text-xs text-cyan-400">درخواست ارسال شد</span>;
     return (
       <NeonButton size="sm" onClick={() => handleAddFriend(u)}>
-        <span className="flex items-center gap-1"><UserPlus size={14} /> Add Friend</span>
+        <span className="flex items-center gap-1"><UserPlus size={14} /> افزودن دوست</span>
       </NeonButton>
     );
   };
 
   const tabs = [
-    { id: 'friends', label: 'Friends', count: friends.length, icon: Users },
-    { id: 'groups', label: 'Groups', count: groupsApi.groups.length, icon: Wifi },
-    { id: 'incoming', label: 'Incoming', count: requests.length, icon: Inbox },
-    { id: 'sent', label: 'Sent', count: sentRequests.length, icon: Send },
-    { id: 'blocked', label: 'Blocked', count: blocked.length, icon: Ban },
+    { id: 'friends', label: 'دوستان', count: friends.length, icon: Users },
+    { id: 'groups', label: 'گروه‌ها', count: groupsApi.groups.length, icon: Wifi },
+    { id: 'incoming', label: 'دریافتی', count: requests.length, icon: Inbox },
+    { id: 'sent', label: 'ارسالی', count: sentRequests.length, icon: Send },
+    { id: 'blocked', label: 'مسدودها', count: blocked.length, icon: Ban },
   ];
 
   return (
@@ -218,10 +218,10 @@ export default function Friends() {
         <div className="mb-8 text-center">
           <p className="flex items-center justify-center gap-2 font-display text-[9px] uppercase tracking-[0.35em] text-cyan-400/70">
             <span className="h-1.5 w-1.5 rounded-full bg-cyan-400 shadow-[0_0_8px_rgba(34,211,238,0.9)]" style={{ animation: 'blinkDot 1.6s infinite' }} />
-            Social // Network Hub
+            شبکه اجتماعی // مرکز ارتباط
           </p>
           <h1 className="mt-2 font-display text-3xl font-black tracking-[0.1em] text-white md:text-5xl" style={{ animation: 'glitch 4s infinite' }}>
-            YOUR <span className="text-gradient">NETWORK</span>
+            شبکه‌ی <span className="text-gradient">تو</span>
           </h1>
           <p className="mt-3 text-sm text-slate-500">دوست پیدا کن، گروه بساز و خصوصی چت کن.</p>
         </div>
@@ -234,9 +234,9 @@ export default function Friends() {
 
           <div className="mb-4 flex items-center gap-2 border-b border-white/10 pb-3">
             <Wifi className="h-5 w-5 text-cyan-300" />
-            <h2 className="font-display text-sm font-black uppercase tracking-[0.2em] text-white">Find Players</h2>
+            <h2 className="font-display text-sm font-black uppercase tracking-[0.2em] text-white">پیدا کردن بازیکنان</h2>
             <span className="ml-auto text-xs text-slate-500">
-              {searchQuery.trim().length >= 2 ? 'Search results' : 'Online players'}
+              {searchQuery.trim().length >= 2 ? 'نتایج جستجو' : 'بازیکنان آنلاین'}
             </span>
           </div>
 
@@ -245,16 +245,16 @@ export default function Friends() {
             <input
               value={searchQuery}
               onChange={(e) => handleSearch(e.target.value)}
-              placeholder="Search players by username..."
+              placeholder="جستجوی بازیکن با نام کاربری..."
               className="w-full rounded-md border border-white/10 bg-black/40 py-2.5 pl-10 pr-4 text-sm text-white outline-none transition placeholder:text-slate-700 focus:border-cyan-400/50"
             />
           </div>
 
           {searching ? (
-            <div className="py-6 text-center text-sm text-slate-500">Searching...</div>
+            <div className="py-6 text-center text-sm text-slate-500">در حال جستجو...</div>
           ) : findList.length === 0 ? (
             <div className="py-6 text-center text-sm text-slate-500">
-              {searchQuery.trim().length >= 2 ? 'No players found' : 'No other online players right now'}
+              {searchQuery.trim().length >= 2 ? 'بازیکنی پیدا نشد' : 'الان بازیکن آنلاین دیگری نیست'}
             </div>
           ) : (
             <div className="chat-scroll max-h-72 space-y-2 overflow-y-auto pl-2">
@@ -278,7 +278,7 @@ export default function Friends() {
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-semibold text-white">{u.username}</p>
                       <p className="text-xs text-slate-500">
-                        {isOnline ? 'Online' : 'Offline'}{u.level ? ` • Level ${u.level}` : ''}
+                        {isOnline ? 'آنلاین' : 'آفلاین'}{u.level ? ` • سطح ${u.level.toLocaleString('fa-IR')}` : ''}
                       </p>
                     </div>
                     {renderActionButton(u)}
@@ -319,7 +319,7 @@ export default function Friends() {
           {activeTab === 'friends' && (
             <motion.div key="friends" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
               {loading ? (
-                <div className={cn('border border-white/10 bg-[#070b18]/80 p-8 text-center text-slate-400', CLIP)}>Loading friends...</div>
+                <div className={cn('border border-white/10 bg-[#070b18]/80 p-8 text-center text-slate-400', CLIP)}>در حال بارگذاری دوستان...</div>
               ) : friends.length === 0 ? (
                 <div className={cn('border border-white/10 bg-[#070b18]/80 p-8 text-center text-slate-400', CLIP)}>
                   هنوز دوستی نداری — از «Find Players» بالا شروع کن!
@@ -347,8 +347,8 @@ export default function Friends() {
                             <span className={cn('absolute -bottom-1 -right-1 h-4 w-4 rounded-full border-2 border-[#070b18]', isOnline ? 'bg-green-400 shadow-[0_0_8px_rgba(52,211,153,0.8)]' : 'bg-slate-600')} />
                           </div>
                           <div className="min-w-0 flex-1">
-                            <p className="truncate font-display font-semibold text-white">{fp?.username || 'Unknown'}</p>
-                            <p className="text-xs text-slate-500">{isOnline ? 'Online' : 'Offline'}</p>
+                            <p className="truncate font-display font-semibold text-white">{fp?.username || 'ناشناس'}</p>
+                            <p className="text-xs text-slate-500">{isOnline ? 'آنلاین' : 'آفلاین'}</p>
                           </div>
                           <button
                             onClick={() => toggleNotify(fp?.id, fp?.username)}
@@ -366,14 +366,14 @@ export default function Friends() {
                         </div>
                         <div className="mt-4 flex gap-2">
                           <NeonButton size="sm" variant="ghost" className="flex-1" onClick={() => setSelectedFriend({ id: fp?.id, username: fp?.username, avatar_url: fp?.avatar_url })}>
-                            Chat
+                            چت
                           </NeonButton>
                           <NeonButton size="sm" variant="ghost" className="flex-1" onClick={() => handleRemove(f.id, fp?.username)}>
-                            Remove
+                            حذف
                           </NeonButton>
-                          <NeonButton size="sm" variant="ghost" onClick={() => navigate(`/profile/${fp?.id}`)} title="Profile">👤</NeonButton>
-                          <NeonButton size="sm" variant="ghost" onClick={() => openReport(fp)} title="Report"><Flag size={14} /></NeonButton>
-                          <NeonButton size="sm" variant="ghost" onClick={() => handleBlock({ id: fp?.id, username: fp?.username })} title="Block"><UserX size={14} /></NeonButton>
+                          <NeonButton size="sm" variant="ghost" onClick={() => navigate(`/profile/${fp?.id}`)} title="پروفایل">👤</NeonButton>
+                          <NeonButton size="sm" variant="ghost" onClick={() => openReport(fp)} title="گزارش"><Flag size={14} /></NeonButton>
+                          <NeonButton size="sm" variant="ghost" onClick={() => handleBlock({ id: fp?.id, username: fp?.username })} title="مسدود کردن"><UserX size={14} /></NeonButton>
                         </div>
                       </motion.div>
                     );
@@ -396,7 +396,7 @@ export default function Friends() {
                 </button>
               </div>
               {groupsApi.loading ? (
-                <div className={cn('border border-white/10 bg-[#070b18]/80 p-8 text-center text-slate-400', CLIP)}>Loading groups...</div>
+                <div className={cn('border border-white/10 bg-[#070b18]/80 p-8 text-center text-slate-400', CLIP)}>در حال بارگذاری گروه‌ها...</div>
               ) : groupsApi.groups.length === 0 ? (
                 <div className={cn('border border-white/10 bg-[#070b18]/80 p-12 text-center text-slate-400', CLIP)}>
                   👥 هنوز گروهی نداری — اولین گروهت را بساز!
@@ -439,7 +439,7 @@ export default function Friends() {
           {activeTab === 'incoming' && (
             <motion.div key="incoming" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
               {requests.length === 0 ? (
-                <div className={cn('border border-white/10 bg-[#070b18]/80 p-8 text-center text-slate-400', CLIP)}>No pending friend requests</div>
+                <div className={cn('border border-white/10 bg-[#070b18]/80 p-8 text-center text-slate-400', CLIP)}>درخواست دوستی در انتظاری وجود ندارد</div>
               ) : (
                 <div className="space-y-3">
                   {requests.map((req) => (
@@ -448,12 +448,12 @@ export default function Friends() {
                         {req.profile?.username?.slice(0, 2).toUpperCase() || '??'}
                       </div>
                       <div className="flex-1">
-                        <p className="font-display font-semibold text-white">{req.profile?.username || 'Unknown'}</p>
-                        <p className="text-xs text-slate-500">wants to be your friend</p>
+                        <p className="font-display font-semibold text-white">{req.profile?.username || 'ناشناس'}</p>
+                        <p className="text-xs text-slate-500">می‌خواهد با تو دوست شود</p>
                       </div>
                       <div className="flex gap-2">
-                        <NeonButton size="sm" onClick={() => handleRespond(req.id, 'accept')}>Accept</NeonButton>
-                        <NeonButton size="sm" variant="ghost" onClick={() => handleRespond(req.id, 'reject')}>Decline</NeonButton>
+                        <NeonButton size="sm" onClick={() => handleRespond(req.id, 'accept')}>پذیرفتن</NeonButton>
+                        <NeonButton size="sm" variant="ghost" onClick={() => handleRespond(req.id, 'reject')}>رد کردن</NeonButton>
                       </div>
                     </motion.div>
                   ))}
@@ -465,7 +465,7 @@ export default function Friends() {
           {activeTab === 'sent' && (
             <motion.div key="sent" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
               {sentRequests.length === 0 ? (
-                <div className={cn('border border-white/10 bg-[#070b18]/80 p-8 text-center text-slate-400', CLIP)}>No sent friend requests</div>
+                <div className={cn('border border-white/10 bg-[#070b18]/80 p-8 text-center text-slate-400', CLIP)}>درخواست ارسالی وجود ندارد</div>
               ) : (
                 <div className="space-y-3">
                   {sentRequests.map((req) => (
@@ -474,10 +474,10 @@ export default function Friends() {
                         {req.profile?.username?.slice(0, 2).toUpperCase() || '??'}
                       </div>
                       <div className="flex-1">
-                        <p className="font-display font-semibold text-white">{req.profile?.username || 'Unknown'}</p>
-                        <p className="text-xs text-slate-500">Request sent</p>
+                        <p className="font-display font-semibold text-white">{req.profile?.username || 'ناشناس'}</p>
+                        <p className="text-xs text-slate-500">درخواست ارسال شد</p>
                       </div>
-                      <NeonButton size="sm" variant="ghost" onClick={() => handleRemove(req.id, req.profile?.username)}>Cancel</NeonButton>
+                      <NeonButton size="sm" variant="ghost" onClick={() => handleRemove(req.id, req.profile?.username)}>لغو</NeonButton>
                     </motion.div>
                   ))}
                 </div>
@@ -488,7 +488,7 @@ export default function Friends() {
           {activeTab === 'blocked' && (
             <motion.div key="blocked" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
               {blocked.length === 0 ? (
-                <div className={cn('border border-white/10 bg-[#070b18]/80 p-8 text-center text-slate-400', CLIP)}>No blocked users</div>
+                <div className={cn('border border-white/10 bg-[#070b18]/80 p-8 text-center text-slate-400', CLIP)}>کاربر مسدودشده‌ای وجود ندارد</div>
               ) : (
                 <div className="space-y-3">
                   {blocked.map((b) => (
@@ -497,11 +497,11 @@ export default function Friends() {
                         {b.blocked_profile?.username?.slice(0, 2).toUpperCase() || '??'}
                       </div>
                       <div className="flex-1">
-                        <p className="font-display font-semibold text-white">{b.blocked_profile?.username || 'Unknown'}</p>
-                        <p className="text-xs text-slate-500">Blocked</p>
+                        <p className="font-display font-semibold text-white">{b.blocked_profile?.username || 'ناشناس'}</p>
+                        <p className="text-xs text-slate-500">مسدود شده</p>
                       </div>
                       <NeonButton size="sm" variant="ghost" onClick={() => handleUnblock({ id: b.blocked_id, username: b.blocked_profile?.username })}>
-                        Unblock
+                        رفع مسدودیت
                       </NeonButton>
                     </motion.div>
                   ))}
@@ -628,18 +628,18 @@ export default function Friends() {
                 <span className="pointer-events-none absolute left-2 top-2 h-4 w-4 border-l-2 border-t-2 border-red-400/60" />
                 <span className="pointer-events-none absolute bottom-2 right-2 h-4 w-4 border-b-2 border-r-2 border-red-400/60" />
                 <h3 className="mb-4 font-display text-lg font-black text-white">
-                  Report <span className="text-red-400">{reportTarget?.username}</span>
+                  گزارش <span className="text-red-400">{reportTarget?.username}</span>
                 </h3>
                 <textarea
                   value={reportReason}
                   onChange={(e) => setReportReason(e.target.value)}
-                  placeholder="Why are you reporting this user?"
+                  placeholder="چرا این کاربر را گزارش می‌دهی؟"
                   className="w-full resize-none rounded-md border border-white/10 bg-black/40 p-3 text-sm text-white outline-none transition placeholder:text-slate-700 focus:border-red-400/50"
                   rows={4}
                 />
                 <div className="mt-4 flex gap-3">
-                  <NeonButton size="sm" variant="ghost" className="flex-1" onClick={() => setShowReportModal(false)}>Cancel</NeonButton>
-                  <NeonButton size="sm" className="flex-1" onClick={handleReport}>Submit Report</NeonButton>
+                  <NeonButton size="sm" variant="ghost" className="flex-1" onClick={() => setShowReportModal(false)}>لغو</NeonButton>
+                  <NeonButton size="sm" className="flex-1" onClick={handleReport}>ارسال گزارش</NeonButton>
                 </div>
               </motion.div>
             </motion.div>

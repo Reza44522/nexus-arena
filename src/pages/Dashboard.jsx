@@ -270,7 +270,7 @@ export default function Dashboard() {
               <div className="absolute inset-0 grid place-items-center">
                 <div className="text-center">
                   <p className="font-display text-3xl font-black text-white">{stats.level}</p>
-                  <p className="text-[8px] uppercase tracking-[0.3em] text-slate-500">Level</p>
+                  <p className="text-[8px] text-slate-500">سطح</p>
                 </div>
               </div>
             </div>
@@ -280,7 +280,7 @@ export default function Dashboard() {
                 <p className="font-display text-[10px] uppercase tracking-[0.3em] text-slate-400">پیشرفت سطح</p>
               </div>
               <p className="mt-2 font-display text-xl font-black text-fuchsia-300">
-                {stats.xp} <span className="text-xs text-slate-500">/ {xpForNext} XP</span>
+                {stats.xp} <span className="text-xs text-slate-500">/ {xpForNext} تجربه</span>
               </p>
               <p className="mt-1 text-[10px] text-slate-500">{Math.max(0, Math.floor(xpForNext - stats.xp))} XP تا سطح بعدی</p>
             </div>
@@ -324,7 +324,7 @@ export default function Dashboard() {
             <span className="pointer-events-none absolute left-2 top-2 h-4 w-4 border-l-2 border-t-2 border-fuchsia-400/60" />
             <div className="mb-5 flex items-center gap-2 border-b border-white/10 pb-3">
               <Flame className="h-5 w-5 text-fuchsia-400" />
-              <h2 className="font-display text-sm font-black uppercase tracking-[0.2em] text-white">Mission Log — ثبت مسابقه</h2>
+              <h2 className="font-display text-sm font-black uppercase tracking-[0.2em] text-white">دفترچه مأموریت — ثبت مسابقه</h2>
             </div>
 
             <label className="mb-1.5 block font-display text-[9px] uppercase tracking-[0.28em] text-slate-500">🎮 بازی</label>
@@ -418,7 +418,7 @@ export default function Dashboard() {
             <span className="pointer-events-none absolute right-2 top-2 h-4 w-4 border-r-2 border-t-2 border-cyan-400/60" />
             <div className="mb-5 flex items-center gap-2 border-b border-white/10 pb-3">
               <TrendingUp className="h-5 w-5 text-cyan-300" />
-              <h2 className="font-display text-sm font-black uppercase tracking-[0.2em] text-white">Battle Log — ۱۰ مسابقه اخیر</h2>
+              <h2 className="font-display text-sm font-black uppercase tracking-[0.2em] text-white">دفترچه نبرد — ۱۰ مسابقه اخیر</h2>
             </div>
 
             {loading ? (
