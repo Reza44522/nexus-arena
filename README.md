@@ -56,6 +56,7 @@ npm run preview  # پیش‌نمایش build
 | ۵ | `05_war_live_map.sql` | رویدادهای زندهٔ جنگ + Realtime برای نقشه |
 | ۶ | `06_fix_spy_ops.sql` | افزودن ستون‌های گم‌شدهٔ `spy_ops` (`success`, `info_leaked`) |
 | ۷ | `07_market_indexes.sql` | ایندکس‌های نمودار و معاملات بازار |
+| ۸ | `08_market_admin_fix.sql` | رفع خطای `UPDATE requires a WHERE clause` در کنترل بازار ادمین |
 
 همه فایل‌ها **idempotent** هستند (اجرای مکرر بی‌خطر است) و هیچ داده‌ای را
 بی‌اجازه حذف نمی‌کنند.

@@ -24,11 +24,16 @@ const isEditableSetting = (key, value) => {
 const pickEditable = (obj) =>
   Object.fromEntries(Object.entries(obj || {}).filter(([k, v]) => isEditableSetting(k, v)));
 
+/* خطاهایی که یعنی تابع دیتابیس بدون WHERE/موجود نیست → از مسیر جایگزین مستقیم استفاده می‌کنیم */
+const isRpcBlockedError = (err) =>
+  /requires a WHERE clause|could not find the function|does not exist|schema cache/i.test(err?.message || '');
+
 export default function MarketAdmin({ embedded = false }) {
   const [resources, setResources] = useState([]);
   const [settings, setSettings] = useState(null);
   const [settingsDraft, setSettingsDraft] = useState({});
   const settingsDirtyRef = useRef(false);
+  const reasonDirtyRef = useRef(false);
   const [openId, setOpenId] = useState(null);
   const [price, setPrice] = useState(0);
   const [trend, setTrend] = useState(0);
@@ -46,7 +51,7 @@ export default function MarketAdmin({ embedded = false }) {
     if (ms) {
       setSettings(ms);
       setMOpen(ms.market_open !== false);
-      setReason(ms.closed_reason || '');
+      if (!reasonDirtyRef.current) setReason(ms.closed_reason || '');
       if (!settingsDirtyRef.current) setSettingsDraft(pickEditable(ms));
     }
   }, []);
@@ -59,13 +64,118 @@ export default function MarketAdmin({ embedded = false }) {
 
   const notify = (msg, ok = true) => { setToast({ msg, ok }); setTimeout(() => setToast(null), 3200); };
 
-  const call = async (fn, args) => {
+  const friendlyError = (err) => {
+    const msg = err?.message || '';
+    if (/requires a WHERE clause/i.test(msg)) {
+      return 'تابع مدیریت بازار در دیتابیس بدون WHERE تعریف شده؛ فایل supabase/08_market_admin_fix.sql را اجرا کن.';
+    }
+    if (err?.code === 'PGRST116' || /multiple \(or no\) rows|0 rows/i.test(msg)) {
+      return 'ادمین اجازهٔ ویرایش مستقیم این جدول را ندارد (RLS)؛ فایل supabase/08_market_admin_fix.sql را اجرا کن.';
+    }
+    return msg;
+  };
+
+  const directUpdateResource = (id, patch) =>
+    supabase.from('resources').update(patch).eq('id', id).select('id').single();
+
+  const callWithFallback = async (fn, args, fallback) => {
+    const res = await supabase.rpc(fn, args);
+    if (res.error && isRpcBlockedError(res.error)) {
+      try { return await fallback(); } catch (e) { return { data: null, error: e }; }
+    }
+    return res;
+  };
+
+  const pumpOne = (r, percent) => callWithFallback(
+    'admin_pump_dump',
+    { p_resource_id: r.id, p_percent: percent },
+    () => {
+      const cur = n(r.current_price) || n(r.base_price) || 1;
+      const next = Math.max(0.01, cur * (1 + percent / 100));
+      return directUpdateResource(r.id, {
+        current_price: Number(next.toFixed(4)),
+        trend: percent > 0 ? 1 : -1,
+      });
+    }
+  );
+
+  const freezeOne = (r, frozen) => callWithFallback(
+    'admin_freeze_resource',
+    { p_resource_id: r.id, p_frozen: frozen },
+    () => directUpdateResource(r.id, { frozen })
+  );
+
+  const resetOne = (r) => callWithFallback(
+    'admin_reset_resource',
+    { p_resource_id: r.id },
+    () => {
+      const base = n(r.base_price) || n(r.open_price) || n(r.current_price) || 1;
+      return directUpdateResource(r.id, {
+        current_price: base,
+        open_price: base,
+        trend: 0,
+        frozen: false,
+      });
+    }
+  );
+
+  const setPriceOne = (r) => callWithFallback(
+    'admin_set_resource_price',
+    { p_resource_id: r.id, p_price: price, p_trend: trend, p_volatility: vol },
+    () => directUpdateResource(r.id, {
+      current_price: n(price) || n(r.current_price),
+      trend: n(trend),
+      volatility: Number(vol) || 0.02,
+    })
+  );
+
+  /* 🔴🟢 باز/بستن بازار: اولویت با UPDATE مستقیم و امن (همیشه WHERE دارد) و بعد RPC قدیمی */
+  const changeMarketOpen = async (nextOpen) => {
     setBusy(true);
-    const { data, error } = await supabase.rpc(fn, args);
+    const nextReason = nextOpen ? '' : reason.trim();
+    const id = settings?.id ?? 1;
+    const direct = await supabase
+      .from('market_settings')
+      .update({ market_open: nextOpen, closed_reason: nextReason })
+      .eq('id', id)
+      .select('*')
+      .single();
+    let res = { data: direct.data ? { ok: true, row: direct.data } : null, error: direct.error };
+    if (res.error) {
+      const rpc = await supabase.rpc('admin_set_market_open', { p_open: nextOpen, p_reason: nextReason });
+      if (!rpc.error && rpc.data?.ok !== false) res = rpc;
+    }
     setBusy(false);
-    if (error) notify('❌ ' + error.message, false);
-    else if (data?.ok === false) notify('❌ ' + data.error, false);
-    else notify('✅ انجام شد');
+    if (res.error) { notify('❌ ' + friendlyError(res.error), false); return; }
+    if (res.data?.ok === false) { notify('❌ ' + (res.data.error || 'عملیات انجام نشد'), false); return; }
+    reasonDirtyRef.current = false;
+    setMOpen(nextOpen);
+    setReason(nextReason);
+    notify(nextOpen ? '✅ بازار باز شد — معاملات فعال شد' : '✅ بازار بسته شد — قیمت‌ها و معاملات قفل شد');
+    load();
+  };
+
+  const runTick = async () => {
+    setBusy(true);
+    let res = await supabase.rpc('market_tick');
+    if (res.error && isRpcBlockedError(res.error)) {
+      const fb = await supabase.rpc('update_resource_prices');
+      if (!fb.error) res = fb;
+    }
+    setBusy(false);
+    if (res.error) notify('❌ ' + friendlyError(res.error), false);
+    else if (res.data?.ok === false) notify('❌ ' + res.data.error, false);
+    else notify('✅ نبض بازار اجرا شد');
+    load();
+  };
+
+  const applyAction = async (label, promise) => {
+    setBusy(true);
+    const { data, error } = await promise;
+    setBusy(false);
+    if (error) notify('❌ ' + friendlyError(error), false);
+    else if (data?.ok === false) notify('❌ ' + (data.error || 'عملیات انجام نشد'), false);
+    else notify(label);
     load();
   };
 
@@ -75,13 +185,14 @@ export default function MarketAdmin({ embedded = false }) {
     setBusy(true);
     let ok = 0;
     let fail = 0;
+    let lastErr = null;
     for (const r of resources) {
       const { data, error } = await fn(r);
-      if (error || data?.ok === false) fail += 1;
+      if (error || data?.ok === false) { fail += 1; lastErr = error || { message: data?.error }; }
       else ok += 1;
     }
     setBusy(false);
-    notify(fail ? `⚠ ${toFa(ok)} موفق / ${toFa(fail)} ناموفق` : `✅ ${toFa(ok)} منبع به‌روزرسانی شد`, !fail);
+    notify(fail ? `⚠ ${toFa(ok)} موفق / ${toFa(fail)} ناموفق${lastErr ? ' — ' + friendlyError(lastErr) : ''}` : `✅ ${toFa(ok)} منبع به‌روزرسانی شد`, !fail);
     load();
   };
 
@@ -197,13 +308,13 @@ export default function MarketAdmin({ embedded = false }) {
           <div className="flex flex-wrap items-center gap-2">
             <input
               value={reason}
-              onChange={(e) => setReason(e.target.value)}
+              onChange={(e) => { reasonDirtyRef.current = true; setReason(e.target.value); }}
               placeholder="دلیل بستن (اختیاری)"
               className="w-44 rounded-lg border border-white/10 bg-black/50 px-3 py-2 text-[10px] text-white outline-none focus:border-red-400/50"
             />
             {!mOpen && (
               <button
-                onClick={() => call('admin_set_market_open', { p_open: false, p_reason: reason })}
+                onClick={() => changeMarketOpen(false)}
                 disabled={busy}
                 className="flex items-center gap-1 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-[10px] font-bold text-slate-300 hover:bg-white/10 disabled:opacity-40"
               >
@@ -212,7 +323,7 @@ export default function MarketAdmin({ embedded = false }) {
             )}
             {mOpen ? (
               <button
-                onClick={() => call('admin_set_market_open', { p_open: false, p_reason: reason })}
+                onClick={() => changeMarketOpen(false)}
                 disabled={busy}
                 className="flex items-center gap-1 rounded-lg bg-gradient-to-r from-red-500 to-rose-500 px-4 py-2 text-xs font-black text-slate-950 disabled:opacity-40"
               >
@@ -220,7 +331,7 @@ export default function MarketAdmin({ embedded = false }) {
               </button>
             ) : (
               <button
-                onClick={() => call('admin_set_market_open', { p_open: true, p_reason: '' })}
+                onClick={() => changeMarketOpen(true)}
                 disabled={busy}
                 className="flex items-center gap-1 rounded-lg bg-gradient-to-r from-emerald-500 to-teal-400 px-4 py-2 text-xs font-black text-slate-950 disabled:opacity-40"
               >
@@ -239,50 +350,42 @@ export default function MarketAdmin({ embedded = false }) {
         <div className="flex flex-wrap gap-2">
           <button
             disabled={busy}
-            onClick={() => runBulk('پامپ +۵٪ کل بازار', (r) => supabase.rpc('admin_pump_dump', { p_resource_id: r.id, p_percent: 5 }))}
+            onClick={() => runBulk('پامپ +۵٪ کل بازار', (r) => pumpOne(r, 5))}
             className="flex items-center gap-1.5 rounded-lg border border-emerald-400/40 bg-emerald-400/10 px-3 py-2 text-[10px] font-black text-emerald-300 hover:bg-emerald-400/20 disabled:opacity-40"
           >
             <TrendingUp size={13} /> پامپ +۵٪ همه
           </button>
           <button
             disabled={busy}
-            onClick={() => runBulk('اصلاح −۵٪ کل بازار', (r) => supabase.rpc('admin_pump_dump', { p_resource_id: r.id, p_percent: -5 }))}
+            onClick={() => runBulk('اصلاح −۵٪ کل بازار', (r) => pumpOne(r, -5))}
             className="flex items-center gap-1.5 rounded-lg border border-red-400/40 bg-red-400/10 px-3 py-2 text-[10px] font-black text-red-300 hover:bg-red-400/20 disabled:opacity-40"
           >
             <TrendingDown size={13} /> اصلاح −۵٪ همه
           </button>
           <button
             disabled={busy}
-            onClick={() => runBulk('فریز کل بازار', (r) => supabase.rpc('admin_freeze_resource', { p_resource_id: r.id, p_frozen: true }))}
+            onClick={() => runBulk('فریز کل بازار', (r) => freezeOne(r, true))}
             className="flex items-center gap-1.5 rounded-lg border border-cyan-400/40 bg-cyan-400/10 px-3 py-2 text-[10px] font-black text-cyan-300 hover:bg-cyan-400/20 disabled:opacity-40"
           >
             <Snowflake size={13} /> فریز همه
           </button>
           <button
             disabled={busy}
-            onClick={() => runBulk('آزادسازی کل بازار', (r) => supabase.rpc('admin_freeze_resource', { p_resource_id: r.id, p_frozen: false }))}
+            onClick={() => runBulk('آزادسازی کل بازار', (r) => freezeOne(r, false))}
             className="flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-[10px] font-black text-slate-300 hover:bg-white/10 disabled:opacity-40"
           >
             <Unlock size={13} /> آزادسازی همه
           </button>
           <button
             disabled={busy}
-            onClick={() => runBulk('ریست قیمت کل بازار', (r) => supabase.rpc('admin_reset_resource', { p_resource_id: r.id }))}
+            onClick={() => runBulk('ریست قیمت کل بازار', (r) => resetOne(r))}
             className="flex items-center gap-1.5 rounded-lg border border-fuchsia-400/40 bg-fuchsia-400/10 px-3 py-2 text-[10px] font-black text-fuchsia-300 hover:bg-fuchsia-400/20 disabled:opacity-40"
           >
             <RotateCcw size={13} /> ریست همه
           </button>
           <button
             disabled={busy}
-            onClick={async () => {
-              setBusy(true);
-              const { data, error } = await supabase.rpc('market_tick');
-              setBusy(false);
-              if (error) notify('❌ ' + error.message, false);
-              else if (data?.ok === false) notify('❌ ' + data.error, false);
-              else notify('✅ نبض بازار اجرا شد');
-              load();
-            }}
+            onClick={runTick}
             className="flex items-center gap-1.5 rounded-lg border border-amber-400/40 bg-amber-400/10 px-3 py-2 text-[10px] font-black text-amber-300 hover:bg-amber-400/20 disabled:opacity-40"
           >
             <Gauge size={13} /> اجرای نبض بازار
@@ -402,15 +505,15 @@ export default function MarketAdmin({ embedded = false }) {
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <p className="font-mono text-lg font-black text-amber-300">{fmtNum(n(r.current_price).toFixed(2))}</p>
-                  <button title="پامپ +۱۰٪" onClick={() => call('admin_pump_dump', { p_resource_id: r.id, p_percent: 10 })}
+                  <button title="پامپ +۱۰٪" onClick={() => applyAction('✅ پامپ +۱۰٪ اعمال شد', pumpOne(r, 10))}
                     className="rounded-lg border border-emerald-400/40 bg-emerald-400/10 p-2 text-emerald-300 hover:bg-emerald-400/20"><Flame size={14} /></button>
-                  <button title="دامپ −۱۰٪" onClick={() => call('admin_pump_dump', { p_resource_id: r.id, p_percent: -10 })}
+                  <button title="دامپ −۱۰٪" onClick={() => applyAction('✅ دامپ −۱۰٪ اعمال شد', pumpOne(r, -10))}
                     className="rounded-lg border border-red-400/40 bg-red-400/10 p-2 text-red-300 hover:bg-red-400/20"><TrendingDown size={14} /></button>
-                  <button title="فریز/آزاد" onClick={() => call('admin_freeze_resource', { p_resource_id: r.id, p_frozen: !r.frozen })}
+                  <button title="فریز/آزاد" onClick={() => applyAction(r.frozen ? '✅ منبع آزاد شد' : '✅ منبع فریز شد', freezeOne(r, !r.frozen))}
                     className={cn('rounded-lg border p-2', r.frozen ? 'border-cyan-400/40 bg-cyan-400/10 text-cyan-300' : 'border-white/10 bg-white/5 text-slate-400')}>
                     <Snowflake size={14} />
                   </button>
-                  <button title="ریست" onClick={() => call('admin_reset_resource', { p_resource_id: r.id })}
+                  <button title="ریست" onClick={() => applyAction('✅ منبع ریست شد', resetOne(r))}
                     className="rounded-lg border border-white/10 bg-white/5 p-2 text-slate-300 hover:bg-white/10"><RotateCcw size={14} /></button>
                   <button onClick={() => (open ? setOpenId(null) : edit(r))}
                     className={cn('rounded-lg px-3 py-2 text-xs font-bold', open ? 'bg-amber-400/20 text-amber-300' : 'bg-white/5 text-slate-300 hover:bg-white/10')}>
@@ -441,7 +544,7 @@ export default function MarketAdmin({ embedded = false }) {
                         <input type="range" min="0" max="0.3" step="0.005" value={vol} onChange={(e) => setVol(parseFloat(e.target.value))} className="mt-3 w-full accent-amber-400" />
                       </div>
                       <div className="md:col-span-3">
-                        <button onClick={() => call('admin_set_resource_price', { p_resource_id: r.id, p_price: price, p_trend: trend, p_volatility: vol })} disabled={busy}
+                        <button onClick={() => applyAction('✅ دستور ادمین اعمال شد', setPriceOne(r))} disabled={busy}
                           className="w-full rounded-lg bg-gradient-to-r from-amber-500 to-orange-500 py-3 font-display text-sm font-black text-slate-950 disabled:opacity-40">
                           {busy ? '⏳ ...' : '👑 اعمال دستور ادمین'}
                         </button>

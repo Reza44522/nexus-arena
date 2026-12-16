@@ -181,6 +181,30 @@ column "info_leaked" of relation "spy_ops" does not exist
 
 ---
 
+## ۸) `08_market_admin_fix.sql` — رفع خطای `UPDATE requires a WHERE clause` بازار
+
+در پنل ادمین، دکمه‌های باز/بستن بازار و فرمان‌های سریع ممکن است با خطای
+`UPDATE requires a WHERE clause` متوقف شوند. علت این است که افزونهٔ
+`pg-safeupdate` سوپابیس هر `UPDATE` بدون `WHERE` را از سمت API بلاک می‌کند و
+بعضی توابع قدیمی مدیریت بازار (به‌ویژه `admin_set_market_open` روی جدول
+تک‌ردیفی `market_settings`) `WHERE` ندارند.
+
+این فایل:
+
+- فقط دو سیاست `UPDATE` برای نقش `authenticated` و شرط ادمین‌بودن اضافه می‌کند:
+  - `nx_admin_market_settings_update` روی `market_settings`
+  - `nx_admin_resources_update` روی `resources`
+- هیچ داده‌ای را تغییر نمی‌دهد و هیچ تابع یا سیاستی را حذف نمی‌کند.
+- کاملاً idempotent است؛ اجرای مکرر بی‌خطر است.
+- اگر RLS جدولی خاموش باشد، به آن دست نمی‌زند.
+- تابع بررسی ادمین را خودکار از بین `is_admin()`، `nx_is_admin()` یا خواندن
+  مستقیم `profiles.role` انتخاب می‌کند.
+
+کد کلاینت هم به‌صورت پشتیبان، در صورت برگشتن خطای `WHERE clause` از RPC،
+همان تغییر را با `UPDATE ... WHERE id = ...` مستقیم اعمال می‌کند.
+
+---
+
 ## بعد از اجرا (چک‌لیست)
 
 - [ ] بخش AI در پنل ادمین دیگر وجود ندارد ✅ (از سمت کد حذف شد)
@@ -194,6 +218,8 @@ column "info_leaked" of relation "spy_ops" does not exist
       در «عملیات‌های من» ثبت شود (فایل ۶ را قبلش اجرا کن).
 - [ ] فایل ۷ را اجرا کن و در `/market` مطمئن شو نمودار و معاملات بدون تأخیر
       بارگذاری می‌شوند.
+- [ ] فایل ۸ را اجرا کن و در `/admin?tab=market` بازار را ببند/باز کن و یک
+      فرمان سریع بزن؛ نباید خطای `UPDATE requires a WHERE clause` بدهد.
 - [ ] کلید Gemini قدیمی را در Google AI Studio **revoke** کن.
 
 ---
