@@ -3,15 +3,16 @@
    فقط برای «نبرد تن‌به‌تن» (duel) و «جنگ سریع» (blitz)
 
    • هیچ کلید API در اینجا نیست؛ درخواست به پروکسی امن /api/battle-ai می‌رود.
-   • امتیازدهی و نتیجهٔ نبرد همچنان توسط موتور محلی/دیتابیس قطعی است؛
-     هوش مصنوعی فقط «روایت و گزارش تحلیلی» را تولید می‌کند.
-   • در صورت خطا/نبود دسترسی، خروجی null است تا گزارش محلی ستاد کل نمایش داده شود.
+   • برای duel/blitz هوش مصنوعی سناریوها را داوری می‌کند و برنده/بازنده و امتیاز را
+     تعیین می‌کند؛ اگر AI در دسترس نباشد، موتور محلی battleEngine داوری قطعی را انجام می‌دهد.
+   • گزارش روایی هم توسط AI تولید و در ai_report ذخیره می‌شود.
    ═══════════════════════════════════════════════════════════════ */
 import { analyzeBattle } from './battleEngine';
 import { supabase } from './supabase';
 
 const AI_MODES = new Set(['duel', 'blitz']);
 const REQUEST_TIMEOUT_MS = 29000;
+const JUDGE_TIMEOUT_MS = 22000;
 
 /** آیا این حالت نبرد مشمول تحلیل هوش مصنوعی است؟ (فقط تن‌به‌تن و جنگ سریع) */
 export function isAiBattleMode(mode) {
@@ -90,6 +91,9 @@ export function mergeAiReport(baseReport, aiReport, side) {
     defSummary: ai.defSummary || '',
     generatedAt: ai.generatedAt || new Date().toISOString(),
   };
+  if (ai.winnerSide) merged.winnerSide = ai.winnerSide;
+  if (ai.verdict) merged.verdict = ai.verdict;
+  if (ai.scores && typeof ai.scores === 'object') merged.scores = ai.scores;
   if (ai.title) merged.title = ai.title;
   else if (base.title) merged.title = base.title;
   return merged;
@@ -208,6 +212,94 @@ export async function requestBattleAi(match, opts = {}) {
 
   inflight.set(cacheKey, task);
   return task;
+}
+
+/**
+ * داوری نبرد در جریان (duel/blitz) توسط هوش مصنوعی: تعیین امتیاز و برنده/بازنده.
+ * سرور سناریوها و طرف کاربر را از دیتابیس می‌خواند و مقدار برگشتی را به war_resolve_match می‌دهیم.
+ * هرگز throw نمی‌کند؛ در صورت خطا { ok: false, error } برمی‌گرداند تا موتور محلی جایگزین شود.
+ *
+ * @param {object} match ردیف war_matches (در جریان، هر دو سناریو ثبت‌شده)
+ * @param {{ playerSide?: 'att'|'def', attName?: string, defName?: string, baseReport?: object }} opts
+ * @returns {Promise<{ ok: boolean, error?: string, sa?: number, sd?: number, winnerSide?: string, att?: string, def?: string, pub?: string, report?: object|null }>}
+ */
+export async function requestBattleJudge(match, opts = {}) {
+  if (!match || !match.id || !isAiBattleMode(match.mode)) return { ok: false, error: 'mode_not_allowed' };
+
+  const attName = String(opts.attName || 'مهاجم').slice(0, 60);
+  const defName = String(opts.defName || 'مدافع').slice(0, 60);
+  const playerSide = opts.playerSide === 'def' ? 'def' : 'att';
+  const attScenario = String(match.att_scenario || '');
+  const defScenario = String(match.def_scenario || '');
+
+  const payload = {
+    judge: true,
+    matchId: match.id,
+    mode: match.mode,
+    attName,
+    defName,
+    attScenario: attScenario.slice(0, 4000),
+    defScenario: defScenario.slice(0, 4000),
+    attCommit: Number(match.att_commit ?? 50),
+    defCommit: Number(match.def_commit ?? 50),
+    playerSide,
+  };
+
+  try {
+    let token = '';
+    try {
+      const { data } = await supabase.auth.getSession();
+      token = data?.session?.access_token || '';
+    } catch { /* بدون توکن ادامه می‌دهیم؛ سرور تصمیم می‌گیرد */ }
+
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), JUDGE_TIMEOUT_MS);
+    let resp;
+    try {
+      resp = await fetch('/api/battle-ai', {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          ...(token ? { authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify(payload),
+        signal: ctrl.signal,
+      });
+    } finally {
+      clearTimeout(timer);
+    }
+
+    const contentType = resp.headers.get('content-type') || '';
+    if (!contentType.includes('application/json')) return { ok: false, error: 'not_json' };
+    const data = await resp.json().catch(() => null);
+    if (!resp.ok || !data?.ok) return { ok: false, error: data?.error || `http_${resp.status}` };
+
+    const sa = Number(data.sa);
+    const sd = Number(data.sd);
+    if (!Number.isFinite(sa) || !Number.isFinite(sd)) return { ok: false, error: 'invalid_judge' };
+    const clampScore = (n) => Math.max(0, Math.min(100, Math.round(n)));
+    const winnerSide = ['att', 'def', 'draw'].includes(data.winnerSide)
+      ? data.winnerSide
+      : (sa > sd ? 'att' : sd > sa ? 'def' : 'draw');
+    const report = data.report ? mergeAiReport(opts.baseReport, data.report, playerSide) : null;
+    if (report && match.id) {
+      try { reportCache.set(`${match.id}|${playerSide}`, report); } catch { /* ignore */ }
+    }
+    return {
+      ok: true,
+      sa: clampScore(sa),
+      sd: clampScore(sd),
+      winnerSide,
+      att: String(data.att || '').slice(0, 400),
+      def: String(data.def || '').slice(0, 400),
+      pub: String(data.pub || report?.verdict || '').slice(0, 400),
+      report,
+      provider: report?.provider || data.provider,
+      model: report?.model || data.model,
+    };
+  } catch (e) {
+    return { ok: false, error: e?.name === 'AbortError' ? 'timeout' : 'network' };
+  }
 }
 
 /** ذخیرهٔ گزارش در war_matches.ai_report (فقط شرکت‌کننده‌ها/ادمین موفق می‌شوند) */

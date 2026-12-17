@@ -5,7 +5,7 @@ import { Swords, Crosshair, Shield, Trophy, Banknote, Flame, Radar, X, ScrollTex
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
 import { analyzeBattle } from '../lib/battleEngine';
-import { isAiBattleMode, requestBattleAi, persistBattleReport, normalizeReport, reportForSide } from '../lib/battleAi';
+import { isAiBattleMode, requestBattleAi, requestBattleJudge, persistBattleReport, normalizeReport, reportForSide } from '../lib/battleAi';
 import AllianceWarTab from '../components/war/AllianceWarTab';
 import CoordWarTab from '../components/war/CoordWarTab';
 import WarLiveMap from '../components/war/WarLiveMap';
@@ -726,42 +726,106 @@ export default function War() {
       setPlan(null); setAttText(''); setDefText(''); setCommit(50);
       const { data: m2 } = await supabase.from('war_matches').select('*').eq('id', planId).single();
       if (m2?.att_sub && m2?.def_sub) {
-        const battle = analyzeBattle({
-          attName: nameOf(m2.attacker_country), defName: nameOf(m2.defender_country),
+        const attNameM = nameOf(m2.attacker_country);
+        const defNameM = nameOf(m2.defender_country);
+        let battle = analyzeBattle({
+          attName: attNameM, defName: defNameM,
           attScenario: m2.att_scenario, defScenario: m2.def_scenario,
           attCommit: m2.att_commit, defCommit: m2.def_commit,
           playerSide: planSide,
         });
-        flash(m2.mode === 'blitz' ? '⚡ نبرد سریع: ستاد کل در حال داوری...' : '🎖 ستاد کل در حال تحلیل سناریوهاست...');
-        const res = await supabase.rpc('war_resolve_match', { p_id: planId, p_ai_sa: battle.sa, p_ai_sd: battle.sd, p_ai_att: battle.att, p_ai_def: battle.def, p_ai_pub: battle.pub });
-        if (res.error) flash('❌ خطای حل نبرد: ' + res.error.message);
-        else if (res.data && res.data.ok === false) flash('❌ ' + res.data.error);
-        else {
-          if (battle.report) {
-            const rep = await supabase.rpc('war_set_battle_report', { p_id: planId, p_report: battle.report });
-            // سازگاری با پروژه‌های قدیمی که هنوز تابع قبلی را دارند
-            if (rep.error) await supabase.rpc('war_set_ai_report', { p_id: planId, p_report: battle.report });
+        let judgeResult = null;
+        const canJudge = isAiBattleMode(m2.mode) && (planSide === 'att' || planSide === 'def');
+        if (canJudge) {
+          // داوری نبرد با هوش مصنوعی (فقط duel/blitz)؛ در صورت خطا/قطعی، موتور محلی جایگزین می‌شود
+          setAiState({ matchId: m2.id, status: 'judging' });
+          flash(m2.mode === 'blitz'
+            ? '⚖️ هوش مصنوعی در حال داوری نبرد سریع است — چند لحظه صبر کن…'
+            : '⚖️ هوش مصنوعی در حال داوری نبرد است — چند لحظه صبر کن…');
+          const judged = await requestBattleJudge(m2, {
+            playerSide: planSide,
+            attName: attNameM,
+            defName: defNameM,
+            baseReport: battle.report,
+          });
+          if (judged?.ok) {
+            judgeResult = judged;
+            battle = {
+              ...battle,
+              sa: judged.sa,
+              sd: judged.sd,
+              att: judged.att || battle.att,
+              def: judged.def || battle.def,
+              pub: judged.pub || battle.pub,
+            };
+            flash(m2.mode === 'blitz' ? '⚡ هوش مصنوعی نبرد سریع را داوری کرد — در حال ثبت نتیجه…' : '🗳️ هوش مصنوعی نبرد را داوری کرد — در حال ثبت نتیجه…');
+          } else if (judged?.error === 'match_already_finished') {
+            setAiState(null);
+            flash('🏁 این نبرد قبلاً حل شده — نتیجه را ببین');
+            const { data: mDone } = await supabase.from('war_matches').select('*').eq('id', planId).single();
+            if (mDone) openAnalysis(mDone);
+            load();
+            return;
+          } else {
+            setAiState(null);
+            flash(judged?.error === 'timeout'
+              ? '⏱ هوش مصنوعی دیر پاسخ داد — داوری قطعی ستاد کل انجام می‌شود…'
+              : '⚙️ هوش مصنوعی در دسترس نبود — داوری قطعی ستاد کل انجام می‌شود…');
           }
-          pushLog('🎯 نبرد حل شد — داوری ستاد کل');
+        } else {
+          flash(m2.mode === 'blitz' ? '⚡ نبرد سریع: ستاد کل در حال داوری...' : '🎖 ستاد کل در حال تحلیل سناریوهاست...');
+        }
+        const res = await supabase.rpc('war_resolve_match', { p_id: planId, p_ai_sa: battle.sa, p_ai_sd: battle.sd, p_ai_att: battle.att, p_ai_def: battle.def, p_ai_pub: battle.pub });
+        if (res.error || (res.data && res.data.ok === false)) {
+          setAiState(null);
+          // ممکن است حریف هم‌زمان نبرد را حل کرده باشد؛ به‌جای نمایش خطا، وضعیت واقعی نبرد را بررسی کن
+          const { data: mAfter } = await supabase.from('war_matches').select('*').eq('id', planId).maybeSingle();
+          if (mAfter?.status === 'finished') {
+            pushLog('🏁 نبرد هم‌زمان توسط طرف مقابل حل شد');
+            flash('🏁 نبرد حل شد — نتیجه را ببین');
+            openAnalysis(mAfter);
+            load();
+            return;
+          }
+          flash('❌ خطای حل نبرد: ' + (res.error?.message || res.data?.error || 'نامشخص'));
+        } else {
+          const judgeReport = judgeResult?.report || null;
+          const reportToSave = judgeReport || battle.report;
+          if (reportToSave) {
+            const rep = await supabase.rpc('war_set_battle_report', { p_id: planId, p_report: reportToSave });
+            // سازگاری با پروژه‌های قدیمی که هنوز تابع قبلی را دارند
+            if (rep.error) await supabase.rpc('war_set_ai_report', { p_id: planId, p_report: reportToSave });
+          }
+          pushLog(judgeResult ? '🗳️ هوش مصنوعی نبرد را داوری کرد — برنده اعلام شد' : '🎯 نبرد حل شد — داوری ستاد کل');
           const { data: m3 } = await supabase.from('war_matches').select('*').eq('id', planId).single();
           if (m3) {
-            setAnalysis(m3);
-            if (isAiBattleMode(m3.mode) && (planSide === 'att' || planSide === 'def')) {
-              setAiState({ matchId: m3.id, status: 'loading' });
-              flash(m3.mode === 'blitz' ? '⚡ نبرد سریع حل شد! هوش مصنوعی در حال تحلیل نبرد است…' : '🎖 نبرد حل شد! هوش مصنوعی در حال تحلیل نبرد است…');
-              // نتیجهٔ نبرد همین حالا قطعی شده؛ گزارش محلی ذخیره شده و گزارش AI به‌صورت غیرمسدودکننده جایگزین می‌شود
-              applyAiToMatch(m3, planSide, {
-                attName: nameOf(m3.attacker_country),
-                defName: nameOf(m3.defender_country),
-                baseReport: battle.report,
-              });
+            if (judgeResult && judgeReport) {
+              const m3Final = { ...m3, ai_report: judgeReport };
+              setAnalysis(m3Final);
+              setAiState({ matchId: m3Final.id, status: 'done', model: judgeReport.model, provider: judgeReport.provider });
+              setMatches((prev) => prev.map((x) => (x.id === m3Final.id ? { ...x, ai_report: judgeReport } : x)));
+              setMyMatches((prev) => prev.map((x) => (x.id === m3Final.id ? { ...x, ai_report: judgeReport } : x)));
+              flash(m3Final.mode === 'blitz' ? '⚡ نبرد سریع با داوری هوش مصنوعی حل شد — برنده مشخص شد!' : '🏆 نبرد با داوری هوش مصنوعی حل شد — برنده مشخص شد!');
             } else {
-              setAiState(null);
-              flash(m3.mode === 'blitz' ? '⚡ نبرد سریع حل شد!' : '🎖 گزارش نبرد از ستاد کل صادر شد!');
+              setAnalysis(m3);
+              if (isAiBattleMode(m3.mode) && (planSide === 'att' || planSide === 'def')) {
+                setAiState({ matchId: m3.id, status: 'loading' });
+                flash(m3.mode === 'blitz' ? '⚡ نبرد سریع حل شد! هوش مصنوعی در حال تحلیل نبرد است…' : '🎖 نبرد حل شد! هوش مصنوعی در حال تحلیل نبرد است…');
+                // نتیجهٔ نبرد همین حالا قطعی شده؛ گزارش محلی ذخیره شده و گزارش AI به‌صورت غیرمسدودکننده جایگزین می‌شود
+                applyAiToMatch(m3, planSide, {
+                  attName: nameOf(m3.attacker_country),
+                  defName: nameOf(m3.defender_country),
+                  baseReport: battle.report,
+                });
+              } else {
+                setAiState(null);
+                flash(m3.mode === 'blitz' ? '⚡ نبرد سریع حل شد!' : '🎖 گزارش نبرد از ستاد کل صادر شد!');
+              }
             }
           }
         }
       } else {
+        setAiState(null);
         flash('✅ برنامه ثبت شد — منتظر سناریوی حریف');
       }
       load();
@@ -879,8 +943,9 @@ export default function War() {
         </p>
         <p className="text-sm leading-7 text-slate-300 md:text-base">
           امتیازدهی و نتیجهٔ نبرد به‌صورت آنی و قطعی توسط <b className="text-white">ستاد کل نکسوس</b> انجام می‌شود.
-          {' '}برای <b className="text-amber-300">«نبرد تن‌به‌تن»</b> و <b className="text-amber-300">«جنگ سریع»</b>، گزارش تحلیلی تکمیلی با هوش مصنوعی از طریق سرویس ایرانی
-          {' '}<b className="text-white">گپ‌جی‌پی‌تی</b> (بدون فیلترشکن و خارج از تحریم) تولید می‌شود و در صورت عدم دسترسی، گزارش محلی جایگزین آن است.
+          {' '}برای <b className="text-amber-300">«نبرد تن‌به‌تن»</b> و <b className="text-amber-300">«جنگ سریع»</b>، پس از ثبت سناریوی هر دو طرف، داوری و
+          {' '}<b className="text-amber-300">اعلام برنده و بازنده</b> و گزارش تحلیلی با هوش مصنوعی از طریق سرویس ایرانی
+          {' '}<b className="text-white">گپ‌جی‌پی‌تی</b> (بدون فیلترشکن و خارج از تحریم) انجام می‌شود و در صورت عدم دسترسی، موتور قطعی ستاد کل جایگزین آن است.
           {' '}سناریوی دقیق‌تر، تعهد بالاتر و ترکیب هوشمندانه‌تر تاکتیک‌ها شانس پیروزی را بالا می‌برد.
         </p>
       </div>
@@ -1323,7 +1388,7 @@ export default function War() {
                 <button onClick={() => setHelp(false)} className="grid h-7 w-7 place-items-center text-slate-500 hover:text-white"><X size={14} /></button>
               </div>
               <div className="space-y-4 text-[11px] leading-6 text-slate-300">
-                <div><p className="font-black text-red-300">⚔️ نبرد تن‌به‌تن:</p><p>هدف انتخاب کن، اعلام جنگ بزن (آژیر سراسری)، هر دو فرمانده تعهد + سناریو می‌فرستند، ستاد کل داوری می‌کند. برنده ۱۵۰ WD + غنیمت.</p></div>
+                <div><p className="font-black text-red-300">⚔️ نبرد تن‌به‌تن:</p><p>هدف انتخاب کن، اعلام جنگ بزن (آژیر سراسری)، هر دو فرمانده تعهد + سناریو می‌فرستند و هوش مصنوعی ستاد کل نبرد را داوری می‌کند و برنده/بازنده را اعلام می‌کند (در صورت عدم دسترسی، موتور قطعی محلی). برنده ۱۵۰ WD + غنیمت.</p></div>
                 <div><p className="font-black text-amber-300">⚡ جنگ سریع (BLITZ):</p><p>صف آنی با فرمانده آنلاین • فقط ۹۰ ثانیه مهلت سناریو • پیروزی: +۴۰۰ WD و +۶۰ XP و غنیمت منابع • شکست: −۲۵۰ WD و −۲۵ XP و از دست دادن منابع. ثبت نکردن = شکست خودکار!</p></div>
                 <div><p className="font-black text-purple-300">🕵️ جاسوسی:</p><p>با ۵۰ WD ذخایر، کابینه و تجهیزات حریف را ببین و هوشمندانه‌تر حمله کن (۱۲ ساعت رایگان می‌ماند).</p></div>
                 <div><p className="font-black text-emerald-300">🧪 شبیه‌ساز:</p><p>قبل از ارسال واقعی، سناریویت را تست کن و نمره‌اش را ببین — رایگان و نامحدود!</p></div>
@@ -1526,9 +1591,28 @@ export default function War() {
                     )}
                     {isAiRep && (
                       <div dir="rtl" className={cn('mb-8 flex flex-wrap items-center justify-between gap-2 border border-fuchsia-400/40 bg-fuchsia-500/10 px-4 py-2.5 text-[10px] leading-5 text-fuchsia-200', CLIP_SM)}>
-                        <span>🤖 تحلیل تکمیلی توسط هوش مصنوعی — سرویس ایرانی {rep.provider || 'GapGPT'} (بدون فیلترشکن، خارج از تحریم)</span>
+                        <span>🤖 داوری و تحلیل توسط هوش مصنوعی — سرویس ایرانی {rep.provider || 'GapGPT'} (بدون فیلترشکن، خارج از تحریم)</span>
                         {rep.model && <span dir="ltr" className="font-mono text-[9px] text-fuchsia-300/80">{rep.model}</span>}
                       </div>
+                    )}
+                    {isAiRep && rep?.verdict && (
+                      <motion.div
+                        dir="rtl"
+                        initial={{ opacity: 0, y: 14 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ delay: 0.55 }}
+                        className={cn('mb-8 border-2 border-amber-400/60 bg-gradient-to-r from-amber-400/15 via-orange-400/10 to-fuchsia-500/10 p-5', CLIP_SM)}
+                      >
+                        <p className="mb-2 flex items-center gap-2 font-display text-[11px] font-black uppercase tracking-widest text-amber-300">🗳️ اعلام نتیجه توسط هوش مصنوعی</p>
+                        <p className="text-base font-black leading-8 text-white">{rep.verdict}</p>
+                        {rep.scores && (
+                          <div className="mt-3 flex flex-wrap items-center gap-2 text-[10px] font-bold">
+                            <span className="border border-red-400/40 bg-red-400/10 px-2.5 py-1 text-red-200">🔴 امتیاز هوش مصنوعی — {attName}: {toFa(rep.scores.att ?? 0)}</span>
+                            <span className="border border-cyan-400/40 bg-cyan-400/10 px-2.5 py-1 text-cyan-200">🔵 امتیاز هوش مصنوعی — {defName}: {toFa(rep.scores.def ?? 0)}</span>
+                            <span className="text-[9px] text-slate-400">(برندهٔ نبرد بر اساس امتیاز بالاتر تعیین شده است)</span>
+                          </div>
+                        )}
+                      </motion.div>
                     )}
                     {aiFailed && (
                       <div dir="rtl" className={cn('mb-8 flex flex-wrap items-center justify-between gap-2 border border-amber-400/40 bg-amber-400/10 px-4 py-2.5 text-[11px] leading-6 text-amber-200', CLIP_SM)}>
