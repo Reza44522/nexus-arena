@@ -9,7 +9,8 @@
 
    ارائه‌دهندهٔ پیش‌فرض: GapGPT (ایرانی، بدون فیلتر و تحریم)
      base:  https://api.gapgpt.ir/v1
-     model: gapgpt/deepseek-v4.1-flash (میزبانی در ایران)
+     model: gpt-4o-mini (سریع و پایدار روی GapGPT؛ مدل‌های استدلالی مثل
+            gapgpt/deepseek-v4.1-flash کند هستند و ممکن است از مهلت رد شوند)
    جایگزین: AvalAI → AI_BASE_URL=https://api.avalai.ir/v1
    ═══════════════════════════════════════════════════════════════ */
 import crypto from 'node:crypto';
@@ -19,7 +20,7 @@ const ALLOWED_MODES = new Set(['duel', 'blitz']);
 const MAX_BODY_BYTES = 32 * 1024;
 const DEFAULT_BASE_URL = 'https://api.gapgpt.ir/v1';
 const DEFAULT_FALLBACK_BASE_URL = 'https://api.gapapi.com/v1';
-const DEFAULT_MODEL = 'gapgpt/deepseek-v4.1-flash';
+const DEFAULT_MODEL = 'gpt-4o-mini';
 const MAX_SCENARIO_CHARS = 4000;
 const PROMPT_SCENARIO_CHARS = 1800;
 const PRIMARY_ATTEMPT_CAP_MS = 18000;
@@ -136,7 +137,7 @@ export function getConfig(env = process.env) {
   const fallbackKey = String(env.AI_FALLBACK_API_KEY || apiKey).trim();
   const fallbackModel = String(env.AI_FALLBACK_MODEL || model).trim();
   const timeoutMs = clampInt(Number(env.AI_TIMEOUT_MS) || 26000, 6000, 55000);
-  const maxTokens = clampInt(Number(env.AI_MAX_TOKENS) || 2600, 600, 8000);
+  const maxTokens = clampInt(Number(env.AI_MAX_TOKENS) || 1600, 600, 8000);
 
   return { apiKey, baseUrl, model, providerName, fallbackBaseUrl, fallbackKey, fallbackModel, timeoutMs, maxTokens };
 }
@@ -306,7 +307,7 @@ function formatBaseCasualties(sa, sd) {
   };
 }
 
-function buildMessages(input) {
+function buildMessages(input, opts = {}) {
   const baseCasualties = formatBaseCasualties(input.sa, input.sd);
   const winnerLabel = input.winnerSide === 'draw'
     ? 'مساوی (بدون برندهٔ قطعی)'
@@ -327,6 +328,7 @@ function buildMessages(input) {
     'قالب دقیق JSON:',
     '{"title":"عنوان کوتاه و حماسی گزارش (حداکثر ۸۰ کاراکتر)","phases":[{"name":"نام فاز ۱","att":"اقدام مهاجم در فاز ۱","def":"اقدام مدافع در فاز ۱","winner":"att"},{"name":"نام فاز ۲","att":"...","def":"...","winner":"att|def|draw"},{"name":"نام فاز ۳","att":"...","def":"...","winner":"att|def|draw"}],"turning":"نقطه عطف نبرد در ۱ تا ۲ جمله","mvp":"ستارهٔ میدان و دلیلش در ۱ جمله","casualties":{"att":"مثلاً ۲۶٪ از توان مهاجم","def":"مثلاً ۳۱٪ از توان مدافع"},"myStrengths":["...","...","..."],"myWeaknesses":["...","...","..."],"lessons":["...","...","..."],"attSummary":"روایت کامل عملکرد مهاجم در ۲ جمله","defSummary":"روایت کامل عملکرد مدافع در ۲ جمله"}',
     'نکته: فیلدهای myStrengths، myWeaknesses و lessons باید از نگاه طرفی نوشته شوند که کاربر بازی‌کننده است (playerSide) و مشخص و مرتبط با همان سناریو و اعداد باشند. مقدار winner در هر فاز فقط یکی از att، def یا draw است.',
+    ...(opts.retry ? ['۷) تلاش قبلی خروجی نامعتبر یا ناقص داد. این بار JSON را کوتاه‌تر و کامل بنویس؛ هر رشته حداکثر ۱۲۰ کاراکتر باشد و JSON حتماً با آکولاد بسته تمام شود.'] : []),
   ].join('\n');
 
   const user = [
@@ -398,15 +400,20 @@ async function callChatCompletion({ baseUrl, apiKey, model, messages, timeoutMs,
     }
 
     const choice = data?.choices?.[0];
+    const finishReason = String(choice?.finish_reason || '').slice(0, 30);
+    const usage = data?.usage && typeof data.usage === 'object'
+      ? { prompt: Number(data.usage.prompt_tokens) || 0, completion: Number(data.usage.completion_tokens) || 0 }
+      : null;
     let content = choice?.message?.content ?? choice?.text ?? '';
     if (Array.isArray(content)) content = content.map((p) => (typeof p === 'string' ? p : p?.text || '')).join('');
     content = String(content || '').trim();
     if (!content) {
       const err = new Error('upstream_empty_content');
       err.status = 502;
+      err.finishReason = finishReason;
       throw err;
     }
-    return content;
+    return { content, finishReason, usage };
   } finally {
     clearTimeout(timer);
   }
@@ -416,8 +423,10 @@ function safeHost(url) {
   try { return new URL(url).hostname; } catch { return 'unknown'; }
 }
 
-async function generateWithProvider(cfg, messages) {
-  const deadline = Date.now() + cfg.timeoutMs;
+async function generateWithProvider(cfg, messages, options = {}) {
+  const budgetMs = Math.max(2000, Number(options.timeoutMs) || cfg.timeoutMs);
+  const deadline = Date.now() + budgetMs;
+  const maxTokens = Number(options.maxTokens) || cfg.maxTokens;
   const attempts = [{ baseUrl: cfg.baseUrl, apiKey: cfg.apiKey, model: cfg.model }];
   if (cfg.fallbackBaseUrl && cfg.fallbackKey) {
     attempts.push({ baseUrl: cfg.fallbackBaseUrl, apiKey: cfg.fallbackKey, model: cfg.fallbackModel });
@@ -433,8 +442,15 @@ async function generateWithProvider(cfg, messages) {
     const attemptTimeout = isLast ? remaining : Math.min(PRIMARY_ATTEMPT_CAP_MS, Math.max(3000, remaining - MIN_FALLBACK_MS));
     const startedAt = Date.now();
     try {
-      const content = await callChatCompletion({ ...attempt, messages, timeoutMs: attemptTimeout, maxTokens: cfg.maxTokens });
-      return { content, model: attempt.model, provider: cfg.providerName, viaFallback: i > 0 };
+      const result = await callChatCompletion({ ...attempt, messages, timeoutMs: attemptTimeout, maxTokens });
+      return {
+        content: result.content,
+        finishReason: result.finishReason,
+        usage: result.usage,
+        model: attempt.model,
+        provider: cfg.providerName,
+        viaFallback: i > 0,
+      };
     } catch (e) {
       lastErr = e;
       console.error(`[battle-ai] attempt ${i + 1} (${safeHost(attempt.baseUrl)}) failed in ${Date.now() - startedAt}ms: ${e.message}`);
@@ -580,14 +596,13 @@ function applyMatchTruth(input, matchCheck) {
   if (ALLOWED_MODES.has(String(m.mode || ''))) input.mode = String(m.mode);
   if (matchCheck.side === 'att' || matchCheck.side === 'def') input.playerSide = matchCheck.side;
 
-  if (typeof m.att_scenario === 'string' && m.att_scenario.trim()) {
-    input.attScenario = cleanText(m.att_scenario, MAX_SCENARIO_CHARS);
-  }
-  if (typeof m.def_scenario === 'string' && m.def_scenario.trim()) {
-    input.defScenario = cleanText(m.def_scenario, MAX_SCENARIO_CHARS);
-  }
-  if (Number.isFinite(Number(m.att_commit))) input.attCommit = clampInt(Number(m.att_commit), 0, 100);
-  if (Number.isFinite(Number(m.def_commit))) input.defCommit = clampInt(Number(m.def_commit), 0, 100);
+  // سناریوها همیشه از دیتابیس خوانده می‌شوند (حتی اگر خالی باشند) تا کلاینت نتواند
+  // متن سناریو را جعل کند یا دستور مخرب به پرامپت تزریق کند.
+  input.attScenario = cleanText(typeof m.att_scenario === 'string' ? m.att_scenario : '', MAX_SCENARIO_CHARS);
+  input.defScenario = cleanText(typeof m.def_scenario === 'string' ? m.def_scenario : '', MAX_SCENARIO_CHARS);
+  const commitOf = (v) => (v === null || v === undefined || v === '' || !Number.isFinite(Number(v)) ? 50 : clampInt(Number(v), 0, 100));
+  input.attCommit = commitOf(m.att_commit);
+  input.defCommit = commitOf(m.def_commit);
 
   const scoreOf = (raw) => {
     let a = raw;
@@ -690,16 +705,28 @@ export async function handleBattleAi(req, res) {
     }
 
     // ۶) فراخوانی مدل و اعتبارسنجی خروجی
-    const messages = buildMessages(input);
-    const gen = await generateWithProvider(cfg, messages);
-    const parsed = parseAiJson(gen.content);
     // اگر در دیتابیس از قبل گزارش AI برای طرف مقابل ذخیره شده، دید او را هم نگه دار
     const prevReport = parseStoredRaw(matchCheck.match?.ai_report);
-    const report = normalizeAiReport(parsed, input, {
-      provider: gen.provider,
-      model: gen.model,
-      prevPerspectives: extractPerspectives(prevReport),
-    });
+    const prevPerspectives = extractPerspectives(prevReport);
+    const metaOf = (g) => ({ provider: g.provider, model: g.model, prevPerspectives });
+    const deadline = startedAt + cfg.timeoutMs;
+
+    let gen = await generateWithProvider(cfg, buildMessages(input));
+    let report = normalizeAiReport(parseAiJson(gen.content), input, metaOf(gen));
+    // اگر خروجی مدل ناقص/نامعتبر بود و وقت کافی باقی است، یک تلاش کوتاه دوم با دستور فشرده‌تر
+    if (!report) {
+      const remaining = deadline - Date.now();
+      if (remaining >= 4000) {
+        const retryTimeout = Math.min(remaining - 1000, 14000);
+        try {
+          console.error('[battle-ai] invalid output; retrying once', `finish=${gen.finishReason || '?'}`);
+          gen = await generateWithProvider(cfg, buildMessages(input, { retry: true }), { timeoutMs: retryTimeout });
+          report = normalizeAiReport(parseAiJson(gen.content), input, metaOf(gen));
+        } catch (e) {
+          console.error('[battle-ai] retry failed:', e?.message || '');
+        }
+      }
+    }
     if (!report) return sendJson(res, 502, { ok: false, error: 'ai_invalid_output' });
 
     setCached(cacheKey, report);

@@ -144,7 +144,7 @@ export default function NexusTimes() {
           <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: 0.2 }} className={cn('border border-amber-400/30 bg-[#0a0c08]/90 p-5', CLIP)}>
             <p className="mb-3 flex items-center gap-2 border-b border-amber-400/20 pb-2 text-[10px] font-black uppercase tracking-[0.3em] text-amber-300"><Trophy size={12} /> ورزش جنگ</p>
             {tours.length === 0 ? <p className="text-xs text-slate-600">جام فعالی نیست؛ هواداران منتظر سوت آغاز داور (ادمین) هستند.</p> : tours.map((t) => (
-              <p key={t.id} className="mb-2 text-[11px] leading-5 text-slate-300">🏆 «{t.title}» در حال برگزاری است — جوایز: 🥇 ۰۰ • 🥈 ۱۲۰۰ • 🥉 ۶۰۰ WD.</p>
+              <p key={t.id} className="mb-2 text-[11px] leading-5 text-slate-300">🏆 «{t.title}» در حال برگزاری است — جوایز WD برای سه نفر برتر.</p>
             ))}
             {topToday && <p className="mt-3 border-t border-white/5 pt-2 text-[11px] text-amber-200">👑 مرد روز میدان: <b>{topToday.name}</b> با {toFa(topToday.w)} پیروزی.</p>}
           </motion.div>

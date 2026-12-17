@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Activity, Clock, Crosshair, Eye, Flame, FlaskConical, Globe2, Maximize2, Minimize2,
@@ -373,7 +373,7 @@ function FeedRow({ item }) {
 }
 
 /* ═══════════════════════════════════════════════════════════════ */
-export default function WarLiveMap({ country, targets = [], matches = [], sanctions = [], powerMap = {} }) {
+function WarLiveMap({ country, targets = [], matches = [], sanctions = [], powerMap = {} }) {
   const wrapRef = useRef(null);
   const stageRef = useRef(null);
   const nodes = useMemo(() => buildNodes(country, targets, matches), [country, targets, matches]);
@@ -926,3 +926,5 @@ export default function WarLiveMap({ country, targets = [], matches = [], sancti
     </div>
   );
 }
+
+export default memo(WarLiveMap);

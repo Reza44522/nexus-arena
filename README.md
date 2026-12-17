@@ -67,10 +67,10 @@ npm run preview  # پیش‌نمایش build
 | `AI_API_KEY` | — | کلید API ارائه‌دهنده (الزامی برای فعال‌شدن AI) |
 | `AI_BASE_URL` | `https://api.gapgpt.ir/v1` | آدرس سازگار با OpenAI |
 | `AI_FALLBACK_BASE_URL` | `https://api.gapapi.com/v1` | آدرس جایگزین در خطای شبکه؛ `off` = غیرفعال |
-| `AI_MODEL` | `gapgpt/deepseek-v4.1-flash` | مدل (میزبانی‌شده در ایران) |
+| `AI_MODEL` | `gpt-4o-mini` | مدل سریع و پایدار روی GapGPT (مدل‌های استدلالی کند هستند) |
 | `AI_PROVIDER_NAME` | تشخیص خودکار | نام نمایشی در گزارش |
 | `AI_TIMEOUT_MS` | `26000` | سقف زمان درخواست (۶۰۰۰ تا ۵۵۰۰۰) |
-| `AI_MAX_TOKENS` | `2600` | حداکثر توکن خروجی (۶۰۰ تا ۸۰۰۰) |
+| `AI_MAX_TOKENS` | `1600` | حداکثر توکن خروجی (۶۰۰ تا ۸۰۰۰) |
 
 > نام‌های مستعار پشتیبانی‌شده: `GAPGPT_API_KEY` / `AVALAI_API_KEY` (اگر `AI_API_KEY` خالی باشد)
 > و `AI_FALLBACK_API_KEY` / `AI_FALLBACK_MODEL` برای ارائه‌دهندهٔ جایگزین.
@@ -83,14 +83,16 @@ npm run preview  # پیش‌نمایش build
 
 ```
 AI_BASE_URL=https://api.avalai.ir/v1
-AI_MODEL=deepseek-v4.1-flash
+AI_MODEL=gpt-4o-mini
 AI_API_KEY=aa-...
 ```
 
 ### اجرا در Vercel
 
 1. در **Project Settings → Environment Variables** متغیرهای بالا را **بدون پیشوند
-   `VITE_`** اضافه کن (برای Production و Preview).
+   `VITE_`** اضافه کن (برای Production و Preview). حداقل‌های لازم:
+   `AI_API_KEY` و `AI_MODEL=gpt-4o-mini` (اختیاری: `AI_BASE_URL=https://api.gapgpt.ir/v1`،
+   `AI_FALLBACK_BASE_URL=off`، `AI_PROVIDER_NAME=GapGPT`).
 2. فایل `api/battle-ai.js` به‌صورت خودکار به‌عنوان Serverless Function ساخته می‌شود.
 3. `vercel.json` بازنویسی SPA را طوری تنظیم کرده که مسیر `/api/*` به تابع برسد
    (`"source": "/((?!api/).*)"`) و سقف اجرای تابع ۶۰ ثانیه است.
