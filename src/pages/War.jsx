@@ -5,6 +5,7 @@ import { Swords, Crosshair, Shield, Trophy, Banknote, Flame, Radar, X, ScrollTex
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
 import { analyzeBattle } from '../lib/battleEngine';
+import { isAiBattleMode, requestBattleAi, persistBattleReport, normalizeReport, reportForSide } from '../lib/battleAi';
 import AllianceWarTab from '../components/war/AllianceWarTab';
 import CoordWarTab from '../components/war/CoordWarTab';
 import WarLiveMap from '../components/war/WarLiveMap';
@@ -207,6 +208,8 @@ export default function War() {
   const [attText, setAttText] = useState('');
   const [defText, setDefText] = useState('');
   const [analysis, setAnalysis] = useState(null);
+  const [aiState, setAiState] = useState(null); // { matchId, status: 'loading'|'done'|'error'|'skipped', model?, provider? }
+  const openAnalysisRef = useRef(null);
   const [help, setHelp] = useState(false);
   const [spy, setSpy] = useState(null);
   const [spyData, setSpyData] = useState(null);
@@ -280,7 +283,7 @@ const openBlitzPlanRef = useRef(null);
           countryRef.current?.id &&
           (p.new.attacker_country === countryRef.current.id || p.new.defender_country === countryRef.current.id)
         ) {
-          setAnalysis(p.new);
+          openAnalysisRef.current?.(p.new);
         }
 
         // ✅ ۲. اگر نبرد بلیتز جدید ساخته شده و مربوط به کاربر است، مودال سناریو را باز کن
@@ -441,14 +444,14 @@ const openBlitzPlanRef = useRef(null);
       const expired = new Date(m.scheduled_at).getTime() < Date.now();
       if (m.status === 'finished') {
         setPlan(null);
-        setAnalysis(m);
+        openAnalysisRef.current?.(m);
         flash('🏁 زمان تمام شد — نتیجه نبرد سریع اعلام شد!');
         load();
             } else if (expired) {
         await supabase.rpc('war_blitz_finish_expired');
         const { data: m2 } = await supabase.from('war_matches').select('*').eq('id', m.id).single();
         setPlan(null);
-        if (m2) setAnalysis(m2);
+        if (m2) openAnalysisRef.current?.(m2);
         flash('🏁 زمان تمام شد — نتیجه نبرد سریع اعلام شد!');
         load();
       }
@@ -522,13 +525,75 @@ const openBlitzPlanRef = useRef(null);
     load();
   };
 
+  /* 🤖 تحلیل هوش مصنوعی — فقط برای «نبرد تن‌به‌تن» و «جنگ سریع» و فقط برای شرکت‌کننده‌ها.
+     نتیجهٔ نبرد قطعی است؛ این تابع فقط گزارش روایی را می‌گیرد، در مودال می‌گذارد و ذخیره می‌کند. */
+  const applyAiToMatch = async (m, side, opts = {}) => {
+    if (!m || !isAiBattleMode(m.mode) || (side !== 'att' && side !== 'def')) return null;
+    const existing = normalizeReport(m.ai_report);
+    // اگر گزارش AI ذخیره‌شده برای دیدِ همین طرف آماده است، درخواست تازه نمی‌فرستیم
+    if (existing?.source === 'ai') {
+      const forSide = reportForSide(existing, side);
+      if (forSide) {
+        setAiState({ matchId: m.id, status: 'done', model: forSide.model, provider: forSide.provider });
+        return forSide;
+      }
+    }
+    setAiState((prev) => (prev?.matchId === m.id ? { ...prev, status: 'loading' } : { matchId: m.id, status: 'loading' }));
+    const res = await requestBattleAi(m, {
+      attName: opts.attName || nameOf(m.attacker_country),
+      defName: opts.defName || nameOf(m.defender_country),
+      playerSide: side,
+      baseReport: opts.baseReport,
+    });
+    if (!res?.report) {
+      const error = res?.error || 'failed';
+      setAiState((prev) => (prev?.matchId === m.id ? { matchId: m.id, status: error === 'no_scenario' ? 'skipped' : 'error', error } : prev));
+      return null;
+    }
+    const merged = res.report;
+    // اگر گزارش قبلی برای طرف مقابل ساخته شده بود، دیدِ او را هم نگه دار تا با ذخیرهٔ جدید از دست نرود
+    if (existing?.source === 'ai') {
+      const prevPersp = existing.perspectives && typeof existing.perspectives === 'object' ? existing.perspectives : {};
+      const prevSide = existing.perspectiveSide === 'def' ? 'def' : existing.perspectiveSide === 'att' ? 'att' : null;
+      const seed = prevSide && !prevPersp[prevSide]
+        ? { [prevSide]: { myStrengths: existing.myStrengths || [], myWeaknesses: existing.myWeaknesses || [], lessons: existing.lessons || [] } }
+        : {};
+      merged.perspectives = { ...seed, ...prevPersp, ...(merged.perspectives || {}) };
+    }
+    // اگر مودال همین نبرد باز است، فوراً گزارش را جایگزین کن
+    setAnalysis((prev) => (prev && prev.id === m.id ? { ...prev, ai_report: merged } : prev));
+    // ذخیره در دیتابیس (فقط شرکت‌کننده‌ها/ادمین موفق می‌شوند؛ برای بقیه خطا نادیده گرفته می‌شود)
+    const saved = await persistBattleReport(m.id, merged);
+    if (saved) setMatches((prev) => prev.map((x) => (x.id === m.id ? { ...x, ai_report: merged } : x)));
+    setAiState((prev) => (prev?.matchId === m.id ? { matchId: m.id, status: 'done', model: merged.model, provider: merged.provider, saved } : prev));
+    flash('🤖 تحلیل هوش مصنوعی نبرد آماده شد');
+    return merged;
+  };
+
+  /* باز کردن مودال تحلیل: برای duel/blitz تمام‌شده و بدون گزارش AI مناسبِ این طرف، تحلیل AI را در پس‌زمینه می‌گیرد */
+  const openAnalysis = (m) => {
+    if (!m) return;
+    setAnalysis(m);
+    const c = countryRef.current || country;
+    const side = c ? (m.attacker_country === c.id ? 'att' : m.defender_country === c.id ? 'def' : null) : null;
+    const rep = normalizeReport(m.ai_report);
+    if (isAiBattleMode(m.mode) && m.status === 'finished' && side && !reportForSide(rep, side)) {
+      applyAiToMatch(m, side);
+    } else if (isAiBattleMode(m.mode) && rep?.source === 'ai') {
+      setAiState({ matchId: m.id, status: 'done', model: rep.model, provider: rep.provider });
+    } else {
+      setAiState(null);
+    }
+  };
+  useEffect(() => { openAnalysisRef.current = openAnalysis; });
+
   /* 📜 ثبت برنامه نبرد — مودال فوراً بسته می‌شود تا اعلان‌ها دیده شوند */
   const submitPlan = async () => {
     if (!plan) return;
     const { data: chk } = await supabase.from('war_matches').select('*').eq('id', plan.id).single();
     if (!chk || chk.status === 'finished' || new Date(chk.scheduled_at).getTime() < Date.now()) {
       setPlan(null);
-      if (chk && chk.status === 'finished') { setAnalysis(chk); flash('🏁 این نبرد تمام شده — نتیجه را ببین'); }
+      if (chk && chk.status === 'finished') { openAnalysis(chk); flash('🏁 این نبرد تمام شده — نتیجه را ببین'); }
       else flash('⏱ زمان این نبرد تمام شده — سناریو قابل ثبت نیست');
       load();
       return;
@@ -565,9 +630,23 @@ const openBlitzPlanRef = useRef(null);
           if (rep.error) await supabase.rpc('war_set_ai_report', { p_id: planId, p_report: battle.report });
         }
         pushLog('🎯 نبرد حل شد — داوری ستاد کل');
-        flash(m2.mode === 'blitz' ? '⚡ نبرد سریع حل شد!' : '🎖 گزارش نبرد از ستاد کل صادر شد!');
         const { data: m3 } = await supabase.from('war_matches').select('*').eq('id', planId).single();
-        if (m3) setAnalysis(m3);
+        if (m3) {
+          setAnalysis(m3);
+          if (isAiBattleMode(m3.mode) && (planSide === 'att' || planSide === 'def')) {
+            setAiState({ matchId: m3.id, status: 'loading' });
+            flash(m3.mode === 'blitz' ? '⚡ نبرد سریع حل شد! هوش مصنوعی در حال تحلیل نبرد است…' : '🎖 نبرد حل شد! هوش مصنوعی در حال تحلیل نبرد است…');
+            // نتیجهٔ نبرد همین حالا قطعی شده؛ گزارش محلی ذخیره شده و گزارش AI به‌صورت غیرمسدودکننده جایگزین می‌شود
+            applyAiToMatch(m3, planSide, {
+              attName: nameOf(m3.attacker_country),
+              defName: nameOf(m3.defender_country),
+              baseReport: battle.report,
+            });
+          } else {
+            setAiState(null);
+            flash(m3.mode === 'blitz' ? '⚡ نبرد سریع حل شد!' : '🎖 گزارش نبرد از ستاد کل صادر شد!');
+          }
+        }
       }
     } else {
       flash('✅ برنامه ثبت شد — منتظر سناریوی حریف');
@@ -675,9 +754,10 @@ const openBlitzPlanRef = useRef(null);
           داوری نبرد با ستاد کل
         </p>
         <p className="text-sm leading-7 text-slate-300 md:text-base">
-          تحلیل نبرد آنی و کاملاً آفلاین توسط <b className="text-white">ستاد کل نکسوس</b> انجام می‌شود.
+          امتیازدهی و نتیجهٔ نبرد به‌صورت آنی و قطعی توسط <b className="text-white">ستاد کل نکسوس</b> انجام می‌شود.
+          {' '}برای <b className="text-amber-300">«نبرد تن‌به‌تن»</b> و <b className="text-amber-300">«جنگ سریع»</b>، گزارش تحلیلی تکمیلی با هوش مصنوعی از طریق سرویس ایرانی
+          {' '}<b className="text-white">گپ‌جی‌پی‌تی</b> (بدون فیلترشکن و خارج از تحریم) تولید می‌شود و در صورت عدم دسترسی، گزارش محلی جایگزین آن است.
           {' '}سناریوی دقیق‌تر، تعهد بالاتر و ترکیب هوشمندانه‌تر تاکتیک‌ها شانس پیروزی را بالا می‌برد.
-          {' '}هیچ فیلترشکن یا اتصال خارجی لازم نیست.
         </p>
       </div>
     </div>
@@ -934,7 +1014,7 @@ const openBlitzPlanRef = useRef(null);
                                   <p className="flex items-center justify-between text-xs font-bold text-white">
                                     <span>{nameOf(m.attacker_country)} ⚔ {m.defender_country ? nameOf(m.defender_country) : 'استراحت'}</span>
                                     {m.status === 'finished' ? (
-                                      <button onClick={() => setAnalysis(m)} className="flex items-center gap-1 text-[9px] text-cyan-300"><Eye size={10} /> نتیجه</button>
+                                      <button onClick={() => openAnalysis(m)} className="flex items-center gap-1 text-[9px] text-cyan-300"><Eye size={10} /> نتیجه</button>
                                     ) : (
                                       <span className="font-display text-[10px] tabular-nums text-amber-300">⏱ {countdown(m.scheduled_at)}</span>
                                     )}
@@ -1010,7 +1090,7 @@ const openBlitzPlanRef = useRef(null);
                   <div className={cn('border border-white/10 bg-[#0a0c08]/85 p-10 text-center text-slate-500', CLIP)}>📜 بایگانی خالی است</div>
                 ) : (
                   finishedMine.map((m) => (
-                    <button key={m.id} onClick={() => setAnalysis(m)} className={cn('flex w-full flex-wrap items-center gap-3 border p-4 text-right transition hover:border-cyan-400/40', CLIP_SM, 'border-white/10 bg-white/5')}>
+                    <button key={m.id} onClick={() => openAnalysis(m)} className={cn('flex w-full flex-wrap items-center gap-3 border p-4 text-right transition hover:border-cyan-400/40', CLIP_SM, 'border-white/10 bg-white/5')}>
                       <span className={cn('border px-2 py-0.5 text-[9px] font-black', CLIP_SM, m.winner_country === country?.id ? 'border-emerald-400/40 bg-emerald-400/10 text-emerald-300' : 'border-red-400/40 bg-red-400/10 text-red-400')}>
                         {m.winner_country === country?.id ? 'پیروزی' : 'شکست'}
                       </span>
@@ -1193,13 +1273,45 @@ const openBlitzPlanRef = useRef(null);
               </div>
 
               {(() => {
-                const rep = analysis.ai_report || null;
+                const aiEligible = isAiBattleMode(analysis.mode);
+                const storedRep = normalizeReport(analysis.ai_report);
                 const mine = mySide(analysis);
                 const aA = analysis.att_analysis || null;
                 const aD = analysis.def_analysis || null;
                 const attName = nameOf(analysis.attacker_country);
                 const defName = analysis.defender_country ? nameOf(analysis.defender_country) : '—';
+                // تحلیل AI فقط برای «نبرد تن‌به‌تن» و «جنگ سریع» پذیرفته می‌شود؛ بقیه حالت‌ها همیشه گزارش محلی دارند
+                const aiStored = aiEligible && storedRep?.source === 'ai';
+                // اگر گزارش ذخیره‌شده مال طرف مقابل باشد، بخش‌های اختصاصیِ طرف (قوت/ضعف/درس‌ها) تا رسیدن گزارش تازه پنهان می‌ماند
+                const ownView = aiStored && (mine === 'att' || mine === 'def') ? reportForSide(storedRep, mine) : null;
+                const buildLocalReport = () => {
+                  try {
+                    return analyzeBattle({
+                      attName, defName,
+                      attScenario: analysis.att_scenario || '',
+                      defScenario: analysis.def_scenario || '',
+                      attCommit: analysis.att_commit ?? 50,
+                      defCommit: analysis.def_commit ?? 50,
+                      playerSide: mine || 'att',
+                    }).report;
+                  } catch { return null; }
+                };
+                const aiMine = aiEligible && aiState?.matchId === analysis.id;
+                const aiBusy = aiMine && aiState.status === 'loading' && !ownView;
+                const aiFailed = aiMine && aiState.status === 'error' && !ownView;
+                let rep = storedRep;
+                if (storedRep?.source === 'ai' && !aiEligible) {
+                  // گزارش AI قدیمی در حالت‌های غیرمجاز نمایش داده نمی‌شود؛ گزارش محلی موتور قطعی جایگزین می‌شود
+                  rep = buildLocalReport();
+                } else if (aiStored && !mine) {
+                  // غیرشرکت‌کننده‌ها فقط روایت مشترک را می‌بینند، نه قوت/ضعف/درس‌های شخصی طرفین
+                  rep = { ...storedRep, myStrengths: null, myWeaknesses: null, lessons: null };
+                } else if (aiStored && !ownView) {
+                  // تا آماده‌شدن دیدِ AI همین طرف (یا در صورت خطا)، گزارش محلی موتور قطعی نمایش داده می‌شود
+                  rep = buildLocalReport();
+                } else if (ownView) rep = ownView;
                 const iWon = mine && analysis.winner_country === country?.id;
+                const isAiRep = Boolean(aiStored && rep?.source === 'ai');
                 const bars = [
                   { l: 'سناریو', a: aA?.scenario, d: aD?.scenario, icon: '📋', color: 'from-red-600 to-red-400' },
                   { l: 'منابع', a: aA?.asset, d: aD?.asset, icon: '️', color: 'from-amber-600 to-amber-400' },
@@ -1226,7 +1338,7 @@ const openBlitzPlanRef = useRef(null);
                         transition={{ delay: 0.3 }}
                         className="mb-3 font-display text-[11px] uppercase tracking-[0.6em] text-cyan-400/80"
                       >
-                        گزارش تحلیل نبرد {rep?.source === 'staff' ? '— ستاد کل' : '— ستاد فرماندهی'}
+                        گزارش تحلیل نبرد {isAiRep ? '— هوش مصنوعی (ستاد کل نکسوس)' : '— ستاد کل (موتور محلی)'}
                       </motion.p>
                       <motion.h3
                         initial={{ opacity: 0, y: 30 }}
@@ -1256,6 +1368,25 @@ const openBlitzPlanRef = useRef(null);
                         </motion.div>
                       )}
                     </div>
+
+                    {/* وضعیت تحلیل هوش مصنوعی — فقط تن‌به‌تن و جنگ سریع */}
+                    {aiBusy && (
+                      <div dir="rtl" className={cn('mb-8 flex items-center gap-3 border border-cyan-400/50 bg-cyan-500/10 px-4 py-3 text-xs leading-6 text-cyan-200', CLIP_SM)}>
+                        <span className="inline-block h-3.5 w-3.5 shrink-0 animate-spin rounded-full border-2 border-cyan-300 border-t-transparent" />
+                        <span>🤖 هوش مصنوعی در حال تحلیل نبرد است… نتیجهٔ نبرد قطعی و نهایی است و گزارش محلی ستاد کل هم‌اکنون فعال است.</span>
+                      </div>
+                    )}
+                    {isAiRep && (
+                      <div dir="rtl" className={cn('mb-8 flex flex-wrap items-center justify-between gap-2 border border-fuchsia-400/40 bg-fuchsia-500/10 px-4 py-2.5 text-[10px] leading-5 text-fuchsia-200', CLIP_SM)}>
+                        <span>🤖 تحلیل تکمیلی توسط هوش مصنوعی — سرویس ایرانی {rep.provider || 'GapGPT'} (بدون فیلترشکن، خارج از تحریم)</span>
+                        {rep.model && <span dir="ltr" className="font-mono text-[9px] text-fuchsia-300/80">{rep.model}</span>}
+                      </div>
+                    )}
+                    {aiFailed && (
+                      <div dir="rtl" className={cn('mb-8 border border-amber-400/40 bg-amber-400/10 px-4 py-2.5 text-[11px] leading-6 text-amber-200', CLIP_SM)}>
+                        ⚠️ هوش مصنوعی در این لحظه در دسترس نبود؛ گزارش محلی ستاد کل نمایش داده می‌شود و نتیجهٔ نبرد بدون تغییر است.
+                      </div>
+                    )}
 
                     {/* نمودار مقایسه‌ای پیشرفته */}
                     {aA && aD && (
@@ -1500,13 +1631,17 @@ const openBlitzPlanRef = useRef(null);
                           <p className="mb-3 flex items-center gap-2 font-display text-xs font-black uppercase tracking-widest text-slate-400">
                             <span className="text-2xl">📜</span> روایت کامل عملکرد تو
                           </p>
-                          <p className="text-sm leading-7 text-slate-200">{mine === 'att' ? aA.summary : aD.summary}</p>
+                          <p className="text-sm leading-7 text-slate-200">
+                            {mine === 'att' ? (rep?.attSummary || aA.summary) : (rep?.defSummary || aD.summary)}
+                          </p>
                         </div>
                         <div className={cn('border border-white/15 bg-gradient-to-br from-white/8 to-transparent p-6', CLIP_SM)}>
                           <p className="mb-3 flex items-center gap-2 font-display text-xs font-black uppercase tracking-widest text-slate-400">
                             <span className="text-2xl">👁</span> روایت کامل عملکرد حریف
                           </p>
-                          <p className="text-sm leading-7 text-slate-200">{mine === 'att' ? aD.summary : aA.summary}</p>
+                          <p className="text-sm leading-7 text-slate-200">
+                            {mine === 'att' ? (rep?.defSummary || aD.summary) : (rep?.attSummary || aA.summary)}
+                          </p>
                         </div>
                       </motion.div>
                     )}
