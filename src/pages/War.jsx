@@ -209,8 +209,13 @@ export default function War() {
   const [attText, setAttText] = useState('');
   const [defText, setDefText] = useState('');
   const [analysis, setAnalysis] = useState(null);
-  const [aiState, setAiState] = useState(null); // { matchId, status: 'loading'|'done'|'error'|'skipped', model?, provider? }
+  const [aiState, setAiState] = useState(null); // { matchId, status: 'loading'|'judging'|'done'|'error'|'skipped', model?, provider? }
+  const [verdictWait, setVerdictWait] = useState(null); // { matchId, attName, defName, mode, side, phase } — تا اعلام داوری AI نتیجه‌ای نمایش داده نمی‌شود
   const openAnalysisRef = useRef(null);
+  const judgePendingRef = useRef(new Set()); // نبردهایی که همین کلاینت در حال داوری/ثبت نتیجهٔ آن‌هاست
+  const verdictGateRef = useRef(new Map()); // matchId -> Promise انتظار برای اعلام نتیجه توسط AI
+  const matchesRef = useRef([]);
+  const targetsRef = useRef([]);
   const [help, setHelp] = useState(false);
   const [spy, setSpy] = useState(null);
   const [spyData, setSpyData] = useState(null);
@@ -250,6 +255,7 @@ export default function War() {
     const cRes = await supabase.from('player_countries').select('*').eq('user_id', user.id).maybeSingle();
     if (seq !== loadSeqRef.current) return;
     const c = cRes.data || null;
+    countryRef.current = c;
     setCountry(c);
     const myMatchesQuery = c?.id
       ? supabase.from('war_matches').select('*')
@@ -269,6 +275,7 @@ export default function War() {
     ]);
     if (seq !== loadSeqRef.current) return;
     setWd(prRes.data?.war_dollars ?? 0);
+    targetsRef.current = tgRes.data || [];
     setTargets(tgRes.data || []);
     const ms = mRes.data || [];
     setMatches(ms);
@@ -290,6 +297,20 @@ export default function War() {
       // هر نبرد حداکثر هر ۶۰ ثانیه یک‌بار به‌صورت خودکار حل می‌شود تا حلقهٔ بی‌پایان ایجاد نشود
       const lastTry = resolvingRef.current.get(m.id) || 0;
       if (Date.now() - lastTry < RESOLVE_RETRY_MS) return;
+      const side = c ? (m.attacker_country === c.id ? 'att' : m.defender_country === c.id ? 'def' : null) : null;
+      if (isAiBattleMode(m.mode)) {
+        // نبردهای AI (تن‌به‌تن/سریع) فقط توسط شرکت‌کننده و پس از داوری AI حل می‌شوند؛
+        // اگر AI خطا داد، resolveStoredMatch خودش به موتور محلی برمی‌گردد.
+        if (!side) return;
+        resolvingRef.current.set(m.id, Date.now());
+        resolveStoredMatch(m, side)
+          .then((ok) => {
+            if (ok) load();
+            else resolvingRef.current.delete(m.id);
+          })
+          .catch(() => resolvingRef.current.delete(m.id));
+        return;
+      }
       resolvingRef.current.set(m.id, Date.now());
       Promise.resolve(supabase.rpc('war_resolve_match', { p_id: m.id }))
         .then(({ data, error } = {}) => {
@@ -312,14 +333,20 @@ export default function War() {
     const ch = supabase
       .channel('war-ultra-' + user?.id + '-' + Math.random().toString(36).slice(2))
       .on('postgres_changes', { event: '*', schema: 'public', table: 'war_matches' }, async (p) => {
-        pushLog(p.eventType === 'UPDATE' && p.new?.status === 'finished' ? '⚔️ یک نبرد به پایان رسید: ' + (p.new?.public_result || '') : '📡 رویداد جدید نبرد ثبت شد');
+        if (p.eventType === 'UPDATE' && p.new?.status === 'finished' && isAiBattleMode(p.new?.mode)) {
+          // نتیجهٔ نبردهای هوش‌مصنوعی‌محور را پیش از داوری AI در لاگ اعلام نمی‌کنیم
+          pushLog('⚔️ نبرد ' + (p.new?.mode === 'blitz' ? 'سریع' : 'تن‌به‌تن') + ' به پایان رسید — نتیجه توسط هوش مصنوعی اعلام می‌شود');
+        } else {
+          pushLog(p.eventType === 'UPDATE' && p.new?.status === 'finished' ? '⚔️ یک نبرد به پایان رسید: ' + (p.new?.public_result || '') : '📡 رویداد جدید نبرد ثبت شد');
+        }
 
-        // ✅ ۱. اگر نبرد تمام شده و مربوط به کاربر است، فوراً نتیجه را نشان بده
+        // ✅ ۱. اگر نبرد تمام شده و مربوط به کاربر است، نتیجه را فقط از مسیر گیتِ داوری AI نشان بده
         if (
           p.eventType === 'UPDATE' &&
           p.new?.status === 'finished' &&
           countryRef.current?.id &&
-          (p.new.attacker_country === countryRef.current.id || p.new.defender_country === countryRef.current.id)
+          (p.new.attacker_country === countryRef.current.id || p.new.defender_country === countryRef.current.id) &&
+          !judgePendingRef.current.has(p.new.id)
         ) {
           openAnalysisRef.current?.(p.new);
         }
@@ -421,24 +448,69 @@ export default function War() {
   }, [blitzPoll]);
   useEffect(() => {
   countryRef.current = country;
+  targetsRef.current = targets;
   openBlitzPlanRef.current = openBlitzPlan;
-}, [country, openBlitzPlan]);
+}, [country, targets, openBlitzPlan]);
 
-  /* ⚡ حل خودکار نبردهای بلیتز بعد از ۹۰ ثانیه + توزیع غنایم */
+  useEffect(() => { matchesRef.current = matches; }, [matches]);
+
+  /* ⚡ حل خودکار نبردهای بلیتز بعد از ۹۰ ثانیه + توزیع غنایم
+     اگر هر دو طرف سناریو فرستاده باشند، ابتدا داوری AI انجام می‌شود؛ فقط در صورت
+     خطای AI یا کامل‌نبودن سناریوها موتور محلی نتیجه را نهایی می‌کند. */
   const blitzDue = matches.some((m) => m.mode === 'blitz' && m.status !== 'finished' && m.scheduled_at && new Date(m.scheduled_at).getTime() < Date.now());
   useEffect(() => {
     if (!blitzDue) return undefined;
-    const t = setInterval(async () => {
-      if (blitzFinishingRef.current) return;
+    let stopped = false;
+    const tick = async () => {
+      if (blitzFinishingRef.current || stopped) return;
       blitzFinishingRef.current = true;
       try {
+        const cId = countryRef.current?.id;
+        const nowMs = Date.now();
+        const due = (matchesRef.current || []).filter((m) => m.mode === 'blitz' && m.status !== 'finished' && m.scheduled_at && new Date(m.scheduled_at).getTime() < nowMs);
+        if (!due.length) return;
+        const mineDue = due.filter((m) => cId && (m.attacker_country === cId || m.defender_country === cId));
+        const mineBoth = mineDue.filter((m) => m.att_sub && m.def_sub);
+        if (mineBoth.length) {
+          for (const m of mineBoth) {
+            if (stopped) return;
+            if (judgePendingRef.current.has(m.id)) continue; // submitPlan خودش با AI داوری و ثبت می‌کند
+            const last = resolvingRef.current.get(m.id) || 0;
+            if (Date.now() - last < 5000) continue;
+            resolvingRef.current.set(m.id, Date.now());
+            const side = m.attacker_country === cId ? 'att' : 'def';
+            try {
+              const ok = await resolveStoredMatch(m, side, { blitzExpired: true });
+              if (ok) {
+                const { data: mFin } = await supabase.from('war_matches').select('*').eq('id', m.id).maybeSingle();
+                if (mFin?.status === 'finished' && !stopped) openAnalysisRef.current?.(mFin);
+              } else {
+                resolvingRef.current.delete(m.id);
+              }
+            } catch {
+              resolvingRef.current.delete(m.id);
+            }
+          }
+          if (!stopped) load();
+          // تا وقتی نبردهای من با هر دو سناریو در صف داوری/حل هستند، تابع سراسری
+          // finish_expired صدا زده نمی‌شود تا نبرد را با موتور محلی نبندد.
+          return;
+        }
+        if (mineDue.some((m) => judgePendingRef.current.has(m.id))) return;
+        // نبردهای بلیتزِ دارای هر دو سناریو (حتی متعلق به کاربران دیگر) تا ۴۵ ثانیه پس از
+        // پایان مهلت فرصت دارند توسط کلاینتِ شرکت‌کننده با داوری AI بسته شوند؛ تابع سراسری
+        // دیتابیس نباید زودتر آن‌ها را با منطق محلی حل کند.
+        const judgeGrace = due.some((m) => m.att_sub && m.def_sub && (nowMs - new Date(m.scheduled_at).getTime() < 45000));
+        if (judgeGrace) return;
         const { error } = await supabase.rpc('war_blitz_finish_expired');
-        if (!error) load();
+        if (!error && !stopped) load();
       } finally {
         blitzFinishingRef.current = false;
       }
-    }, 4000);
-    return () => clearInterval(t);
+    };
+    tick();
+    const t = setInterval(tick, 4000);
+    return () => { stopped = true; clearInterval(t); };
     // eslint-disable-next-line
   }, [blitzDue]);
   /* 🎵 موسیقی جنگ برای همه نبردها (blitz/duel/tournament) با resume هوشمند */
@@ -507,17 +579,45 @@ export default function War() {
         clearInterval(t);
         setPlan(null);
         openAnalysisRef.current?.(m);
-        flash('🏁 زمان تمام شد — نتیجه نبرد سریع اعلام شد!');
+        flash('🏁 زمان تمام شد — نتیجهٔ نبرد سریع در حال اعلام است…');
         load();
       } else if (expired) {
         stopped = true;
         clearInterval(t);
+        const cNow = countryRef.current || country;
+        const sideNow = cNow ? (m.attacker_country === cNow.id ? 'att' : m.defender_country === cNow.id ? 'def' : null) : null;
+        // اگر هر دو طرف سناریو فرستاده‌اند، پیش از هر حل محلی ابتدا هوش مصنوعی داوری می‌کند
+        if (isAiBattleMode(m.mode) && m.att_sub && m.def_sub && sideNow && !judgePendingRef.current.has(m.id)) {
+          const attNm = nameOf(m.attacker_country);
+          const defNm = m.defender_country ? nameOf(m.defender_country) : '—';
+          judgePendingRef.current.add(m.id);
+          setPlan(null);
+          setVerdictWait({ matchId: m.id, attName: attNm, defName: defNm, mode: m.mode, side: sideNow, phase: 'judging' });
+          flash('⚖️ زمان تمام شد — هوش مصنوعی در حال داوری نبرد سریع است…');
+          try {
+            await resolveStoredMatch(m, sideNow);
+            const { data: mDone } = await supabase.from('war_matches').select('*').eq('id', m.id).maybeSingle();
+            judgePendingRef.current.delete(m.id);
+            if (mDone?.status === 'finished') {
+              openAnalysisRef.current?.(mDone);
+              flash('🏁 زمان تمام شد — نتیجهٔ نبرد سریع توسط هوش مصنوعی اعلام شد');
+            } else {
+              setVerdictWait((w) => (w && w.matchId === m.id ? null : w));
+              flash('🏁 زمان تمام شد — نتیجه نبرد سریع به‌زودی اعلام می‌شود');
+            }
+          } catch {
+            judgePendingRef.current.delete(m.id);
+            setVerdictWait((w) => (w && w.matchId === m.id ? null : w));
+          }
+          load();
+          return;
+        }
         const { error: finErr } = await supabase.rpc('war_blitz_finish_expired');
         const { data: m2 } = await supabase.from('war_matches').select('*').eq('id', m.id).single();
         setPlan(null);
         if (m2?.status === 'finished') {
           openAnalysisRef.current?.(m2);
-          flash('🏁 زمان تمام شد — نتیجه نبرد سریع اعلام شد!');
+          flash('🏁 زمان تمام شد — نتیجهٔ نبرد سریع در حال اعلام است…');
         } else if (finErr) {
           flash('⏱ زمان تمام شد — نتیجه‌گیری خودکار ناموفق بود و دوباره تلاش می‌شود');
         } else {
@@ -532,8 +632,9 @@ export default function War() {
 
   const mySide = (m) => (country && m.attacker_country === country.id ? 'att' : country && m.defender_country === country.id ? 'def' : null);
   const nameOf = (id) => {
-    if (country && id === country.id) return country.name_fa;
-    const t = targets.find((x) => x.id === id);
+    const c = countryRef.current || country;
+    if (c && id === c.id) return c.name_fa;
+    const t = (targetsRef.current || targets).find((x) => x.id === id);
     return t?.name_fa || '—';
   };
   // همهٔ نبردهای من (از جمله قدیمی‌تر از ۶۰ نبرد اخیر جهانی) + نبردهای زنده
@@ -608,8 +709,30 @@ export default function War() {
     load();
   };
 
-  /* 🤖 تحلیل هوش مصنوعی — فقط برای «نبرد تن‌به‌تن» و «جنگ سریع» و فقط برای شرکت‌کننده‌ها.
-     نتیجهٔ نبرد قطعی است؛ این تابع فقط گزارش روایی را می‌گیرد، در مودال می‌گذارد و ذخیره می‌کند. */
+  /* 🤖 ابزارهای مشترک تحلیل/داوری هوش مصنوعی — فقط برای «نبرد تن‌به‌تن» و «جنگ سریع» */
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const buildBaseLocal = (m, side) => {
+    try {
+      return analyzeBattle({
+        attName: nameOf(m.attacker_country),
+        defName: m.defender_country ? nameOf(m.defender_country) : '—',
+        attScenario: m.att_scenario || '',
+        defScenario: m.def_scenario || '',
+        attCommit: m.att_commit ?? 50,
+        defCommit: m.def_commit ?? 50,
+        playerSide: side === 'def' ? 'def' : 'att',
+      });
+    } catch { return null; }
+  };
+  const patchMatchInLists = (matchId, patch) => {
+    if (!matchId) return;
+    setMatches((prev) => prev.map((x) => (x.id === matchId ? { ...x, ...patch } : x)));
+    setMyMatches((prev) => prev.map((x) => (x.id === matchId ? { ...x, ...patch } : x)));
+  };
+
+  /* گزارش/دیدِ AI را برای نبرد می‌گیرد، در مودال می‌گذارد و ذخیره می‌کند. اگر گزارش داوری AI
+     از قبل موجود باشد ولی دیدِ اختصاصی این طرف را نداشته باشد، نتیجه/عنوان/امتیاز همان داوری
+     حفظ می‌شود و فقط دید این طرف تکمیل می‌شود. */
   const applyAiToMatch = async (m, side, opts = {}) => {
     if (!m || !isAiBattleMode(m.mode) || (side !== 'att' && side !== 'def')) return null;
     const existing = normalizeReport(m.ai_report);
@@ -621,20 +744,26 @@ export default function War() {
         return forSide;
       }
     }
+    const base = buildBaseLocal(m, side);
     setAiState((prev) => (prev?.matchId === m.id ? { ...prev, status: 'loading' } : { matchId: m.id, status: 'loading' }));
     const res = await requestBattleAi(m, {
       attName: opts.attName || nameOf(m.attacker_country),
       defName: opts.defName || nameOf(m.defender_country),
       playerSide: side,
-      baseReport: opts.baseReport,
+      baseReport: opts.baseReport || base?.report,
     });
     if (!res?.report) {
       const error = res?.error || 'failed';
-      setAiState((prev) => (prev?.matchId === m.id ? { matchId: m.id, status: error === 'no_scenario' ? 'skipped' : 'error', error } : prev));
+      if (existing?.source === 'ai') {
+        // گزارش و نتیجهٔ اصلی AI از قبل موجود است؛ فقط دید اختصاصی این طرف کامل نشد
+        setAiState((prev) => (prev?.matchId === m.id ? { matchId: m.id, status: 'done', model: existing.model, provider: existing.provider, perspectiveError: error } : prev));
+      } else {
+        setAiState((prev) => (prev?.matchId === m.id ? { matchId: m.id, status: error === 'no_scenario' ? 'skipped' : 'error', error } : prev));
+      }
       return null;
     }
     const merged = res.report;
-    // اگر گزارش قبلی برای طرف مقابل ساخته شده بود، دیدِ او را هم نگه دار تا با ذخیرهٔ جدید از دست نرود
+    // اگر گزارش قبلی AI برای طرف مقابل ساخته شده بود، دیدِ او را هم نگه دار تا با ذخیرهٔ جدید از دست نرود
     if (existing?.source === 'ai') {
       const prevPersp = existing.perspectives && typeof existing.perspectives === 'object' ? existing.perspectives : {};
       const prevSide = existing.perspectiveSide === 'def' ? 'def' : existing.perspectiveSide === 'att' ? 'att' : null;
@@ -642,31 +771,265 @@ export default function War() {
         ? { [prevSide]: { myStrengths: existing.myStrengths || [], myWeaknesses: existing.myWeaknesses || [], lessons: existing.lessons || [] } }
         : {};
       merged.perspectives = { ...seed, ...prevPersp, ...(merged.perspectives || {}) };
+      // نتیجه/امتیاز/عنوانِ اعلام‌شده توسط AI (داوری) با گزارش تکمیلی تغییر نمی‌کند
+      if (existing.verdict) merged.verdict = existing.verdict;
+      if (existing.scores && typeof existing.scores === 'object') merged.scores = existing.scores;
+      if (existing.winnerSide) merged.winnerSide = existing.winnerSide;
+      if (existing.title) merged.title = existing.title;
     }
     // اگر مودال همین نبرد باز است، فوراً گزارش را جایگزین کن
     setAnalysis((prev) => (prev && prev.id === m.id ? { ...prev, ai_report: merged } : prev));
     // ذخیره در دیتابیس (فقط شرکت‌کننده‌ها/ادمین موفق می‌شوند؛ برای بقیه خطا نادیده گرفته می‌شود)
     const saved = await persistBattleReport(m.id, merged);
-    if (saved) {
-      setMatches((prev) => prev.map((x) => (x.id === m.id ? { ...x, ai_report: merged } : x)));
-      setMyMatches((prev) => prev.map((x) => (x.id === m.id ? { ...x, ai_report: merged } : x)));
-    }
+    if (saved) patchMatchInLists(m.id, { ai_report: merged });
     setAiState((prev) => (prev?.matchId === m.id ? { matchId: m.id, status: 'done', model: merged.model, provider: merged.provider, saved } : prev));
     flash('🤖 تحلیل هوش مصنوعی نبرد آماده شد');
     return merged;
   };
 
-  /* باز کردن مودال تحلیل: برای duel/blitz تمام‌شده و بدون گزارش AI مناسبِ این طرف، تحلیل AI را در پس‌زمینه می‌گیرد */
+  /* فقط پس از خطا/عدم‌دسترسی هوش مصنوعی (یا نبود سناریو) نتیجه و گزارش موتور داخلی ستاد کل نمایش داده می‌شود */
+  const showLocalFallback = (m, error) => {
+    if (!m) return;
+    const c = countryRef.current || country;
+    const side = c ? (m.attacker_country === c.id ? 'att' : m.defender_country === c.id ? 'def' : null) : null;
+    const rep0 = normalizeReport(m.ai_report);
+    let finalM = m;
+    // گزارش موتور محلی قطعی است؛ اگر گزارش ذخیره‌شده در دسترس نبود، همان را برای نمایش می‌سازیم
+    if (rep0?.source !== 'staff') {
+      const base = buildBaseLocal(m, side || 'att');
+      if (base?.report) finalM = { ...m, ai_report: base.report };
+    }
+    setVerdictWait((w) => (w && w.matchId === m.id ? null : w));
+    setAnalysis(finalM);
+    setAiState({ matchId: m.id, status: error === 'no_scenario' ? 'skipped' : 'error', error: error || 'judge_failed' });
+  };
+
+  /* نمایش نتیجه‌ای که هوش مصنوعی اعلام کرده است */
+  const revealAiAnalysis = (m, side, aiReport) => {
+    if (!m) return;
+    const rep = normalizeReport(aiReport || m.ai_report);
+    if (!rep || rep.source !== 'ai') { showLocalFallback(m, 'judge_failed'); return; }
+    const finalM = { ...m, ai_report: rep };
+    setVerdictWait((w) => (w && w.matchId === m.id ? null : w));
+    setAnalysis(finalM);
+    setAiState({ matchId: m.id, status: 'done', model: rep.model, provider: rep.provider });
+    // اگر دیدِ اختصاصی این طرف در گزارش داوری نبود، در پس‌زمینه تکمیل می‌شود؛ در این مدت
+    // گزارش و نتیجهٔ مشترک AI نمایش داده می‌شود (نه گزارش موتور محلی).
+    if ((side === 'att' || side === 'def') && isAiBattleMode(finalM.mode) && !reportForSide(rep, side)) {
+      applyAiToMatch(finalM, side, { baseReport: buildBaseLocal(finalM, side)?.report });
+    }
+  };
+
+  /* حل خودکار نبرد سررسیدشده با اولویت داوری AI؛ در صورت خطای AI یا کامل‌نبودن سناریوها،
+     موتور محلی قطعی نتیجه را نهایی می‌کند. */
+  const resolveStoredMatch = async (m, side) => {
+    if (!m || m.status === 'finished') return false;
+    const bothSubmitted = Boolean(m.att_sub && m.def_sub);
+    if (isAiBattleMode(m.mode) && bothSubmitted && (side === 'att' || side === 'def')) {
+      let judged = null;
+      try {
+        judged = await requestBattleJudge(m, {
+          playerSide: side,
+          attName: nameOf(m.attacker_country),
+          defName: m.defender_country ? nameOf(m.defender_country) : '—',
+          baseReport: buildBaseLocal(m, side)?.report,
+        });
+      } catch { judged = null; }
+      if (judged?.ok) {
+        const res = await supabase.rpc('war_resolve_match', {
+          p_id: m.id,
+          p_ai_sa: judged.sa,
+          p_ai_sd: judged.sd,
+          p_ai_att: judged.att || '',
+          p_ai_def: judged.def || '',
+          p_ai_pub: judged.pub || '',
+        });
+        if (!res.error && res.data?.ok !== false) {
+          if (judged.report) {
+            const saved = await persistBattleReport(m.id, judged.report);
+            if (saved) patchMatchInLists(m.id, { ai_report: judged.report });
+          }
+          return true;
+        }
+        // ممکن است طرف مقابل هم‌زمان نبرد را حل کرده باشد؛ گزارش داوری را ذخیره کن
+        const { data: after } = await supabase.from('war_matches').select('*').eq('id', m.id).maybeSingle();
+        if (after?.status === 'finished') {
+          const repAfter = normalizeReport(after.ai_report);
+          if (repAfter?.source !== 'ai' && judged.report) {
+            const saved = await persistBattleReport(m.id, judged.report);
+            if (saved) patchMatchInLists(m.id, { ai_report: judged.report });
+          }
+        }
+        return false;
+      }
+      if (judged?.error === 'match_already_finished') return false;
+      // خطای AI → سقوط به موتور محلی قطعی
+      const local = buildBaseLocal(m, side);
+      if (!local) return false;
+      const res = await supabase.rpc('war_resolve_match', {
+        p_id: m.id,
+        p_ai_sa: local.sa,
+        p_ai_sd: local.sd,
+        p_ai_att: local.att,
+        p_ai_def: local.def,
+        p_ai_pub: local.pub,
+      });
+      if (res.error || res.data?.ok === false) return false;
+      const saved = await persistBattleReport(m.id, local.report);
+      if (saved) patchMatchInLists(m.id, { ai_report: local.report });
+      return true;
+    }
+    // بدون سناریوی کامل هر دو طرف (یا حالت‌های غیر AI): حل قطعی موتور داخلی
+    const { data, error } = await supabase.rpc('war_resolve_match', { p_id: m.id });
+    return !error && data?.ok !== false;
+  };
+
+  /* گیت اعلام نتیجه: برای نبرد AI تمام‌شده با هر دو سناریو، تا زمانی که هوش مصنوعی
+     نتیجه/گزارش را اعلام نکرده هیچ نتیجه یا گزارش محلی نمایش داده نمی‌شود. */
+  const waitForAiVerdict = (m, side) => {
+    const id = m.id;
+    if (!id || !isAiBattleMode(m.mode) || m.status !== 'finished' || (side !== 'att' && side !== 'def')) return Promise.resolve();
+    if (verdictGateRef.current.has(id)) return verdictGateRef.current.get(id);
+    const initialRep = normalizeReport(m.ai_report);
+    if (initialRep?.source === 'ai') {
+      revealAiAnalysis(m, side, initialRep);
+      return Promise.resolve();
+    }
+    const setWaitPhase = (row, phase) => {
+      setAnalysis((prev) => (prev && prev.id === id ? null : prev));
+      setVerdictWait((w) => (w && w.matchId === id
+        ? { ...w, phase }
+        : {
+          matchId: id,
+          attName: nameOf(row.attacker_country),
+          defName: row.defender_country ? nameOf(row.defender_country) : '—',
+          mode: row.mode,
+          side,
+          phase,
+        }));
+    };
+    const run = (async () => {
+      if (judgePendingRef.current.has(id)) {
+        setWaitPhase(m, 'judging');
+        return;
+      }
+      const finishedAt = m.finished_at ? new Date(m.finished_at).getTime() : 0;
+      const freshFinish = !finishedAt || (Date.now() - finishedAt < 15000);
+      let fresh = m;
+      const readRow = async () => {
+        try {
+          const { data } = await supabase.from('war_matches').select('*').eq('id', id).maybeSingle();
+          return data || null;
+        } catch { return null; }
+      };
+      const applyRow = (row, allowStaff) => {
+        if (!row) return false;
+        fresh = row;
+        const rep = normalizeReport(row.ai_report);
+        if (rep?.source === 'ai') { revealAiAnalysis(row, side, rep); return true; }
+        if (allowStaff && rep?.source === 'staff') { showLocalFallback(row, 'judge_failed'); return true; }
+        return false;
+      };
+      // ابتدا ردیف تازهٔ دیتابیس را می‌خوانیم (ممکن است گزارش AI از طرف مقابل ذخیره شده باشد)
+      // تا اگر گزارش آماده است، حتی یک لحظه مودال انتظار نمایش داده نشود
+      if (applyRow(await readRow(), !freshFinish)) return;
+      setWaitPhase(fresh, 'judging');
+      if (freshFinish) {
+        // نبرد همین چند لحظه پیش تمام شده؛ کمی صبر می‌کنیم تا گزارش داوری AI طرف مقابل ذخیره شود
+        const startedAt = Date.now();
+        while (Date.now() - startedAt < 5500) {
+          await sleep(400);
+          const row = await readRow();
+          if (!row) continue;
+          fresh = row;
+          const rep = normalizeReport(row.ai_report);
+          if (rep?.source === 'ai') { revealAiAnalysis(row, side, rep); return; }
+        }
+        const rowAfter = await readRow();
+        if (rowAfter) fresh = rowAfter;
+        const repAfter = normalizeReport(fresh.ai_report);
+        if (repAfter?.source === 'ai') { revealAiAnalysis(fresh, side, repAfter); return; }
+        if (repAfter?.source === 'staff') { showLocalFallback(fresh, 'judge_failed'); return; }
+      }
+      // مرحلهٔ ۲: نبرد بدون گزارش AI تمام شده؛ ابتدا AI باید نتیجه/گزارش را اعلام کند
+      setWaitPhase(fresh, 'analyzing');
+      const base = buildBaseLocal(fresh, side);
+      const res = await requestBattleAi(fresh, {
+        attName: nameOf(fresh.attacker_country),
+        defName: fresh.defender_country ? nameOf(fresh.defender_country) : '—',
+        playerSide: side,
+        baseReport: base?.report,
+      });
+      if (res?.report) {
+        // اگر در این فاصله گزارش داوری AI ذخیره شده باشد، همان را ترجیح می‌دهیم تا بازنویسی نشود
+        const latest = (await readRow()) || fresh;
+        const latestRep = normalizeReport(latest.ai_report);
+        if (latestRep?.source === 'ai') {
+          revealAiAnalysis(latest, side, latestRep);
+        } else {
+          const saved = await persistBattleReport(fresh.id, res.report);
+          if (saved) patchMatchInLists(fresh.id, { ai_report: res.report });
+          revealAiAnalysis({ ...latest, ai_report: res.report }, side, res.report);
+          flash('🤖 هوش مصنوعی نتیجه و تحلیل نبرد را اعلام کرد');
+        }
+      } else {
+        const err = res?.error || 'failed';
+        showLocalFallback(fresh, err);
+        flash(err === 'no_scenario'
+          ? '⚖️ سناریوی کامل برای داوری هوش مصنوعی ثبت نشده بود — نتیجه توسط موتور داخلی ستاد کل اعلام شد'
+          : err === 'timeout'
+            ? '⏱ هوش مصنوعی دیر پاسخ داد — نتیجه توسط موتور داخلی ستاد کل اعلام شد'
+            : '⚙️ هوش مصنوعی در دسترس نبود — نتیجه توسط موتور داخلی ستاد کل اعلام شد');
+      }
+    })();
+    let task;
+    task = run
+      .catch(() => { showLocalFallback(m, 'network'); })
+      .finally(() => { if (verdictGateRef.current.get(id) === task) verdictGateRef.current.delete(id); });
+    verdictGateRef.current.set(id, task);
+    return task;
+  };
+
+  /* باز کردن مودال تحلیل: در duel/blitz تمام‌شده تا وقتی هوش مصنوعی داوری/گزارش را
+     اعلام نکرده باشد، نتیجه و گزارش موتور محلی نمایش داده نمی‌شود؛ فقط اگر AI خطا کند
+     یا سناریوی هر دو طرف کامل نباشد، موتور محلی نتیجه را اعلام می‌کند. */
   const openAnalysis = (m) => {
     if (!m) return;
-    setAnalysis(m);
     const c = countryRef.current || country;
     const side = c ? (m.attacker_country === c.id ? 'att' : m.defender_country === c.id ? 'def' : null) : null;
     const rep = normalizeReport(m.ai_report);
-    if (isAiBattleMode(m.mode) && m.status === 'finished' && side && !reportForSide(rep, side)) {
-      applyAiToMatch(m, side);
-    } else if (isAiBattleMode(m.mode) && rep?.source === 'ai') {
+    const aiEligible = isAiBattleMode(m.mode);
+    // نبرد AI با هر دو سناریوی ثبت‌شده: تا اعلام نتیجه توسط AI هیچ نتیجه‌ای نشان داده نمی‌شود
+    if (aiEligible && m.status === 'finished' && side && m.att_sub && m.def_sub && rep?.source !== 'ai') {
+      if (rep?.source === 'staff') {
+        // گزارش محلی یعنی داوری AI قبلاً خطا داده؛ اما ممکن است گزارش AI جدیدتر در دیتابیس
+        // ذخیره شده باشد، پس ابتدا ردیف تازه را می‌خوانیم تا نتیجهٔ AI از دست نرود.
+        (async () => {
+          let row = null;
+          try {
+            const { data } = await supabase.from('war_matches').select('*').eq('id', m.id).maybeSingle();
+            row = data || null;
+          } catch { row = null; }
+          const dbRep = normalizeReport(row?.ai_report);
+          if (dbRep?.source === 'ai') { revealAiAnalysis(row, side, dbRep); return; }
+          if (dbRep?.source === 'staff') { showLocalFallback(row || m, 'judge_failed'); return; }
+          waitForAiVerdict(m, side);
+        })();
+        return;
+      }
+      waitForAiVerdict(m, side);
+      return;
+    }
+    setVerdictWait((w) => (w && w.matchId === m.id ? null : w));
+    setAnalysis(m);
+    if (aiEligible && rep?.source === 'ai') {
       setAiState({ matchId: m.id, status: 'done', model: rep.model, provider: rep.provider });
+      if (side && !reportForSide(rep, side)) {
+        applyAiToMatch(m, side, { baseReport: buildBaseLocal(m, side)?.report });
+      }
+    } else if (aiEligible && m.status === 'finished' && side) {
+      // نبرد AI بدون سناریوی کامل هر دو طرف (مثلاً انصراف)؛ داوری AI موضوعیت ندارد
+      setAiState({ matchId: m.id, status: 'skipped' });
     } else {
       setAiState(null);
     }
@@ -674,7 +1037,7 @@ export default function War() {
   useEffect(() => { openAnalysisRef.current = openAnalysis; });
 
   // قفل اسکرول پس‌زمینه هنگام باز بودن مودال‌ها
-  const anyModalOpen = Boolean(analysis || plan || (spy && spyData) || sim || help);
+  const anyModalOpen = Boolean(analysis || verdictWait || plan || (spy && spyData) || sim || help);
   useEffect(() => {
     if (!anyModalOpen) return undefined;
     const prev = document.body.style.overflow;
@@ -686,6 +1049,7 @@ export default function War() {
   useEffect(() => {
     const onKeyDown = (e) => {
       if (e.key !== 'Escape') return;
+      if (verdictWait) return; // تا اعلام نتیجه توسط AI مودال انتظار بسته نمی‌شود
       if (sim) setSim(false);
       else if (help) setHelp(false);
       else if (plan) setPlan(null);
@@ -694,7 +1058,7 @@ export default function War() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [analysis, plan, spy, sim, help]);
+  }, [analysis, verdictWait, plan, spy, sim, help]);
 
   /* 📜 ثبت برنامه نبرد — مودال فوراً بسته می‌شود تا اعلان‌ها دیده شوند */
   const submitPlan = async () => {
@@ -726,8 +1090,9 @@ export default function War() {
       setPlan(null); setAttText(''); setDefText(''); setCommit(50);
       const { data: m2 } = await supabase.from('war_matches').select('*').eq('id', planId).single();
       if (m2?.att_sub && m2?.def_sub) {
+        judgePendingRef.current.add(planId);
         const attNameM = nameOf(m2.attacker_country);
-        const defNameM = nameOf(m2.defender_country);
+        const defNameM = m2.defender_country ? nameOf(m2.defender_country) : '—';
         let battle = analyzeBattle({
           attName: attNameM, defName: defNameM,
           attScenario: m2.att_scenario, defScenario: m2.def_scenario,
@@ -735,10 +1100,15 @@ export default function War() {
           playerSide: planSide,
         });
         let judgeResult = null;
+        let judgeError = null;
         const canJudge = isAiBattleMode(m2.mode) && (planSide === 'att' || planSide === 'def');
         if (canJudge) {
           // داوری نبرد با هوش مصنوعی (فقط duel/blitz)؛ در صورت خطا/قطعی، موتور محلی جایگزین می‌شود
           setAiState({ matchId: m2.id, status: 'judging' });
+          setVerdictWait({
+            matchId: m2.id, attName: attNameM, defName: defNameM,
+            mode: m2.mode, side: planSide, phase: 'judging',
+          });
           flash(m2.mode === 'blitz'
             ? '⚖️ هوش مصنوعی در حال داوری نبرد سریع است — چند لحظه صبر کن…'
             : '⚖️ هوش مصنوعی در حال داوری نبرد است — چند لحظه صبر کن…');
@@ -760,13 +1130,16 @@ export default function War() {
             };
             flash(m2.mode === 'blitz' ? '⚡ هوش مصنوعی نبرد سریع را داوری کرد — در حال ثبت نتیجه…' : '🗳️ هوش مصنوعی نبرد را داوری کرد — در حال ثبت نتیجه…');
           } else if (judged?.error === 'match_already_finished') {
+            judgePendingRef.current.delete(planId);
+            setVerdictWait((w) => (w && w.matchId === planId ? null : w));
             setAiState(null);
             flash('🏁 این نبرد قبلاً حل شده — نتیجه را ببین');
-            const { data: mDone } = await supabase.from('war_matches').select('*').eq('id', planId).single();
+            const { data: mDone } = await supabase.from('war_matches').select('*').eq('id', planId).maybeSingle();
             if (mDone) openAnalysis(mDone);
             load();
             return;
           } else {
+            judgeError = judged?.error || 'judge_failed';
             setAiState(null);
             flash(judged?.error === 'timeout'
               ? '⏱ هوش مصنوعی دیر پاسخ داد — داوری قطعی ستاد کل انجام می‌شود…'
@@ -781,12 +1154,15 @@ export default function War() {
           // ممکن است حریف هم‌زمان نبرد را حل کرده باشد؛ به‌جای نمایش خطا، وضعیت واقعی نبرد را بررسی کن
           const { data: mAfter } = await supabase.from('war_matches').select('*').eq('id', planId).maybeSingle();
           if (mAfter?.status === 'finished') {
+            judgePendingRef.current.delete(planId);
+            setVerdictWait((w) => (w && w.matchId === planId ? null : w));
             pushLog('🏁 نبرد هم‌زمان توسط طرف مقابل حل شد');
             flash('🏁 نبرد حل شد — نتیجه را ببین');
             openAnalysis(mAfter);
             load();
             return;
           }
+          setVerdictWait((w) => (w && w.matchId === planId ? null : w));
           flash('❌ خطای حل نبرد: ' + (res.error?.message || res.data?.error || 'نامشخص'));
         } else {
           const judgeReport = judgeResult?.report || null;
@@ -801,27 +1177,29 @@ export default function War() {
           if (m3) {
             if (judgeResult && judgeReport) {
               const m3Final = { ...m3, ai_report: judgeReport };
-              setAnalysis(m3Final);
-              setAiState({ matchId: m3Final.id, status: 'done', model: judgeReport.model, provider: judgeReport.provider });
-              setMatches((prev) => prev.map((x) => (x.id === m3Final.id ? { ...x, ai_report: judgeReport } : x)));
-              setMyMatches((prev) => prev.map((x) => (x.id === m3Final.id ? { ...x, ai_report: judgeReport } : x)));
+              patchMatchInLists(m3Final.id, { ai_report: judgeReport });
+              revealAiAnalysis(m3Final, planSide, judgeReport);
               flash(m3Final.mode === 'blitz' ? '⚡ نبرد سریع با داوری هوش مصنوعی حل شد — برنده مشخص شد!' : '🏆 نبرد با داوری هوش مصنوعی حل شد — برنده مشخص شد!');
             } else {
-              setAnalysis(m3);
-              if (isAiBattleMode(m3.mode) && (planSide === 'att' || planSide === 'def')) {
-                setAiState({ matchId: m3.id, status: 'loading' });
-                flash(m3.mode === 'blitz' ? '⚡ نبرد سریع حل شد! هوش مصنوعی در حال تحلیل نبرد است…' : '🎖 نبرد حل شد! هوش مصنوعی در حال تحلیل نبرد است…');
-                // نتیجهٔ نبرد همین حالا قطعی شده؛ گزارش محلی ذخیره شده و گزارش AI به‌صورت غیرمسدودکننده جایگزین می‌شود
+              setVerdictWait((w) => (w && w.matchId === planId ? null : w));
+              if (isAiBattleMode(m3.mode) && canJudge) {
+                // داوری AI با خطا مواجه شد → اکنون موتور داخلی ستاد کل نتیجه را اعلام می‌کند
+                showLocalFallback(m3, judgeError || 'judge_failed');
+                flash(m3.mode === 'blitz' ? '⚡ نتیجهٔ نبرد سریع توسط موتور داخلی ستاد کل اعلام شد' : '🎖 نتیجهٔ نبرد توسط موتور داخلی ستاد کل اعلام شد');
+                // گزارش تکمیلی AI (با برندهٔ ثبت‌شده در دیتابیس) به‌صورت غیرمسدودکننده در پس‌زمینه گرفته می‌شود
                 applyAiToMatch(m3, planSide, {
-                  attName: nameOf(m3.attacker_country),
-                  defName: nameOf(m3.defender_country),
+                  attName: attNameM,
+                  defName: defNameM,
                   baseReport: battle.report,
                 });
               } else {
+                setAnalysis(m3);
                 setAiState(null);
                 flash(m3.mode === 'blitz' ? '⚡ نبرد سریع حل شد!' : '🎖 گزارش نبرد از ستاد کل صادر شد!');
               }
             }
+          } else {
+            setVerdictWait((w) => (w && w.matchId === planId ? null : w));
           }
         }
       } else {
@@ -830,6 +1208,7 @@ export default function War() {
       }
       load();
     } finally {
+      judgePendingRef.current.delete(planId);
       submittingPlanRef.current = false;
       setBusy(null);
     }
@@ -1436,6 +1815,54 @@ export default function War() {
         )}
       </AnimatePresence>
 
+      {/* ─────────── مودال انتظار داوری هوش مصنوعی — تا اعلام نتیجه هیچ برنده/بازنده‌ای نمایش داده نمی‌شود ─────────── */}
+      <AnimatePresence>
+        {verdictWait && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-[16000] grid place-items-center bg-black/95 px-4 backdrop-blur-xl"
+          >
+            <motion.div
+              initial={{ scale: 0.85, y: 30 }}
+              animate={{ scale: 1, y: 0 }}
+              exit={{ scale: 0.85, y: 30 }}
+              transition={{ type: 'spring', stiffness: 220, damping: 24 }}
+              dir="rtl"
+              className={cn(
+                'relative w-full max-w-xl overflow-hidden border-2 border-amber-400/60 bg-gradient-to-br from-[#0a0c08] via-[#1a0f06] to-[#0a0c08] p-6 text-center shadow-[0_0_90px_rgba(251,191,36,0.35)] md:p-8',
+                CLIP
+              )}
+            >
+              <div className="pointer-events-none absolute inset-x-0 top-0 h-2 opacity-70" style={HAZARD} />
+              <div className="mb-5 mt-2 flex items-center justify-center">
+                <span className="inline-block h-16 w-16 animate-spin rounded-full border-4 border-amber-300 border-t-transparent shadow-[0_0_35px_rgba(251,191,36,0.55)]" />
+              </div>
+              <p className="mb-2 font-display text-[11px] uppercase tracking-[0.45em] text-amber-300">داوری نبرد با هوش مصنوعی</p>
+              <h3 className="text-xl font-black leading-8 text-white md:text-2xl">
+                {verdictWait.phase === 'analyzing'
+                  ? '🤖 هوش مصنوعی در حال اعلام نتیجه و تحلیل نبرد است…'
+                  : '⚖️ هوش مصنوعی در حال داوری نبرد است…'}
+              </h3>
+              <p className="mt-4 flex flex-wrap items-center justify-center gap-2 text-sm font-bold text-slate-200">
+                <span className="text-red-300">{verdictWait.attName}</span>
+                <span className="text-slate-500">در برابر</span>
+                <span className="text-cyan-300">{verdictWait.defName}</span>
+              </p>
+              <p className="mt-5 border-t border-white/10 pt-4 text-xs leading-6 text-slate-300">
+                {verdictWait.phase === 'analyzing'
+                  ? 'نتیجهٔ نبرد و گزارش تحلیلی تنها پس از اعلام هوش مصنوعی نمایش داده می‌شود.'
+                  : 'برنده، بازنده و گزارش نبرد تنها پس از اعلام داوری هوش مصنوعی نمایش داده می‌شود.'}
+              </p>
+              <p className="mt-2 text-[10px] leading-5 text-slate-500">
+                اگر هوش مصنوعی در دسترس نباشد یا خطا بدهد، موتور داخلی ستاد کل نتیجه را اعلام می‌کند.
+              </p>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {/* ─────────── مودال تحلیل — سوپر سینمایی ─────────── */}
       <AnimatePresence>
         {analysis && (
@@ -1484,6 +1911,8 @@ export default function War() {
                 const aiStored = aiEligible && storedRep?.source === 'ai';
                 // اگر گزارش ذخیره‌شده مال طرف مقابل باشد، بخش‌های اختصاصیِ طرف (قوت/ضعف/درس‌ها) تا رسیدن گزارش تازه پنهان می‌ماند
                 const ownView = aiStored && (mine === 'att' || mine === 'def') ? reportForSide(storedRep, mine) : null;
+                // نتیجهٔ اعلام‌شده توسط AI هرگز با گزارش محلی جایگزین نمی‌شود؛ فقط دید شخصی این طرف تکمیل می‌شود
+                const aiPerspectivePending = Boolean(aiStored && (mine === 'att' || mine === 'def') && !ownView);
                 const buildLocalReport = () => {
                   try {
                     return analyzeBattle({
@@ -1515,12 +1944,10 @@ export default function War() {
                 if (storedRep?.source === 'ai' && !aiEligible) {
                   // گزارش AI قدیمی در حالت‌های غیرمجاز نمایش داده نمی‌شود؛ گزارش محلی موتور قطعی جایگزین می‌شود
                   rep = buildLocalReport();
-                } else if (aiStored && !mine) {
-                  // غیرشرکت‌کننده‌ها فقط روایت مشترک را می‌بینند، نه قوت/ضعف/درس‌های شخصی طرفین
+                } else if (aiStored && (!mine || !ownView)) {
+                  // غیرشرکت‌کننده‌ها فقط روایت مشترک را می‌بینند و برای شرکت‌کننده تا رسیدن دیدِ اختصاصی،
+                  // گزارش و نتیجهٔ مشترک AI نمایش داده می‌شود (نه گزارش موتور محلی)
                   rep = { ...storedRep, myStrengths: null, myWeaknesses: null, lessons: null };
-                } else if (aiStored && !ownView) {
-                  // تا آماده‌شدن دیدِ AI همین طرف (یا در صورت خطا)، گزارش محلی موتور قطعی نمایش داده می‌شود
-                  rep = buildLocalReport();
                 } else if (ownView) rep = ownView;
                 const hasWinner = Boolean(analysis.winner_country && (analysis.winner_country === analysis.attacker_country || analysis.winner_country === analysis.defender_country));
                 const iWon = Boolean(mine && hasWinner && analysis.winner_country === country?.id);
@@ -1586,7 +2013,16 @@ export default function War() {
                     {aiBusy && (
                       <div dir="rtl" className={cn('mb-8 flex items-center gap-3 border border-cyan-400/50 bg-cyan-500/10 px-4 py-3 text-xs leading-6 text-cyan-200', CLIP_SM)}>
                         <span className="inline-block h-3.5 w-3.5 shrink-0 animate-spin rounded-full border-2 border-cyan-300 border-t-transparent" />
-                        <span>🤖 هوش مصنوعی در حال تحلیل نبرد است… نتیجهٔ نبرد قطعی و نهایی است و گزارش محلی ستاد کل هم‌اکنون فعال است.</span>
+                        <span>
+                          {aiStored || aiPerspectivePending
+                            ? '🤖 نتیجهٔ نبرد توسط هوش مصنوعی اعلام شد؛ تحلیل شخصی این طرف در حال تکمیل است…'
+                            : '🤖 هوش مصنوعی در حال تحلیل نبرد است… گزارش محلی ستاد کل پس از خطای احتمالی هوش مصنوعی نمایش داده می‌شود.'}
+                        </span>
+                      </div>
+                    )}
+                    {aiStored && aiPerspectivePending && !aiBusy && (
+                      <div dir="rtl" className={cn('mb-8 border border-white/15 bg-white/5 px-4 py-2.5 text-[10px] leading-5 text-slate-300', CLIP_SM)}>
+                        ℹ️ گزارش داوری هوش مصنوعی نمایش داده می‌شود؛ تحلیل شخصی این طرف در دسترس نیست.
                       </div>
                     )}
                     {isAiRep && (
@@ -1815,8 +2251,8 @@ export default function War() {
                       </motion.div>
                     )}
 
-                    {/* نقاط قوت و ضعف */}
-                    {mine && rep && (
+                    {/* نقاط قوت و ضعف — تا رسیدن دیدِ اختصاصی این طرف از AI خالی/محلی نمایش داده نمی‌شود */}
+                    {mine && rep && !aiPerspectivePending && (
                       <motion.div
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
