@@ -2,6 +2,7 @@
   "rewrites": [{ "source": "/((?!api/).*)", "destination": "/index.html" }],
   "functions": {
     "api/battle-ai.js": { "maxDuration": 60 },
-    "api/notify.js": { "maxDuration": 20 }
+    "api/notify.js": { "maxDuration": 20 },
+    "api/rubika-bot.js": { "maxDuration": 20 }
   }
 }

@@ -2,8 +2,9 @@ import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import { handleBattleAi } from './server/battleAiCore.js';
 import { handleNotify } from './server/notifyCore.js';
+import { handleRubikaBot } from './server/rubikaBotCore.js';
 
-/* میان‌افزار توسعه: در `npm run dev` مسیرهای /api/battle-ai و /api/notify را مثل Vercel سرو می‌کند.
+/* میان‌افزار توسعه: در `npm run dev` مسیرهای /api/battle-ai، /api/notify و /api/rubika-bot را مثل Vercel سرو می‌کند.
    متغیرهای غیر VITE_ (مثل AI_API_KEY و توکن روبیکا) فقط در پروسهٔ سرور Node خوانده می‌شوند
    و هرگز وارد باندل کلاینت نمی‌شوند. */
 function apiDevPlugin(mode) {
@@ -17,6 +18,8 @@ function apiDevPlugin(mode) {
         'AI_FALLBACK_BASE_URL', 'AI_API_FALLBACK_BASE_URL', 'AI_FALLBACK_API_KEY', 'AI_FALLBACK_MODEL',
         'SUPABASE_URL', 'SUPABASE_ANON_KEY', 'SUPABASE_SERVICE_ROLE_KEY', 'VITE_SUPABASE_URL', 'VITE_SUPABASE_ANON_KEY',
         'RUBIKA_BOT_TOKEN', 'RUBIKA_CHAT_ID', 'RUBIKA_API_BASE',
+        'RUBIKA_WEBHOOK_SECRET', 'RUBIKA_CHANNEL_USERNAME', 'RUBIKA_BOT_TIMEOUT_MS',
+        'APP_URL', 'SITE_URL', 'BOT_BRAND_NAME', 'BOT_BRAND_TAGLINE', 'BOT_FOUNDER', 'BOT_TEAM', 'BOT_SOCIAL_RUBIKA',
         'TELEGRAM_BOT_TOKEN', 'TELEGRAM_CHANNEL_ID', 'TELEGRAM_API_BASE',
         'NOTIFY_TIMEOUT_MS',
       ].forEach((k) => {
@@ -26,6 +29,7 @@ function apiDevPlugin(mode) {
       const routes = [
         ['/api/battle-ai', handleBattleAi, 'battle-ai'],
         ['/api/notify', handleNotify, 'notify'],
+        ['/api/rubika-bot', handleRubikaBot, 'rubika-bot'],
       ];
       for (const [path, handler, label] of routes) {
         server.middlewares.use(path, (req, res) => {
