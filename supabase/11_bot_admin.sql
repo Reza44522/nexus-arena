@@ -385,6 +385,55 @@ begin
 end $$;
 
 -- ─────────────────────────────────────────────────────────────────
+--  ۳.۴) ضدتکرار اعلان کانال برای ربات
+--       ربات فقط کلید anon دارد؛ این دو پوشش امن، نشست ادمین ربات را
+--       اعتبارسنجی و سپس همان منطق nx_claim/finish را اجرا می‌کنند.
+--       (بدون نیاز به SUPABASE_SERVICE_ROLE_KEY)
+-- ─────────────────────────────────────────────────────────────────
+create or replace function public.nx_bot_channel_claim(
+  p_user       text,
+  p_hashes     text[],
+  p_event_key  text,
+  p_event_type text
+)
+returns boolean
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_uid uuid;
+begin
+  v_uid := public.nx_bot_session_user(p_user, p_hashes);
+  if v_uid is null then
+    return false;
+  end if;
+  return public.nx_claim_channel_notification(p_event_key, p_event_type);
+end $$;
+
+create or replace function public.nx_bot_channel_finish(
+  p_user       text,
+  p_hashes     text[],
+  p_event_key  text,
+  p_delivered  boolean,
+  p_channels   jsonb default '{}'::jsonb
+)
+returns boolean
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_uid uuid;
+begin
+  v_uid := public.nx_bot_session_user(p_user, p_hashes);
+  if v_uid is null then
+    return false;
+  end if;
+  return public.nx_finish_channel_notification(p_event_key, p_delivered, p_channels);
+end $$;
+
+-- ─────────────────────────────────────────────────────────────────
 --  ۳.۵) ورودی‌های مرحله‌ای پنل ادمین (مدت سیزن / زمان شروع)
 --       فقط با نشست معتبر ادمین ربات قابل استفاده است.
 -- ─────────────────────────────────────────────────────────────────
@@ -501,6 +550,8 @@ revoke all on function public.nx_bot_session_user(text, text[]) from public;
 revoke all on function public.nx_bot_session_check(text, text[]) from public;
 revoke all on function public.nx_bot_session_delete(text, text[]) from public;
 revoke all on function public.nx_bot_session_action(text, text[], jsonb) from public;
+revoke all on function public.nx_bot_channel_claim(text, text[], text, text) from public;
+revoke all on function public.nx_bot_channel_finish(text, text[], text, boolean, jsonb) from public;
 revoke all on function public.nx_bot_flow_begin(text, text[], text, text) from public;
 revoke all on function public.nx_bot_flow_get(text, text[]) from public;
 revoke all on function public.nx_bot_flow_clear(text, text[]) from public;
@@ -513,6 +564,8 @@ grant execute on function public.nx_bot_session_create(text, text, bigint, times
 grant execute on function public.nx_bot_session_check(text, text[]) to anon, authenticated;
 grant execute on function public.nx_bot_session_delete(text, text[]) to anon, authenticated;
 grant execute on function public.nx_bot_session_action(text, text[], jsonb) to anon, authenticated;
+grant execute on function public.nx_bot_channel_claim(text, text[], text, text) to anon, authenticated;
+grant execute on function public.nx_bot_channel_finish(text, text[], text, boolean, jsonb) to anon, authenticated;
 grant execute on function public.nx_bot_flow_begin(text, text[], text, text) to anon, authenticated;
 grant execute on function public.nx_bot_flow_get(text, text[]) to anon, authenticated;
 grant execute on function public.nx_bot_flow_clear(text, text[]) to anon, authenticated;

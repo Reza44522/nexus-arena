@@ -1,6 +1,7 @@
 /* ═══════════════════════════════════════════════════════════════
    NEXUS ARENA — کلاینت اطلاع‌رسانی خودکار رویدادها (سمت مرورگر)
-   رویدادها: پایان نبرد، اتحاد جدید، بیانیهٔ جدید، انتخاب کشور
+   رویدادها: پایان/شروع نبرد، اتحاد جدید، بیانیهٔ جدید، انتخاب کشور،
+   جنگ اتحادها، جنگ مختصاتی، اعلامیهٔ ادمین و رویدادهای سیزن
 
    • هیچ توکن کانالی در اینجا نیست؛ درخواست به پروکسی امن /api/notify می‌رود.
    • فقط «نوع رویداد + شناسه» فرستاده می‌شود؛ متن پیام در سرور از دیتابیس
@@ -10,8 +11,14 @@
    ═══════════════════════════════════════════════════════════════ */
 import { supabase } from './supabase';
 
-const EVENTS = new Set(['war_finished', 'alliance_created', 'statement_created', 'country_claimed']);
+const ROW_EVENTS = new Set([
+  'war_finished', 'alliance_created', 'statement_created', 'country_claimed',
+  'war_started', 'alliance_war_started', 'coord_war_started', 'admin_announcement',
+]);
+const SEASON_EVENTS = new Set(['season_opened', 'season_closed', 'season_ended']);
+const EVENTS = new Set([...ROW_EVENTS, ...SEASON_EVENTS]);
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const SEASON_ID_RE = /^[0-9A-Za-z:._+-]{1,80}$/;
 const REQUEST_TIMEOUT_MS = 12000;
 const STORAGE_PREFIX = 'nx_notify_sent:';
 
@@ -36,15 +43,21 @@ function markSent(key) {
 
 /**
  * یک رویداد را برای اعلام در کانال‌ها به سرور می‌فرستد.
- * @param {'war_finished'|'alliance_created'|'statement_created'|'country_claimed'} event
- * @param {string} id شناسهٔ ردیف در دیتابیس
+ * برای رویدادهای سیزن، id همان updated_at دریافتی از سرور است.
+ * @param {'war_finished'|'alliance_created'|'statement_created'|'country_claimed'|'war_started'|'alliance_war_started'|'coord_war_started'|'admin_announcement'|'season_opened'|'season_closed'|'season_ended'} event
+ * @param {string} id شناسهٔ ردیف در دیتابیس (یا updated_at برای رویدادهای سیزن)
  * @returns {Promise<{ok: boolean, skipped?: boolean, duplicate?: boolean, error?: string}>}
  */
 export async function notifyEvent(event, id) {
   try {
-    if (!EVENTS.has(String(event || ''))) return { ok: false, error: 'invalid_event' };
+    const eventName = String(event || '');
+    if (!EVENTS.has(eventName)) return { ok: false, error: 'invalid_event' };
     const rowId = String(id || '').trim();
-    if (!UUID_RE.test(rowId)) return { ok: false, error: 'invalid_id' };
+    if (SEASON_EVENTS.has(eventName)) {
+      if (!SEASON_ID_RE.test(rowId)) return { ok: false, error: 'invalid_id' };
+    } else if (!UUID_RE.test(rowId)) {
+      return { ok: false, error: 'invalid_id' };
+    }
 
     const key = `${event}:${rowId}`;
     if (alreadySent(key)) return { ok: true, duplicate: true, skipped: true };

@@ -9,6 +9,11 @@
 --   • تابع nx_claim_channel_notification — رزرو اتمیک رویداد پیش از ارسال
 --   • تابع nx_finish_channel_notification — ثبت نتیجهٔ ارسال (sent / failed)
 --
+--  رویدادهای پشتیبانی‌شده:
+--   war_finished, alliance_created, statement_created, country_claimed,
+--   season_opened, season_closed, season_ended,
+--   war_started, alliance_war_started, coord_war_started, admin_announcement
+--
 --  امنیت:
 --   • RLS فعال است و هیچ سیاستی برای anon/authenticated ندارد.
 --   • فقط توابع SECURITY DEFINER (پس از احراز هویت کاربر در /api/notify)
@@ -38,18 +43,25 @@ alter table public.channel_notifications add column if not exists claimed_at  ti
 alter table public.channel_notifications add column if not exists finished_at timestamptz;
 alter table public.channel_notifications add column if not exists created_at  timestamptz default now();
 
--- محدودیت‌های نوع و وضعیت (در صورت نبود؛ خطای احتمالی داده‌های قدیمی نادیده گرفته می‌شود)
+-- محدودیت‌های نوع و وضعیت (نسخهٔ جدید، نوع رویدادها را گسترش می‌دهد)
+-- ابتدا محدودیت قدیمی حذف و سپس با فهرست کامل بازسازی می‌شود تا اجرای مکرر
+-- این فایل روی دیتابیس‌هایی که نسخهٔ قبلی را اجرا کرده‌اند هم اثر کند.
+alter table public.channel_notifications
+  drop constraint if exists channel_notifications_event_type_chk;
 do $$
 begin
-  if not exists (select 1 from pg_constraint where conname = 'channel_notifications_event_type_chk') then
-    begin
-      alter table public.channel_notifications
-        add constraint channel_notifications_event_type_chk
-        check (event_type in ('war_finished', 'alliance_created', 'statement_created', 'country_claimed'));
-    exception when others then
-      raise notice 'channel_notifications_event_type_chk اضافه نشد: %', sqlerrm;
-    end;
-  end if;
+  begin
+    alter table public.channel_notifications
+      add constraint channel_notifications_event_type_chk
+      check (event_type in (
+        'war_finished', 'alliance_created', 'statement_created', 'country_claimed',
+        'season_opened', 'season_closed', 'season_ended',
+        'war_started', 'alliance_war_started', 'coord_war_started',
+        'admin_announcement'
+      ));
+  exception when others then
+    raise notice 'channel_notifications_event_type_chk اضافه نشد: %', sqlerrm;
+  end;
   if not exists (select 1 from pg_constraint where conname = 'channel_notifications_status_chk') then
     begin
       alter table public.channel_notifications
@@ -100,7 +112,12 @@ begin
   if length(v_key) < 5 or length(v_key) > 200 then
     return false;
   end if;
-  if v_type not in ('war_finished', 'alliance_created', 'statement_created', 'country_claimed') then
+  if v_type not in (
+    'war_finished', 'alliance_created', 'statement_created', 'country_claimed',
+    'season_opened', 'season_closed', 'season_ended',
+    'war_started', 'alliance_war_started', 'coord_war_started',
+    'admin_announcement'
+  ) then
     return false;
   end if;
 

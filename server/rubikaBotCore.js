@@ -19,6 +19,7 @@
      • هیچ توکن/secret در پاسخ‌ها یا لاگ‌ها چاپ نمی‌شود.
    ═══════════════════════════════════════════════════════════════ */
 import crypto from 'node:crypto';
+import { notifySeasonEventFromBot } from './notifyCore.js';
 
 const DEFAULT_API_BASE = 'https://botapi.rubika.ir/v3';
 const DEFAULT_SITE_URL = 'https://nexus-arena131.vercel.app';
@@ -1005,6 +1006,22 @@ function buildStartAtPromptText(season) {
   ].join('\n');
 }
 
+/* رویداد کانالی متناظر با تغییر دستی وضعیت سیزن (فقط در صورت تغییر واقعی وضعیت) */
+function seasonEventForAction(action, nextStatus, prevStatus) {
+  const next = String(nextStatus || '');
+  const prev = String(prevStatus || '');
+  if (!next || next === prev) return null;
+  if (action === 'close') return next === 'closed' ? 'season_closed' : null;
+  if (action === 'end_now') return next === 'ended' ? 'season_ended' : null;
+  if (action === 'start_now') return (next === 'active' || next === 'waiting') ? 'season_opened' : null;
+  if (action === 'reopen') {
+    if (prev !== 'closed') return null;
+    if (next === 'active' || next === 'waiting') return 'season_opened';
+    if (next === 'ended') return 'season_ended';
+  }
+  return null;
+}
+
 function buildActionNotice(action, season) {
   switch (action) {
     case 'start_now': return '✅ سیزن همین حالا شروع شد.';
@@ -1336,6 +1353,18 @@ async function handleFlowInput(cfg, { chatId, userId, messageId, text, replyToMe
     replyToMessageId,
     logTag: 'admin_flow_applied',
   });
+  // تعیین/تغییر زمان شروع می‌تواند سیزن را فعال، در انتظار یا پایان‌یافته کند.
+  if (flow === 'start_at' && season?.updated_at) {
+    const st = String(season.status || '');
+    const evt = (st === 'active' || st === 'waiting') ? 'season_opened' : (st === 'ended' ? 'season_ended' : null);
+    if (evt) {
+      await notifySeasonEventFromBot({
+        event: evt,
+        id: season.updated_at,
+        botAuth: { user: userId, hashes: proof.candidates },
+      });
+    }
+  }
   return { handled: true, state: 'flow_applied', status: res.data.status, sent: sent.ok, messageId };
 }
 
@@ -1581,6 +1610,14 @@ async function handleAdminInline(cfg, { buttonId, chatId, userId, messageId }) {
       username,
       notice: buildActionNotice(action, newSeason),
     });
+    const notifyEvt = seasonEventForAction(action, newSeason?.status, season?.status);
+    if (notifyEvt && newSeason?.updated_at) {
+      await notifySeasonEventFromBot({
+        event: notifyEvt,
+        id: newSeason.updated_at,
+        botAuth: { user: userId, hashes: proof.candidates },
+      });
+    }
     return { handled: true, state: 'action_applied', action, status: data.status, edited: result.edited, sent: result.ok, messageId };
   } finally {
     inflightInline.delete(flightKey);

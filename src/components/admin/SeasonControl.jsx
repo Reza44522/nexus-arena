@@ -4,6 +4,7 @@ import {
   Timer, Save, ShieldCheck, Users, KeyRound, CheckCircle2, AlertCircle, Hourglass, Pencil,
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
+import { notifyEvent } from '../../lib/notify';
 import { useSeason, computeSeasonStatus, SEASON_STATUS_LABEL } from '../../context/SeasonContext';
 import {
   JALALI_MONTHS, toFa, pad2, dateToTehranParts, nowTehranParts, tehranPartsToIso, formatJalali,
@@ -155,7 +156,15 @@ export default function SeasonControl() {
 
   const setField = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
-  const run = async (key, patch, okText) => {
+  const transitionEvent = (next) => {
+    if (!next?.status || next.status === status) return null;
+    if (next.status === 'active' || next.status === 'waiting') return 'season_opened';
+    if (next.status === 'ended') return 'season_ended';
+    if (next.status === 'closed') return 'season_closed';
+    return null;
+  };
+
+  const run = async (key, patch, okText, notifyFor) => {
     if (busy) return;
     setBusy(key);
     setMsg(null);
@@ -165,6 +174,10 @@ export default function SeasonControl() {
       if (!data || data.ok !== true) throw new Error(data?.error || 'عملیات ناموفق بود');
       if (data.season) setSnapshot(data.season);
       setMsg({ type: 'ok', text: okText || '✅ اعمال شد' });
+      if (data.season && notifyFor) {
+        const evt = typeof notifyFor === 'function' ? notifyFor(data.season) : notifyFor;
+        if (evt) notifyEvent(evt, data.season.updated_at || '');
+      }
       await reload();
     } catch (e) {
       setMsg({ type: 'err', text: e?.message || 'خطایی رخ داد' });
@@ -199,7 +212,7 @@ export default function SeasonControl() {
       closed_message: form.closedMessage,
       starts_at: startPreview.iso,
       ends_at: endPreview.iso,
-    }, '✅ تاریخ شروع و پایان سیزن ذخیره شد.');
+    }, '✅ تاریخ شروع و پایان سیزن ذخیره شد.', transitionEvent);
   };
 
   const applyDuration = () => {
@@ -213,7 +226,7 @@ export default function SeasonControl() {
       closed_message: form.closedMessage,
       starts_at: startPreview.iso,
       duration_seconds: durationSeconds,
-    }, '✅ مدت سیزن اعمال شد و زمان پایان محاسبه شد.');
+    }, '✅ مدت سیزن اعمال شد و زمان پایان محاسبه شد.', transitionEvent);
   };
 
   const startNowWithDuration = () => {
@@ -224,7 +237,9 @@ export default function SeasonControl() {
     run('start_custom', {
       action: 'start_now',
       duration_seconds: durationSeconds,
-    }, '✅ سیزن همین حالا با مدت تعیین‌شده شروع شد.');
+    }, '✅ سیزن همین حالا با مدت تعیین‌شده شروع شد.', (s) => (
+      status !== 'active' && (s.status === 'active' || s.status === 'waiting') ? 'season_opened' : null
+    ));
   };
 
   if (!cur) {
@@ -320,7 +335,9 @@ export default function SeasonControl() {
         {/* عملیات سریع */}
         <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
           <button
-            onClick={() => run('start', { action: 'start_now' }, '✅ سیزن همین حالا شروع شد.')}
+            onClick={() => run('start', { action: 'start_now' }, '✅ سیزن همین حالا شروع شد.', (s) => (
+              status !== 'active' && (s.status === 'active' || s.status === 'waiting') ? 'season_opened' : null
+            ))}
             disabled={!!busy}
             className="flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-500 py-3 text-xs font-black text-slate-950 transition hover:brightness-110 disabled:opacity-50"
           >
@@ -328,7 +345,9 @@ export default function SeasonControl() {
             شروع همین حالا
           </button>
           <button
-            onClick={() => run('end', { action: 'end_now' }, '✅ سیزن همین حالا پایان یافت.')}
+            onClick={() => run('end', { action: 'end_now' }, '✅ سیزن همین حالا پایان یافت.', (s) => (
+              status !== 'ended' && s.status === 'ended' ? 'season_ended' : null
+            ))}
             disabled={!!busy}
             className="flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-rose-500 to-red-600 py-3 text-xs font-black text-slate-50 transition hover:brightness-110 disabled:opacity-50"
           >
@@ -336,7 +355,9 @@ export default function SeasonControl() {
             پایان همین حالا
           </button>
           <button
-            onClick={() => run('close', { action: 'close' }, '🔒 سیزن بسته شد و ورود/ثبت‌نام بازیکنان مسدود است.')}
+            onClick={() => run('close', { action: 'close' }, '🔒 سیزن بسته شد و ورود/ثبت‌نام بازیکنان مسدود است.', (s) => (
+              status !== 'closed' && s.status === 'closed' ? 'season_closed' : null
+            ))}
             disabled={!!busy}
             className="flex items-center justify-center gap-2 rounded-xl border border-red-500/40 bg-red-500/10 py-3 text-xs font-black text-red-300 transition hover:bg-red-500/20 disabled:opacity-50"
           >
@@ -344,7 +365,11 @@ export default function SeasonControl() {
             بستن سیزن
           </button>
           <button
-            onClick={() => run('reopen', { action: 'reopen' }, '🔓 حالت بستهٔ دستی برداشته شد (طبق زمان‌بندی).')}
+            onClick={() => run('reopen', { action: 'reopen' }, '🔓 حالت بستهٔ دستی برداشته شد (طبق زمان‌بندی).', (s) => (
+              status === 'closed' && (s.status === 'active' || s.status === 'waiting')
+                ? 'season_opened'
+                : (status === 'closed' && s.status === 'ended' ? 'season_ended' : null)
+            ))}
             disabled={!!busy}
             className="flex items-center justify-center gap-2 rounded-xl border border-amber-400/40 bg-amber-400/10 py-3 text-xs font-black text-amber-300 transition hover:bg-amber-400/20 disabled:opacity-50"
           >
@@ -539,7 +564,9 @@ export default function SeasonControl() {
             شروع از اکنون با این مدت
           </button>
           <button
-            onClick={() => run('end', { action: 'end_now' }, '✅ سیزن همین حالا پایان یافت.')}
+            onClick={() => run('end', { action: 'end_now' }, '✅ سیزن همین حالا پایان یافت.', (s) => (
+              status !== 'ended' && s.status === 'ended' ? 'season_ended' : null
+            ))}
             disabled={!!busy}
             className="flex items-center justify-center gap-2 rounded-xl border border-rose-400/40 bg-rose-400/10 py-3 text-xs font-black text-rose-300 transition hover:bg-rose-400/20 disabled:opacity-50"
           >

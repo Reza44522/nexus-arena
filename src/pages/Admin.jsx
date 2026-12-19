@@ -226,8 +226,11 @@ export default function Admin() {
     if (!notifTitle.trim() || !notifMessage.trim()) return alert('عنوان و متن را پر کنید');
     if (notifType === 'private' && !notifUser) return alert('کاربر را انتخاب کنید');
     const res = await sendNotification({ userId: notifType === 'private' ? notifUser : null, title: notifTitle, message: notifMessage, type: notifType });
-    if (res.ok) { alert('✅ ارسال شد!'); setNotifTitle(''); setNotifMessage(''); setNotifUser(''); }
-    else alert('❌ ' + res.error);
+    if (res.ok) {
+      if (notifType !== 'private' && res.id) notifyEvent('admin_announcement', res.id);
+      alert('✅ ارسال شد!');
+      setNotifTitle(''); setNotifMessage(''); setNotifUser('');
+    } else alert('❌ ' + res.error);
   };
 
   const activeMatches = war.matches.filter((m) => m.status !== 'finished');

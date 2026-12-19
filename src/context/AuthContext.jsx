@@ -283,13 +283,21 @@ export function AuthProvider({ children }) {
 
   const sendNotification = async ({ userId, title, message, type }) => {
     if (profile?.role !== 'admin') return { ok: false, error: 'دسترسی ندارید' };
-    const { error } = await supabase.from('notifications').insert({
+    const payload = {
       user_id: type === 'private' ? userId : null,
       title, message, type,
       sender_name: profile?.username || 'Admin',
-    });
+    };
+    // برای اعلان عمومی شناسهٔ ردیف را برمی‌گردانیم تا سرور بتواند آن را در کانال‌ها منتشر کند.
+    // اعلان خصوصی بدون RETURNING درج می‌شود تا سیاست‌های RLS آن را محدود نکنند.
+    if (type === 'private') {
+      const { error } = await supabase.from('notifications').insert(payload);
+      if (error) return { ok: false, error: error.message };
+      return { ok: true };
+    }
+    const { data, error } = await supabase.from('notifications').insert(payload).select('id').single();
     if (error) return { ok: false, error: error.message };
-    return { ok: true };
+    return { ok: true, id: data?.id || '' };
   };
 
   const sendFriendRequest = async (friendId) => {

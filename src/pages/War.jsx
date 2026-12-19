@@ -18,6 +18,23 @@ const CLIP_SM = '[clip-path:polygon(0_0,calc(100%-12px)_0,100%_12px,100%_100%,12
 const HAZARD = { background: 'repeating-linear-gradient(45deg, rgba(239,68,68,.14) 0 10px, transparent 10px 20px)' };
 const pad = (n) => String(n).padStart(2, '0');
 
+const MATCH_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/* پاسخ RPCهای جنگ ممکن است رشتهٔ id، آبجکت match یا خود رکورد باشد. */
+function extractWarMatchId(data) {
+  if (!data) return '';
+  if (typeof data === 'string') return MATCH_ID_RE.test(data) ? data : '';
+  if (typeof data !== 'object') return '';
+  const queue = [data.match, data.match_id, data.matchId, data.id, data.war_match, data.war];
+  for (const c of queue) {
+    if (typeof c === 'string' && MATCH_ID_RE.test(c)) return c;
+    if (c && typeof c === 'object') {
+      const id = c.id || c.match_id || c.matchId || c.war_match_id;
+      if (typeof id === 'string' && MATCH_ID_RE.test(id)) return id;
+    }
+  }
+  return '';
+}
+
 const SANCTIONS = [
   { key: 'oil', icon: '🛢️', title: 'تحریم نفتی', cost: 150, def: 'قیمت فروش هدف −۴۰٪', att: 'خرید خودت +۱۰٪ (۲۴س)' },
   { key: 'financial', icon: '🏦', title: 'محاصره مالی', cost: 120, def: 'مالیات هدف −۵۰٪', att: 'مالیات خودت −۱٪ (۲۴س)' },
@@ -387,6 +404,17 @@ export default function War() {
           }
         }
 
+        // ✅ ۲.۵. اعلام شروع هر نبرد تازه (دوئل/بلیتز/تورنمنت) در کانال‌ها
+        if (
+          p.eventType === 'INSERT' &&
+          p.new?.id &&
+          p.new?.status !== 'finished' &&
+          countryRef.current?.id &&
+          (p.new.attacker_country === countryRef.current.id || p.new.defender_country === countryRef.current.id)
+        ) {
+          notifyEvent('war_started', p.new.id);
+        }
+
         load();
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'sanctions' }, () => { 
@@ -441,6 +469,7 @@ export default function War() {
       setBlitzPoll(false);
       pushLog('⚡ حریف بلیتز پیدا شد — نبرد ۹۰ ثانیه‌ای آغاز شد!');
       flash('⚡ حریف پیدا شد! فقط ۹۰ ثانیه مهلت داری!');
+      notifyWarStarted(found, { mode: 'blitz' });
       load();
       openBlitzPlan(found);
     } else {
@@ -462,6 +491,7 @@ export default function War() {
         setBlitzPoll(false);
         pushLog('⚡ حریف بلیتز پیدا شد — نبرد ۹۰ ثانیه‌ای آغاز شد!');
         flash('⚡ حریف پیدا شد! فقط ۹۰ ثانیه مهلت داری!');
+        notifyWarStarted(found, { mode: 'blitz' });
         load();
         openBlitzPlanRef.current?.(found);
       }
@@ -687,6 +717,36 @@ export default function War() {
     return Object.entries(c).sort((a, b) => b[1] - a[1]).slice(0, 3);
   })();
 
+  /* اعلام شروع نبرد در کانال‌ها؛ اگر RPC شناسه نداد، تازه‌ترین نبرد مرتبط را پیدا می‌کنیم. */
+  const notifyWarStarted = async (data, fallback = {}) => {
+    let mid = extractWarMatchId(data);
+    if (!mid) {
+      try {
+        const me = countryRef.current || country;
+        const since = new Date(Date.now() - 10 * 60 * 1000).toISOString();
+        let q = supabase.from('war_matches')
+          .select('id, status, created_at, mode, attacker_country, defender_country')
+          .gte('created_at', since)
+          .order('created_at', { ascending: false })
+          .limit(12);
+        if (fallback.mode) q = q.eq('mode', fallback.mode);
+        if (fallback.defender) q = q.eq('defender_country', fallback.defender);
+        const { data: rows } = await q;
+        const row = (rows || []).find((m) => {
+          if (m.status === 'finished') return false;
+          if (fallback.attacker && me?.id && m.attacker_country !== me.id) return false;
+          if (fallback.defender && m.defender_country !== fallback.defender) return false;
+          if (!fallback.defender && me?.id) {
+            return m.attacker_country === me.id || m.defender_country === me.id;
+          }
+          return true;
+        });
+        mid = row?.id || '';
+      } catch { mid = ''; }
+    }
+    if (mid) notifyEvent('war_started', mid);
+  };
+
   const declareDuel = async () => {
     if (!target) return flash('❌ اول هدف را انتخاب کن');
     setBusy('duel');
@@ -694,6 +754,7 @@ export default function War() {
     setBusy(null);
     if (error) return flash('❌ ' + error.message);
     if (data && data.ok === false) return flash('❌ ' + data.error);
+    notifyWarStarted(data, { defender: target.id });
     pushLog('⚔️ اعلام جنگ به ' + target.name_fa + ' — آژیر سراسری فعال شد');
     flash('🚨 اعلام جنگ! آژیر سراسری پخش شد — نبرد به‌زودی');
     load();

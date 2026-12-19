@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Shield, Zap, Map as MapIcon, Trophy, Swords } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
+import { notifyEvent } from '../../lib/notify';
 import { useAuth } from '../../context/AuthContext';
 import { toFa } from '../../data/countries';
 import { cn } from '../../utils/cn';
@@ -57,6 +58,27 @@ export default function AllianceWarTab({ flash, pushLog }) {
     return `${pad(h)}:${pad(m)}:${pad(s)}`;
   };
 
+  const notifyAllianceWarStarted = async (data) => {
+    const uuidRe = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    const candidates = [
+      typeof data === 'string' ? data : '',
+      data?.war?.id, data?.war_id, data?.warId, data?.id,
+    ];
+    const direct = candidates.find((v) => typeof v === 'string' && uuidRe.test(v));
+    if (direct) { notifyEvent('alliance_war_started', direct); return; }
+    try {
+      if (!myAlliance?.id || !target?.id) return;
+      const { data: row } = await supabase.from('alliance_wars')
+        .select('id, status')
+        .eq('attacker_alliance', myAlliance.id)
+        .eq('defender_alliance', target.id)
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (row?.id && row.status === 'active') notifyEvent('alliance_war_started', row.id);
+    } catch { /* اعلان نباید جریان اصلی را متوقف کند */ }
+  };
+
   const declare = async () => {
     if (!target) return flash('❌ اول اتحاد هدف را انتخاب کن');
     setBusy(true);
@@ -64,6 +86,7 @@ export default function AllianceWarTab({ flash, pushLog }) {
     setBusy(false);
     if (error) return flash('❌ ' + error.message);
     if (data && data.ok === false) return flash('❌ ' + data.error);
+    notifyAllianceWarStarted(data);
     pushLog('⚔️ جنگ اتحادی با قالب ' + format + ' اعلام شد');
     flash('⚔️ جنگ اتحادی اعلام شد! اعضا بجنگند تا امتیاز جمع شود (اعضای برنده: +۲۰۰ WD)');
     load();

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Crosshair, X, Map as MapIcon } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
+import { notifyEvent } from '../../lib/notify';
 import { useAuth } from '../../context/AuthContext';
 import { toFa } from '../../data/countries';
 import { cn } from '../../utils/cn';
@@ -54,6 +55,27 @@ export default function CoordWarTab({ flash, pushLog }) {
   const enemyShots = (b) => (mySide(b) === 'att' ? b.def_shots : b.att_shots) || null;
   const nameOf = (id) => (id === country?.id ? country?.name_fa : targets.find((t) => t.id === id)?.name_fa || '—');
 
+  const notifyCoordWarStarted = async (data) => {
+    const uuidRe = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    const candidates = [
+      typeof data === 'string' ? data : '',
+      data?.battle?.id, data?.battle_id, data?.battleId, data?.id,
+    ];
+    const direct = candidates.find((v) => typeof v === 'string' && uuidRe.test(v));
+    if (direct) { notifyEvent('coord_war_started', direct); return; }
+    try {
+      if (!country?.id || !target?.id) return;
+      const { data: row } = await supabase.from('coord_battles')
+        .select('id, status')
+        .eq('attacker_country', country.id)
+        .eq('defender_country', target.id)
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (row?.id && row.status !== 'finished') notifyEvent('coord_war_started', row.id);
+    } catch { /* اعلان نباید جریان اصلی را متوقف کند */ }
+  };
+
   const start = async () => {
     if (!target) return flash('❌ اول هدف را انتخاب کن');
     setBusy(true);
@@ -61,6 +83,7 @@ export default function CoordWarTab({ flash, pushLog }) {
     setBusy(false);
     if (error) return flash('❌ ' + error.message);
     if (data && data.ok === false) return flash('❌ ' + data.error);
+    notifyCoordWarStarted(data);
     pushLog('🗺 نبرد مختصاتی جدید آغاز شد');
     flash('🗺 نبرد مختصاتی شروع شد — ۳ پایگاهت را مخفیانه بچین!');
     load();
