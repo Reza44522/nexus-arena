@@ -43,30 +43,32 @@ function sendJson(res, status, payload) {
 }
 
 async function readJsonBody(req) {
-  if (req.body !== undefined && req.body !== null) {
-    if (typeof req.body === 'object' && !Buffer.isBuffer(req.body)) return req.body;
-    const s = Buffer.isBuffer(req.body) ? req.body.toString('utf8') : String(req.body);
-    if (s.length > MAX_BODY_BYTES) throw httpError(413, 'payload_too_large');
-    try { return JSON.parse(s); } catch { throw httpError(400, 'invalid_json'); }
-  }
-  const chunks = [];
-  let size = 0;
   try {
+    // روی Vercel بدنهٔ JSON ممکن است پیش از رسیدن به تابع پردازش شده باشد.
+    const pre = req.body;
+    if (pre !== undefined && pre !== null) {
+      if (typeof pre === 'object' && !Buffer.isBuffer(pre)) return pre;
+      const s = Buffer.isBuffer(pre) ? pre.toString('utf8') : String(pre);
+      if (s.length > MAX_BODY_BYTES) throw httpError(413, 'payload_too_large');
+      try { return JSON.parse(s); } catch { throw httpError(400, 'invalid_json'); }
+    }
+    const chunks = [];
+    let size = 0;
     for await (const chunk of req) {
       const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
       size += buf.length;
       if (size > MAX_BODY_BYTES) throw httpError(413, 'payload_too_large');
       chunks.push(buf);
     }
+    const text = Buffer.concat(chunks).toString('utf8').trim();
+    if (!text) throw httpError(400, 'empty_body');
+    try { return JSON.parse(text); } catch { throw httpError(400, 'invalid_json'); }
   } catch (e) {
-    if (e?.status === 413) throw e;
-    // روی Vercel اگر بدنهٔ JSON نامعتبر باشد، پلتفرم جریان درخواست را پیش از
-    // رسیدن به تابع مصرف می‌کند؛ این حالت هم یک درخواست نامعتبر است، نه خطای سرور.
+    if (e?.status === 400 || e?.status === 413) throw e;
+    // هر خطای خواندن/پردازش بدنه (مثلاً بدنهٔ JSON نامعتبر روی Vercel که
+    // پیش از رسیدن به تابع مصرف شده) یک درخواست نامعتبر است، نه خطای سرور.
     throw httpError(400, 'invalid_json');
   }
-  const text = Buffer.concat(chunks).toString('utf8').trim();
-  if (!text) throw httpError(400, 'empty_body');
-  try { return JSON.parse(text); } catch { throw httpError(400, 'invalid_json'); }
 }
 
 function cleanText(v, max) {
