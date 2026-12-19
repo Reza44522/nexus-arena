@@ -1,40 +1,50 @@
 import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import { handleBattleAi } from './server/battleAiCore.js';
+import { handleNotify } from './server/notifyCore.js';
 
-/* میان‌افزار توسعه: در `npm run dev` مسیر /api/battle-ai را مثل Vercel سرو می‌کند.
-   متغیرهای غیر VITE_ (مثل AI_API_KEY) فقط در پروسهٔ سرور Node خوانده می‌شوند
+/* میان‌افزار توسعه: در `npm run dev` مسیرهای /api/battle-ai و /api/notify را مثل Vercel سرو می‌کند.
+   متغیرهای غیر VITE_ (مثل AI_API_KEY و توکن روبیکا) فقط در پروسهٔ سرور Node خوانده می‌شوند
    و هرگز وارد باندل کلاینت نمی‌شوند. */
-function battleAiDevPlugin(mode) {
+function apiDevPlugin(mode) {
   return {
-    name: 'battle-ai-dev-api',
+    name: 'api-dev-server',
     configureServer(server) {
       const env = loadEnv(mode, process.cwd(), '');
       [
         'AI_API_KEY', 'GAPGPT_API_KEY', 'AVALAI_API_KEY',
         'AI_BASE_URL', 'AI_API_BASE_URL', 'AI_MODEL', 'AI_PROVIDER_NAME', 'AI_MAX_TOKENS', 'AI_TIMEOUT_MS',
         'AI_FALLBACK_BASE_URL', 'AI_API_FALLBACK_BASE_URL', 'AI_FALLBACK_API_KEY', 'AI_FALLBACK_MODEL',
-        'SUPABASE_URL', 'SUPABASE_ANON_KEY', 'VITE_SUPABASE_URL', 'VITE_SUPABASE_ANON_KEY',
+        'SUPABASE_URL', 'SUPABASE_ANON_KEY', 'SUPABASE_SERVICE_ROLE_KEY', 'VITE_SUPABASE_URL', 'VITE_SUPABASE_ANON_KEY',
+        'RUBIKA_BOT_TOKEN', 'RUBIKA_CHAT_ID', 'RUBIKA_API_BASE',
+        'TELEGRAM_BOT_TOKEN', 'TELEGRAM_CHANNEL_ID', 'TELEGRAM_API_BASE',
+        'NOTIFY_TIMEOUT_MS',
       ].forEach((k) => {
         if (!process.env[k] && env[k]) process.env[k] = env[k];
       });
 
-      server.middlewares.use('/api/battle-ai', (req, res) => {
-        Promise.resolve(handleBattleAi(req, res)).catch((err) => {
-          console.error('[battle-ai dev]', err);
-          if (!res.headersSent) {
-            res.statusCode = 500;
-            res.setHeader('content-type', 'application/json; charset=utf-8');
-            res.end(JSON.stringify({ ok: false, error: 'internal_error' }));
-          }
+      const routes = [
+        ['/api/battle-ai', handleBattleAi, 'battle-ai'],
+        ['/api/notify', handleNotify, 'notify'],
+      ];
+      for (const [path, handler, label] of routes) {
+        server.middlewares.use(path, (req, res) => {
+          Promise.resolve(handler(req, res)).catch((err) => {
+            console.error(`[${label} dev]`, err);
+            if (!res.headersSent) {
+              res.statusCode = 500;
+              res.setHeader('content-type', 'application/json; charset=utf-8');
+              res.end(JSON.stringify({ ok: false, error: 'internal_error' }));
+            }
+          });
         });
-      });
+      }
     },
   };
 }
 
 export default defineConfig(({ mode }) => ({
-  plugins: [react(), battleAiDevPlugin(mode)],
+  plugins: [react(), apiDevPlugin(mode)],
   server: { port: 3000, host: true },
   build: {
     target: 'es2020',

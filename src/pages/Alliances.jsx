@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Shield, Users, Crown, Plus, LogOut, Trash2, Package, X, UserX, HeartHandshake, Megaphone, Warehouse, Pencil, TrendingUp, ShieldCheck } from 'lucide-react';
 import { supabase } from '../lib/supabase';
+import { notifyEvent } from '../lib/notify';
 import { useAuth } from '../context/AuthContext';
 import { RESOURCES, fmtNum, toFa } from '../data/countries';
 import { cn } from '../utils/cn';
@@ -109,6 +110,9 @@ export default function Alliances() {
     // نماد را جدا ذخیره کن
     const { data: created } = await supabase.from('alliances').select('id').eq('leader_id', user.id).order('created_at', { ascending: false }).limit(1).maybeSingle();
     if (created) await supabase.rpc('update_alliance', { p_alliance_id: created.id, p_name: null, p_description: null, p_emblem: fEmblem });
+    // 📣 اعلام اتحاد جدید در کانال‌های رسمی (بعد از ثبت نماد تا پیام کامل باشد)
+    const allianceId = created?.id || data?.id || data?.alliance_id || null;
+    if (allianceId) notifyEvent('alliance_created', allianceId);
     setShowCreate(false); setFName(''); setFDesc(''); setFEmblem('🛡️');
     flash('✅ اتحاد ساخته شد — تو لیدر هستی! 👑');
     load();

@@ -6,6 +6,7 @@ import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
 import { analyzeBattle } from '../lib/battleEngine';
 import { isAiBattleMode, requestBattleAi, requestBattleJudge, persistBattleReport, normalizeReport, reportForSide } from '../lib/battleAi';
+import { notifyEvent } from '../lib/notify';
 import AllianceWarTab from '../components/war/AllianceWarTab';
 import CoordWarTab from '../components/war/CoordWarTab';
 import WarLiveMap from '../components/war/WarLiveMap';
@@ -248,6 +249,20 @@ export default function War() {
   // به‌روزرسانی Refs برای استفاده در closure ها
   const pushLog = (m) => setLog((L) => [...L.slice(-40), { t: new Date().toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }), m }]);
 
+  /* 📣 اعلام نبردهای تازه‌تمام‌شده در کانال‌های رسمی (روبیکا/تلگرام)، بدون بلاک‌کردن UI.
+     فقط نبردهایی که حداکثر ۱۰ دقیقه پیش تمام شده‌اند؛ سرور هم تازگی (۶۰ دقیقه) و
+     دسترسی کاربر را بررسی و ضدتکرار را در دیتابیس اعمال می‌کند. */
+  const announceFinishedMatches = (rows) => {
+    if (!Array.isArray(rows)) return;
+    const cutoff = Date.now() - 10 * 60 * 1000;
+    for (const m of rows) {
+      if (!m?.id || m.status !== 'finished') continue;
+      const ts = m.finished_at ? new Date(m.finished_at).getTime() : 0;
+      if (!ts || ts < cutoff) continue;
+      notifyEvent('war_finished', m.id);
+    }
+  };
+
   const load = async () => {
     if (!user?.id) return;
     // جلوگیری از بازنویسی داده‌های تازه با پاسخ‌های قدیمی‌ترِ درخواست‌های هم‌زمان
@@ -263,7 +278,13 @@ export default function War() {
         .order('created_at', { ascending: false })
         .limit(80)
       : Promise.resolve({ data: [] });
-    const [prRes, tgRes, mRes, tRes, sRes, saRes, invRes, myRes] = await Promise.all([
+    // نبردهای تازه‌تمام‌شده (برای اعلام در کانال‌ها؛ مستقل از اینکه در ۶۰ ردیف آخر باشند)
+    const recentFinQuery = supabase.from('war_matches').select('id, status, finished_at')
+      .eq('status', 'finished')
+      .gte('finished_at', new Date(Date.now() - 10 * 60 * 1000).toISOString())
+      .order('finished_at', { ascending: false })
+      .limit(20);
+    const [prRes, tgRes, mRes, tRes, sRes, saRes, invRes, myRes, finRes] = await Promise.all([
       supabase.from('profiles').select('war_dollars').eq('id', user.id).single(),
       supabase.from('player_countries').select('id, name_fa, name_en, flag, user_id').neq('user_id', user.id),
       supabase.from('war_matches').select('*').order('created_at', { ascending: false }).limit(60),
@@ -272,6 +293,7 @@ export default function War() {
       supabase.from('sanctions').select('*').order('created_at', { ascending: false }).limit(20),
       supabase.from('military_inventory').select('country_id, name, power, qty'),
       myMatchesQuery,
+      recentFinQuery,
     ]);
     if (seq !== loadSeqRef.current) return;
     setWd(prRes.data?.war_dollars ?? 0);
@@ -279,6 +301,7 @@ export default function War() {
     setTargets(tgRes.data || []);
     const ms = mRes.data || [];
     setMatches(ms);
+    announceFinishedMatches(finRes?.data || []);
     setMyMatches(Array.isArray(myRes?.data) ? myRes.data : []);
     setTours(tRes.data || []);
     setSettings(sRes.data || null);

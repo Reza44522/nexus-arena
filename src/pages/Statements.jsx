@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ScrollText, Image as ImageIcon, X, Trash2, Stamp, Landmark } from 'lucide-react';
 import { supabase } from '../lib/supabase';
+import { notifyEvent } from '../lib/notify';
 import { useAuth } from '../context/AuthContext';
 import { cn } from '../utils/cn';
 
@@ -73,6 +74,21 @@ export default function Statements() {
     setBusy(false);
     if (error) return flash('❌ ' + error.message);
     if (data && data.ok === false) return flash('❌ ' + data.error);
+    // 📣 اعلام بیانیه در کانال‌های رسمی (بدون بلاک‌کردن رابط کاربری)
+    (async () => {
+      let statementId = data?.id || data?.statement_id || null;
+      if (!statementId) {
+        const { data: last } = await supabase
+          .from('statements')
+          .select('id')
+          .eq('user_id', user.id)
+          .order('created_at', { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        statementId = last?.id || null;
+      }
+      if (statementId) notifyEvent('statement_created', statementId);
+    })();
     setShowForm(false);
     setTitle(''); setBody(''); setPhoto(null); setPreview(null);
     flash('✅ بیانیه رسمی شما منتشر شد');

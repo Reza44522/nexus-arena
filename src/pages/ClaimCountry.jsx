@@ -6,6 +6,7 @@ import 'leaflet/dist/leaflet.css';
 import * as topojson from 'topojson-client';
 import { Globe2, CheckCircle2, Landmark, Users, Ruler, ArrowRight, ShieldCheck, MapPin } from 'lucide-react';
 import { supabase } from '../lib/supabase';
+import { notifyEvent } from '../lib/notify';
 import { useAuth } from '../context/AuthContext';
 import { getCountryInfo, CABINET_ROLES, fmtNum, flagFromNumeric } from '../data/countries';
 import { cn } from '../utils/cn';
@@ -170,6 +171,19 @@ export default function ClaimCountry() {
     setBusy(false);
     if (error) return flash('❌ ' + error.message);
     if (data && data.ok === false) return flash('❌ ' + data.error);
+    // 📣 اعلام انتخاب کشور در کانال‌های رسمی (بدون بلاک‌کردن رابط کاربری)
+    (async () => {
+      let countryId = data?.id || data?.country_id || data?.country?.id || null;
+      if (!countryId) {
+        const { data: row } = await supabase
+          .from('player_countries')
+          .select('id')
+          .eq('user_id', user.id)
+          .maybeSingle();
+        countryId = row?.id || null;
+      }
+      if (countryId) notifyEvent('country_claimed', countryId);
+    })();
     flash('✅ کشور تو ثبت شد!');
     navigate('/country');
   };

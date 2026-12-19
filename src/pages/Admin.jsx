@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '../context/AuthContext';
 import { supabase } from '../lib/supabase';
+import { notifyEvent } from '../lib/notify';
 import PageWrapper from '../components/ui/PageWrapper';
 import GlassCard from '../components/ui/GlassCard';
 import Badge from '../components/ui/Badge';
@@ -145,6 +146,8 @@ export default function Admin() {
   const forceResolve = (id) => run('fr' + id, async () => {
     const { data, error } = await supabase.rpc('admin_force_resolve', { p_id: id });
     flash(error ? '❌ ' + error.message : data?.ok === false ? '❌ ' + data.error : '✅ نبرد به‌صورت اجباری حل شد');
+    // 📣 اعلام پایان نبرد در کانال‌های رسمی (سرور خودش وضعیت finished و تازگی را بررسی می‌کند)
+    if (!error && data?.ok !== false) notifyEvent('war_finished', id);
     loadWar();
   });
   const finishAlliance = (id) => run('fa' + id, async () => {
