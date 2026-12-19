@@ -161,7 +161,8 @@ async function callApi(base, token, method, body, redact) {
     throw new Error(redact(`${method}: ${st}${msg ? ` — ${msg}` : ''}`));
   }
   const inner = data.data && typeof data.data === 'object' ? data.data : {};
-  if (method === 'updateBotEndpoints' && inner.status && inner.status !== 'OK') {
+  // پاسخ موفق updateBotEndpoints در API روبیکا {status:"OK", data:{status:"Done"}} است.
+  if (method === 'updateBotEndpoints' && inner.status && !['OK', 'DONE'].includes(String(inner.status).toUpperCase())) {
     throw new Error(redact(`${method}: ${inner.status}`));
   }
   return inner;
