@@ -1,8 +1,11 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Mail, Lock, LogIn, Eye, EyeOff, Zap, Users, Shield, Activity, Server, Gamepad2 } from 'lucide-react';
+import { Mail, Lock, LogIn, Eye, EyeOff, Zap, Users, Shield, Activity, Server, Gamepad2, LockKeyhole, ShieldAlert } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useSeason } from '../context/SeasonContext';
+import AdminLoginBox from '../components/AdminLoginBox';
+import { formatJalali } from '../utils/jalali';
 import { cn } from '../utils/cn';
 
 /* گوشه‌های بریده‌شده سایبری */
@@ -19,7 +22,8 @@ const Spinner = () => (
 
 /* ─────────── Login v7 — Holographic Gate ─────────── */
 export default function Login() {
-  const { login } = useAuth();
+  const { login, isAdmin } = useAuth();
+  const season = useSeason();
   const navigate = useNavigate();
   const location = useLocation();
   const [form, setForm] = useState({ email: '', password: '' });
@@ -44,6 +48,89 @@ export default function Login() {
       setLoading(false);
     }
   };
+
+  /* 🔒 ورود بازیکنان بسته است (سیزن بسته/پایان‌یافته یا ورود غیرفعال) */
+  if (season.loaded && !season.loginAllowed) {
+    return (
+      <div className="relative flex min-h-screen items-center justify-center overflow-hidden px-4 py-16">
+        <div className="pointer-events-none absolute inset-0">
+          <div className="absolute -top-40 left-1/2 h-[420px] w-[820px] -translate-x-1/2 rounded-full bg-rose-500/10 blur-[130px]" />
+          <div className="absolute bottom-10 right-10 h-64 w-64 rounded-full bg-fuchsia-600/10 blur-[100px]" />
+        </div>
+
+        <motion.div
+          initial={{ opacity: 0, y: 34 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+          className={cn('relative w-full max-w-md border border-rose-400/25 bg-[#070b18]/85 p-8 backdrop-blur-2xl', CLIP)}
+        >
+          <span className="pointer-events-none absolute left-2 top-2 h-4 w-4 border-l-2 border-t-2 border-rose-400/60" />
+          <span className="pointer-events-none absolute bottom-2 right-2 h-4 w-4 border-b-2 border-r-2 border-fuchsia-400/60" />
+
+          <div className="mb-6 flex items-center justify-between border-b border-white/10 pb-3 font-display text-[9px] uppercase tracking-[0.3em] text-slate-500">
+            <span className="flex items-center gap-2 text-rose-300">
+              <ShieldAlert size={12} /> وضعیت سیزن: {season.statusLabel}
+            </span>
+            <span>NEXUS // LOCKED</span>
+          </div>
+
+          <div className="mb-5 flex flex-col items-center text-center">
+            <div className="relative mb-4 h-16 w-16">
+              <span className="absolute inset-0 rounded-2xl bg-rose-500/25 blur-[12px]" />
+              <div className={cn('relative grid h-16 w-16 place-items-center bg-gradient-to-br from-rose-500 to-fuchsia-600', CLIP_SM)}>
+                <LockKeyhole className="h-8 w-8 text-slate-950" />
+              </div>
+            </div>
+            <h1 className="font-display text-2xl font-black tracking-[0.08em] text-white">
+              ورود به <span className="text-gradient">آرنا بسته است</span>
+            </h1>
+            <p className="mt-3 text-sm font-bold leading-7 text-rose-200">{season.closedMessage}</p>
+            {season.status === 'ended' && season.season?.ends_at && (
+              <p className="mt-2 text-[11px] text-slate-400">⏹ پایان سیزن: {formatJalali(season.season.ends_at)}</p>
+            )}
+          </div>
+
+          <div className="mb-4 grid grid-cols-2 gap-2 text-center text-[11px]">
+            <div className={cn('rounded-xl border p-2.5 font-bold', season.registrationAllowed ? 'border-emerald-400/25 bg-emerald-400/10 text-emerald-300' : 'border-white/10 bg-white/5 text-slate-400')}>
+              ثبت‌نام: {season.registrationAllowed ? 'باز' : 'بسته'}
+            </div>
+            <div className="rounded-xl border border-rose-400/25 bg-rose-400/10 p-2.5 font-bold text-rose-300">
+              ورود بازیکنان: بسته
+            </div>
+          </div>
+
+          {isAdmin ? (
+            <Link
+              to="/admin"
+              className={cn('flex w-full items-center justify-center gap-2 bg-gradient-to-r from-cyan-400 to-fuchsia-500 py-3 font-display text-xs font-black text-slate-950', CLIP_SM)}
+            >
+              <Shield size={15} /> ورود به پنل مدیریت
+            </Link>
+          ) : (
+            <AdminLoginBox
+              tone="cyan"
+              defaultOpen
+              onSuccess={() => navigate('/admin', { replace: true })}
+            />
+          )}
+
+          <p className="mt-5 text-center text-xs text-slate-500">
+            <Link to="/" className="font-bold text-cyan-300 transition hover:text-cyan-200">
+              بازگشت به صفحه اصلی
+            </Link>
+            {season.registrationAllowed && (
+              <>
+                {' • '}
+                <Link to="/register" className="font-bold text-fuchsia-300 transition hover:text-fuchsia-200">
+                  ثبت‌نام
+                </Link>
+              </>
+            )}
+          </p>
+        </motion.div>
+      </div>
+    );
+  }
 
   return (
     <div className="relative flex min-h-screen items-center justify-center overflow-hidden px-4 py-16">

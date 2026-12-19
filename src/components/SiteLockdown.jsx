@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { LockKeyhole, ShieldCheck, LogIn, X, Loader2, Wrench, LogOut } from 'lucide-react';
+import { motion } from 'framer-motion';
+import { LockKeyhole, Wrench, LogOut } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
 import DateTimeBadge from './ui/DateTimeBadge';
+import AdminLoginBox from './AdminLoginBox';
 
 /* تبدیل اعداد به فارسی */
 const toFa = (n) => String(n).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[d]);
@@ -20,11 +21,6 @@ export default function SiteLockdown() {
   const [settings, setSettings] = useState(null);
   const [loaded, setLoaded] = useState(false);
   const [now, setNow] = useState(() => Date.now());
-  const [adminOpen, setAdminOpen] = useState(false);
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState('');
   const [splashDone, setSplashDone] = useState(false);
   const lockSoundPlayedRef = useRef(false);
 
@@ -157,38 +153,6 @@ export default function SiteLockdown() {
       }).format(new Date(settings.lock_until))
     : null;
 
-  /* 🔐 ورود مخصوص ادمین */
-  const handleAdminLogin = async (e) => {
-    e.preventDefault();
-    setErr('');
-    setBusy(true);
-    try {
-      const { data, error } = await supabase.auth.signInWithPassword({
-        email: email.trim().toLowerCase(),
-        password,
-      });
-      if (error) {
-        setErr('ایمیل یا رمز اشتباه است');
-        return;
-      }
-      const { data: prof } = await supabase
-        .from('profiles')
-        .select('role, deleted_at')
-        .eq('id', data.user.id)
-        .maybeSingle();
-
-      if (!prof || prof.deleted_at || prof.role !== 'admin') {
-        await supabase.auth.signOut();
-        setErr('⛔ فقط ادمین می‌تواند در زمان قفل سایت وارد شود');
-        return;
-      }
-    } catch {
-      setErr('خطایی رخ داد، دوباره تلاش کن');
-    } finally {
-      setBusy(false);
-    }
-  };
-
   return (
     <div className="fixed inset-0 z-[20000] overflow-y-auto bg-[#050510]">
       <style>{`@keyframes stripe-move { to { background-position: 24px 0; } }`}</style>
@@ -270,55 +234,7 @@ export default function SiteLockdown() {
         </div>
 
         {/* 🔐 ورود مخصوص ادمین */}
-        <div className="w-full">
-          <button
-            onClick={() => setAdminOpen((v) => !v)}
-            className="flex w-full items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/5 py-2.5 text-xs font-bold text-slate-300 transition hover:bg-white/10 hover:text-white"
-          >
-            {adminOpen ? <X size={14} /> : <ShieldCheck size={14} className="text-amber-300" />}
-            {adminOpen ? 'بستن' : 'ورود مخصوص ادمین'}
-          </button>
-
-          <AnimatePresence>
-            {adminOpen && (
-              <motion.form
-                initial={{ opacity: 0, height: 0 }}
-                animate={{ opacity: 1, height: 'auto' }}
-                exit={{ opacity: 0, height: 0 }}
-                onSubmit={handleAdminLogin}
-                className="overflow-hidden"
-              >
-                <div className="mt-2 space-y-2 rounded-2xl border border-amber-500/30 bg-[#0b0714]/90 p-4">
-                  <input
-                    type="email"
-                    required
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="ایمیل ادمین"
-                    className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm text-white placeholder:text-slate-500 focus:border-amber-400/50 focus:outline-none"
-                  />
-                  <input
-                    type="password"
-                    required
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="رمز عبور"
-                    className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm text-white placeholder:text-slate-500 focus:border-amber-400/50 focus:outline-none"
-                  />
-                  {err && <p className="text-xs font-bold text-red-400">{err}</p>}
-                  <button
-                    type="submit"
-                    disabled={busy}
-                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-amber-500 to-red-500 py-2.5 text-sm font-black text-slate-950 transition hover:brightness-110 disabled:opacity-50"
-                  >
-                    {busy ? <Loader2 size={15} className="animate-spin" /> : <LogIn size={15} />}
-                    ورود ادمین
-                  </button>
-                </div>
-              </motion.form>
-            )}
-          </AnimatePresence>
-        </div>
+        <AdminLoginBox tone="amber" />
 
         {/* خروج کاربر عادی لاگین‌کرده */}
         {user && (

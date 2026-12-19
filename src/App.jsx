@@ -13,6 +13,8 @@ import PrivateCallOverlay from './components/calls/PrivateCallOverlay';
 import FriendMessagePopup from './components/FriendMessagePopup';
 import GlobalWarAlert from './components/GlobalWarAlert';
 import SiteLockdown from './components/SiteLockdown';
+import SeasonAccessGate from './components/SeasonAccessGate';
+import SeasonStatusBar from './components/SeasonStatusBar';
 import SiteLockControl from './components/admin/SiteLockControl';
 import MarketAdmin from './components/admin/MarketControl';
 // layout
@@ -309,6 +311,7 @@ export default function App() {
   return (
     <div className="relative flex min-h-screen flex-col">
       <SiteLockdown />
+      <SeasonAccessGate />
       <BanChecker />
       <DeletedAccountGuard />
       <SpyRadarAlert />
@@ -328,6 +331,7 @@ export default function App() {
       <Particles count={56} />
       <ScrollProgress />
       <ScrollToTop />
+      <SeasonStatusBar />
       <Navbar />
       <main className="flex-1">
         <ErrorBoundary>

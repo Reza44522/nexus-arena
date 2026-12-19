@@ -3,9 +3,11 @@ import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
   User, Mail, Lock, KeyRound, Eye, EyeOff, ShieldCheck, ScrollText,
-  HeartHandshake, UserX, Scale, Swords,
+  HeartHandshake, UserX, Scale, Swords, LockKeyhole, ShieldAlert,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useSeason } from '../context/SeasonContext';
+import { formatJalali } from '../utils/jalali';
 import { cn } from '../utils/cn';
 
 /* گوشه‌های بریده‌شده سایبری */
@@ -36,6 +38,8 @@ const Spinner = () => (
 /* ─────────── Register v7 — Holographic Gate + Mission Briefing ─────────── */
 export default function Register() {
   const { register } = useAuth();
+  const season = useSeason();
+  const registrationClosed = season.loaded && !season.registrationAllowed;
   const navigate = useNavigate();
   const [form, setForm] = useState({ name: '', email: '', password: '', confirm: '' });
   const [error, setError] = useState('');
@@ -160,6 +164,33 @@ export default function Register() {
             )}
           </motion.div>
 
+          {registrationClosed ? (
+            <div className="space-y-4 py-2 text-center">
+              <div className="mx-auto grid h-16 w-16 place-items-center rounded-2xl border border-rose-400/30 bg-gradient-to-br from-rose-500/20 to-fuchsia-500/10">
+                <LockKeyhole className="h-8 w-8 text-rose-300" />
+              </div>
+              <div>
+                <h2 className="font-display text-lg font-black text-white">ثبت‌نام در حال حاضر بسته است</h2>
+                <p className="mt-2 text-sm font-bold leading-7 text-rose-200">{season.closedMessage}</p>
+              </div>
+              <div className="flex items-center justify-center gap-2 text-[11px] font-bold text-slate-400">
+                <ShieldAlert size={13} className="text-rose-300" />
+                وضعیت سیزن: <span className="text-rose-200">{season.statusLabel}</span>
+              </div>
+              {season.status === 'waiting' && season.season?.starts_at && (
+                <p className="text-[11px] text-amber-200/80">⏳ شروع سیزن: {formatJalali(season.season.starts_at)}</p>
+              )}
+              {season.status === 'ended' && season.season?.ends_at && (
+                <p className="text-[11px] text-slate-400">⏹ پایان سیزن: {formatJalali(season.season.ends_at)}</p>
+              )}
+              <div className="flex flex-wrap items-center justify-center gap-3 pt-2 text-xs">
+                <Link to="/login" className="font-bold text-cyan-300 transition hover:text-cyan-200">ورود به حساب</Link>
+                <span className="text-slate-700">|</span>
+                <Link to="/" className="font-bold text-slate-400 transition hover:text-white">صفحه اصلی</Link>
+              </div>
+            </div>
+          ) : (
+          <>
           {/* فرم */}
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
@@ -295,6 +326,8 @@ export default function Register() {
               وارد شو
             </Link>
           </p>
+          </>
+          )}
         </motion.div>
 
         {/* ─────────── پنل بریفینگ قوانین ─────────── */}

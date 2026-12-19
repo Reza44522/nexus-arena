@@ -15,12 +15,13 @@ import TournamentsTab from '../components/admin/TournamentsTab';
 import NewsModerationTab from '../components/admin/NewsModerationTab';
 import GroupsTab from '../components/admin/GroupsTab';
 import SiteLockControl from '../components/admin/SiteLockControl';
+import SeasonControl from '../components/admin/SeasonControl';
 import WarControlTab from '../components/admin/WarControlTab';
 import SpySettingsTab from '../components/admin/SpySettingsTab';
 import MarketAdmin from '../components/admin/MarketControl';
 import { toFa, fmtNum } from '../data/countries';
 import { cn } from '../utils/cn';
-import { Activity, Users, Shield, Swords, Search, Snowflake, Trophy, Banknote, Bell, Lock, Newspaper, Layers, Trash2, Eye, Zap, Skull, Clock, Globe, Ticket, Tv, Coins, Flame, TrendingUp, Radar, ShoppingCart } from 'lucide-react';
+import { Activity, Users, Shield, Swords, Search, Snowflake, Trophy, Banknote, Bell, Lock, Newspaper, Layers, Trash2, Eye, Zap, Skull, Clock, Globe, Ticket, Tv, Coins, Flame, TrendingUp, Radar, ShoppingCart, CalendarClock } from 'lucide-react';
 
 const CLIP = '[clip-path:polygon(0_0,calc(100%-18px)_0,100%_18px,100%_100%,18px_100%,0_calc(100%-18px))]';
 const CLIP_SM = '[clip-path:polygon(0_0,calc(100%-10px)_0,100%_10px,100%_100%,10px_100%,0_calc(100%-10px))]';
@@ -55,6 +56,7 @@ const SIDEBAR = [
   ]},
   { g: 'سیستم', items: [
     { id: 'notify', label: 'اعلانات', icon: Bell },
+    { id: 'season', label: 'مدیریت سیزن', icon: CalendarClock },
     { id: 'lock', label: 'قفل سایت', icon: Lock },
     { id: 'reset', label: 'ریست تست', icon: Trash2 },
   ]},
@@ -474,6 +476,7 @@ export default function Admin() {
             {activeTab === 'reports' && <ReportsTab />}
             {activeTab === 'tickets' && <TicketsTab />}
             {activeTab === 'stream' && <StreamControlTab />}
+            {activeTab === 'season' && <SeasonControl />}
             {activeTab === 'lock' && <SiteLockControl />}
             {activeTab === 'tournaments' && <TournamentsTab />}
             {activeTab === 'news' && <NewsModerationTab />}

@@ -4,7 +4,7 @@
    ───────────────────────────────────────────────────────────────────
    کارهایی که این اسکریپت انجام می‌دهد:
      1) getMe — بررسی اتصال و نمایش هویت بات
-     2) setCommands — ثبت دستور /start برای نمایش در منوی بات
+     2) setCommands — ثبت دستورهای /start و /admin برای نمایش در منوی بات
      3) updateBotEndpoints — ثبت آدرس وب‌هوک برای:
           • ReceiveUpdate          (پیام‌های ورودی مثل /start و StartedBot)
           • ReceiveInlineMessage   (کلیک روی دکمه‌های شیشه‌ای بررسی عضویت و لینک سایت/کانال)
@@ -34,6 +34,7 @@ const MIN_SECRET_LENGTH = 16;
 const ENDPOINT_TYPES = ['ReceiveUpdate', 'ReceiveInlineMessage'];
 const COMMANDS = [
   { command: 'start', description: 'شروع ربات و دریافت لینک ورود به سایت بازی' },
+  { command: 'admin', description: 'ورود ادمین و مدیریت سیزن' },
 ];
 
 function loadEnvLocal() {

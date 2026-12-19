@@ -20,24 +20,32 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [profileLoading, setProfileLoading] = useState(false);
 
   const loadProfile = async (userId) => {
-    const { data, error } = await supabase
-      .from('profiles')
-      .select('*')
-      .eq('id', userId)
-      .is('deleted_at', null)
-      .single();
-    if (!error && data) {
-      // انقضای محدودیت فقط به‌صورت نمایشی محاسبه می‌شود؛ تغییر واقعی در دیتابیس توسط expire_bans انجام می‌شود.
-      if (data.status !== 'active' && data.restrict_until && new Date(data.restrict_until) < new Date()) {
-        const local = { ...data, status: 'active', restrict_until: null, restrict_reason: null };
-        setProfile(local);
-        return local;
+    setProfileLoading(true);
+    try {
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('*')
+        .eq('id', userId)
+        .is('deleted_at', null)
+        .single();
+      if (!error && data) {
+        // انقضای محدودیت فقط به‌صورت نمایشی محاسبه می‌شود؛ تغییر واقعی در دیتابیس توسط expire_bans انجام می‌شود.
+        if (data.status !== 'active' && data.restrict_until && new Date(data.restrict_until) < new Date()) {
+          const local = { ...data, status: 'active', restrict_until: null, restrict_reason: null };
+          setProfile(local);
+          return local;
+        }
+        setProfile(data);
       }
-      setProfile(data);
+      return data;
+    } catch {
+      return null;
+    } finally {
+      setProfileLoading(false);
     }
-    return data;
   };
 
   useEffect(() => {
@@ -65,6 +73,7 @@ export function AuthProvider({ children }) {
       } else if (event === 'SIGNED_OUT') {
         setUser(null);
         setProfile(null);
+        setProfileLoading(false);
       }
     });
     return () => subscription.unsubscribe();
@@ -108,6 +117,9 @@ export function AuthProvider({ children }) {
     });
     if (error) {
       if (error.message.includes('already registered')) return { ok: false, error: 'این ایمیل قبلاً ثبت شده است' };
+      if (/season_registration_closed|registration is closed/i.test(error.message || '')) {
+        return { ok: false, error: 'سیزن در حال حاضر غیرفعال است.' };
+      }
       return { ok: false, error: error.message };
     }
     // اگر هیچ ادمینی در سیستم نباشد، اولین کاربر توسط تابع امن دیتابیس مالک می‌شود.
@@ -124,8 +136,59 @@ export function AuthProvider({ children }) {
       email: email.trim().toLowerCase(),
       password,
     });
-    if (error) return { ok: false, error: 'ایمیل یا رمز اشتباه است' };
+    if (error) {
+      if (/season_login_closed|login is closed/i.test(error.message || '')) {
+        return { ok: false, error: 'سیزن در حال حاضر غیرفعال است.' };
+      }
+      if (error.status === 400 || /invalid login credentials/i.test(error.message || '')) {
+        return { ok: false, error: 'ایمیل یا رمز اشتباه است' };
+      }
+      return { ok: false, error: 'ورود در حال حاضر ممکن نیست؛ لطفاً دوباره تلاش کن' };
+    }
     return { ok: true, user: data.user };
+  };
+
+  /* ورود ادمین — کاملاً مستقل از وضعیت سیزن (Trigger دیتابیس ادمین را در هر وضعیتی می‌پذیرد) */
+  const loginAdmin = async ({ email, password }) => {
+    const cleanEmail = String(email || '').trim().toLowerCase();
+    if (!cleanEmail || !password) {
+      return { ok: false, code: 'invalid_credentials', error: 'ایمیل و رمز عبور را وارد کن' };
+    }
+    const { data, error } = await supabase.auth.signInWithPassword({ email: cleanEmail, password });
+    if (error) {
+      const badCreds = error.status === 400 || /invalid login credentials/i.test(error.message || '');
+      if (badCreds) return { ok: false, code: 'invalid_credentials', error: 'ایمیل یا رمز اشتباه است' };
+      return { ok: false, code: 'blocked', error: 'ورود ادمین ممکن نشد؛ اگر بازیکن هستید، سیزن در حال حاضر غیرفعال است.' };
+    }
+    const su = data?.user;
+    if (!su) return { ok: false, code: 'blocked', error: 'ورود ادمین ممکن نشد؛ دوباره تلاش کن' };
+    try {
+      const { data: prof, error: profErr } = await supabase
+        .from('profiles')
+        .select('role, deleted_at')
+        .eq('id', su.id)
+        .maybeSingle();
+      if (profErr) {
+        await supabase.auth.signOut().catch(() => {});
+        setUser(null);
+        setProfile(null);
+        return { ok: false, code: 'blocked', error: 'بررسی دسترسی ادمین ممکن نشد؛ دوباره تلاش کن' };
+      }
+      if (!prof || prof.deleted_at || prof.role !== 'admin') {
+        await supabase.auth.signOut().catch(() => {});
+        setUser(null);
+        setProfile(null);
+        return { ok: false, code: 'not_admin', error: '⛔ فقط ادمین می‌تواند وارد شود' };
+      }
+      setUser(su);
+      await loadProfile(su.id);
+      return { ok: true, user: su };
+    } catch {
+      await supabase.auth.signOut().catch(() => {});
+      setUser(null);
+      setProfile(null);
+      return { ok: false, code: 'blocked', error: 'خطایی رخ داد، دوباره تلاش کن' };
+    }
   };
 
   const logout = async () => {
@@ -267,8 +330,8 @@ export function AuthProvider({ children }) {
 
   const value = useMemo(
     () => ({
-      user, profile, loading,
-      login, register, logout, updateProfile,
+      user, profile, loading, profileLoading,
+      login, loginAdmin, register, logout, updateProfile,
       getAllUsers, deleteUser, promoteUser,
       moderateUser, sendNotification,
       sendFriendRequest, respondFriendRequest, removeFriend,
@@ -276,7 +339,7 @@ export function AuthProvider({ children }) {
       isAdmin: profile?.role === 'admin',
       isOwner: profile?.is_owner === true,
     }),
-    [user, profile, loading]
+    [user, profile, loading, profileLoading]
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

@@ -1,6 +1,6 @@
 # اسکریپت‌های Supabase — NEXUS ARENA
 
-این پوشه شامل نه اسکریپت SQL است که **خودت** در پنل Supabase اجرا می‌کنی.
+این پوشه شامل یازده اسکریپت SQL است که **خودت** در پنل Supabase اجرا می‌کنی.
 هیچ اتصال خودکاری به دیتابیس تو وجود ندارد؛ فقط کد آماده است.
 
 ## نحوه اجرا (مهم)
@@ -8,7 +8,7 @@
 1. به **Supabase Dashboard** برو → پروژه‌ات را باز کن.
 2. از منوی چپ **SQL Editor** را بزن.
 3. محتوای فایل را کامل کپی کن، در ادیتور بچسبان و **Run** بزن.
-4. فایل‌ها را به همین ترتیب اجرا کن (۱ → ۲ → ۳ → ۴ → ۵ → ۶ → ۷ → ۸ → ۹).
+4. فایل‌ها را به همین ترتیب اجرا کن (۱ → ۲ → ۳ → ۴ → ۵ → ۶ → ۷ → ۸ → ۹ → ۱۰ → ۱۱).
 
 > همه فایل‌ها **idempotent** هستند؛ اگر دوبار اجرا کنی خطا نمی‌دهد.
 > قبل از اجرا، ترجیحاً از دیتابیس **Backup** بگیر
@@ -237,6 +237,68 @@ column "info_leaked" of relation "spy_ops" does not exist
 
 ---
 
+## ۱۰) `10_season_management.sql` — مدیریت سیزن (Season Management)
+
+این فایل کامل مدیریت سیزن را در دیتابیس و Auth اعمال می‌کند:
+
+- جدول تک‌ردیفی `season_settings` (ردیف `id = 1`): نام سیزن، حالت دستی
+  (`auto` / `closed`)، `starts_at`، `ends_at`، `duration_seconds`،
+  `registration_open`، `login_open`، `closed_message` و اطلاعات ویرایش.
+  مقدار اولیه، سایت را باز و فعال نگه می‌دارد.
+- محاسبهٔ وضعیت مؤثر (`active` / `waiting` / `ended` / `closed`) با تابع
+  `nx_season_status` و `nx_season_state` و توابع کمکی
+  `nx_season_registration_allowed` / `nx_season_login_allowed` /
+  `nx_season_data_allowed`.
+- **تریگرهای Auth** روی `auth.users` (ثبت‌نام) و `auth.sessions` (ورود):
+  - وقتی ثبت‌نام بسته است، ثبت‌نام بازیکن جدید رد می‌شود
+    (`season_registration_closed`).
+  - وقتی ورود بسته است (یا سیزن `waiting`/`ended`/`closed` است و ورود باز
+    نیست)، سشن جدید برای بازیکن غیرادمین رد می‌شود (`season_login_closed`).
+  - **ادمین‌ها در هر وضعیتی آزادند** (`profiles.role = 'admin'` و حذف‌نشده)؛
+    پس ورود ادمین مستقل از وضعیت سیزن است.
+- RPC امن `admin_update_season(p_patch)` (فقط ادمین) برای:
+  - `start_now` / `end_now` / `close` / `reopen`
+  - `toggle_registration` / `toggle_login`
+  - `save` با `starts_at` / `ends_at` / `duration_seconds` / `season_name` /
+    `closed_message`
+  - هر تغییر در `admin_audit_log` ثبت می‌شود و اگر ورود بسته شود، سشن
+    بازیکنان فعلی (به‌جز ادمین‌ها) باطل می‌شود.
+- RLS **Restrictive** روی جدول‌های اصلی بازی: هنگام `waiting`/`ended`/`closed`
+  یا بسته‌بودن ورود بازیکنان، بازیکن عادی و مهمان حتی با توکن معتبر به داده‌ها
+  دسترسی ندارند؛ ادمین همیشه آزاد است و جدول‌های محتوایی (`site_settings`،
+  `news_posts`، `tournaments`، ...) و `season_settings` (برای نمایش وضعیت در
+  صفحات عمومی) مستثنا هستند.
+
+> ⚠️ ترتیب مهم است: این فایل باید **بعد از ۰۱ تا ۰۹** و **قبل از فایل ۱۱** اجرا
+> شود. تریگرهای Auth فقط وقتی نصب می‌شوند که `auth.users` و `auth.sessions`
+> وجود داشته باشند؛ در غیر این صورت اسکریپت با خطای واضح متوقف می‌شود تا
+> بی‌سروصدا قفل نشود.
+
+## ۱۱) `11_bot_admin.sql` — پنل ادمین ربات روبیکا (Bot Admin Panel)
+
+پیش‌نیاز: فایل ۱۰ اجرا شده باشد. این فایل:
+
+- جدول‌های داخلی `bot_admin_login_state` (وضعیت ورود دو مرحله‌ای ایمیل→رمز،
+  فقط ایمیل رمزنگاری‌شده)، `bot_admin_sessions` (فقط hash نشست) و
+  `bot_admin_flows` (ورودی مرحله‌ای تنظیم مدت/زمان شروع) را می‌سازد. RLS روی
+  هر سه فعال است و هیچ دسترسی مستقیمی برای `anon`/`authenticated` ندارند؛ فقط
+  توابع `SECURITY DEFINER` زیر به آن‌ها دسترسی دارند.
+- RPCهای ورود: `nx_bot_login_begin`، `nx_bot_login_set_email`،
+  `nx_bot_login_get_state`، `nx_bot_login_clear` (انقضای ۱۰ دقیقه‌ای).
+- RPCهای نشست: `nx_bot_session_create` (فقط با JWT ادمین؛ `nx_is_admin()` را
+  بررسی می‌کند)، `nx_bot_session_check`، `nx_bot_session_delete`،
+  `nx_bot_session_action` (که پس از تأیید نشست، `nx_apply_season_patch` را با
+  نقش ادمین اجرا می‌کند).
+- RPCهای جریان مرحله‌ای: `nx_bot_flow_begin` / `nx_bot_flow_get` /
+  `nx_bot_flow_clear`.
+- هیچ رمز عبوری در دیتابیس ذخیره نمی‌شود؛ نشست ربات کوتاه‌مدت (۱۲ ساعت) است و
+  hash آن از `RUBIKA_WEBHOOK_SECRET` در سرور مشتق می‌شود.
+
+> ⚠️ اگر فایل ۱۱ را بدون فایل ۱۰ اجرا کنی، توابع به `nx_season_state` /
+> `nx_apply_season_patch` نیاز دارند و خطا می‌دهند. اول ۱۰، بعد ۱۱.
+
+---
+
 ## بعد از اجرا (چک‌لیست)
 
 - [ ] بخش AI در پنل ادمین دیگر وجود ندارد ✅ (از سمت کد حذف شد)
@@ -261,6 +323,12 @@ column "info_leaked" of relation "spy_ops" does not exist
 - [ ] فایل ۹ را اجرا کن تا جدول `channel_notifications` و دو تابع ضدتکرار ساخته
       شوند؛ سپس `RUBIKA_BOT_TOKEN` و `RUBIKA_CHAT_ID` را در سرور تنظیم کن و یک
       رویداد آزمایشی بساز — باید **یک** پیام در کانال روبیکا بیاید.
+- [ ] فایل‌های ۱۰ و ۱۱ را به ترتیب اجرا کن؛ سپس در `/admin` تب «مدیریت سیزن»
+      وضعیت را ببین، یک بار سیزن را ببند و مطمئن شو `/login` و `/register`
+      پیام «سیزن در حال حاضر غیرفعال است» را نشان می‌دهند و ورود ادمین همچنان
+      کار می‌کند.
+- [ ] در روبیکا به بات `/admin` بده، با ایمیل/رمز ادمین سایت وارد شو و یک
+      عملیات (مثلاً بروزرسانی یا تغییر وضعیت) را تست کن.
 - [ ] کلید Gemini قدیمی را در Google AI Studio **revoke** کن.
 
 ---
