@@ -51,11 +51,18 @@ async function readJsonBody(req) {
   }
   const chunks = [];
   let size = 0;
-  for await (const chunk of req) {
-    const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
-    size += buf.length;
-    if (size > MAX_BODY_BYTES) throw httpError(413, 'payload_too_large');
-    chunks.push(buf);
+  try {
+    for await (const chunk of req) {
+      const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+      size += buf.length;
+      if (size > MAX_BODY_BYTES) throw httpError(413, 'payload_too_large');
+      chunks.push(buf);
+    }
+  } catch (e) {
+    if (e?.status === 413) throw e;
+    // روی Vercel اگر بدنهٔ JSON نامعتبر باشد، پلتفرم جریان درخواست را پیش از
+    // رسیدن به تابع مصرف می‌کند؛ این حالت هم یک درخواست نامعتبر است، نه خطای سرور.
+    throw httpError(400, 'invalid_json');
   }
   const text = Buffer.concat(chunks).toString('utf8').trim();
   if (!text) throw httpError(400, 'empty_body');
