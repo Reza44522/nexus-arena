@@ -82,6 +82,39 @@ exception when others then
 end $$;
 
 -- ─────────────────────────────────────────────────────────────────
+--  ۱.۵) جدول لاگ اقدامات ادمین (تضمین وجود)
+--  اگر فایل 03_security_hardening.sql قبلاً اجرا نشده باشد، این جدول
+--  وجود ندارد و ثبت لاگ باعث خطای «relation public.admin_audit_log
+--  does not exist» و شکست کل عملیات سیزن می‌شد. اینجا idempotent ساخته
+--  می‌شود تا مدیریت سیزن به فایل ۰۳ وابسته نباشد.
+-- ─────────────────────────────────────────────────────────────────
+create table if not exists public.admin_audit_log (
+  id         bigserial primary key,
+  actor_id   uuid,
+  action     text        not null,
+  target_id  uuid,
+  details    jsonb,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists idx_nx_audit_created on public.admin_audit_log (created_at desc);
+create index if not exists idx_nx_audit_actor   on public.admin_audit_log (actor_id);
+
+alter table public.admin_audit_log enable row level security;
+
+drop policy if exists "audit_admin_read" on public.admin_audit_log;
+create policy "audit_admin_read"
+  on public.admin_audit_log
+  for select
+  to authenticated
+  using (public.nx_is_admin());
+
+-- فقط خواندن برای ادمین‌ها؛ نوشتن صرفاً از طریق توابع SECURITY DEFINER.
+revoke all on table public.admin_audit_log from anon;
+revoke insert, update, delete, truncate, references, trigger on table public.admin_audit_log from authenticated;
+grant select on table public.admin_audit_log to authenticated;
+
+-- ─────────────────────────────────────────────────────────────────
 --  ۲) محاسبه وضعیت سیزن
 -- ─────────────────────────────────────────────────────────────────
 create or replace function public.nx_season_status(
@@ -554,20 +587,25 @@ begin
          updated_at        = v_now
    where id = 1;
 
-  insert into public.admin_audit_log (actor_id, action, target_id, details)
-  values (
-    p_actor,
-    'season_update:' || coalesce(v_action, 'save'),
-    null,
-    jsonb_build_object(
-      'manual_state', v_manual,
-      'starts_at', v_start,
-      'ends_at', v_end,
-      'duration_seconds', v_duration,
-      'registration_open', v_reg,
-      'login_open', v_login
-    )
-  );
+  -- ثبت لاگ هرگز نباید مانع اعمال تنظیمات سیزن شود.
+  begin
+    insert into public.admin_audit_log (actor_id, action, target_id, details)
+    values (
+      p_actor,
+      'season_update:' || coalesce(v_action, 'save'),
+      null,
+      jsonb_build_object(
+        'manual_state', v_manual,
+        'starts_at', v_start,
+        'ends_at', v_end,
+        'duration_seconds', v_duration,
+        'registration_open', v_reg,
+        'login_open', v_login
+      )
+    );
+  exception when others then
+    null;
+  end;
 
   -- وقتی ورود بسته است، سشن بازیکنان فعلی هم باطل می‌شود.
   if not public.nx_season_login_allowed() then
