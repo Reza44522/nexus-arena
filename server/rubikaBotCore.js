@@ -203,6 +203,28 @@ export function buildWelcomeText(cfg) {
   ].join('\n');
 }
 
+function channelUrl(cfg) {
+  return `https://rubika.ir/${cfg.channelUsername}`;
+}
+
+export function buildSiteLinkText(cfg) {
+  return [
+    `🌐 ورود به سایت بازی ${cfg.brandName}:`,
+    cfg.siteUrl,
+    '',
+    brandFooter(cfg),
+  ].join('\n');
+}
+
+export function buildChannelLinkText(cfg) {
+  return [
+    `📢 کانال رسمی ${cfg.brandName}:`,
+    channelUrl(cfg),
+    '',
+    'بعد از عضویت، روی دکمهٔ «✅ عضو شدم | بررسی عضویت» بزن.',
+  ].join('\n');
+}
+
 export function buildJoinPromptText(cfg, { notJoined = false } = {}) {
   const lines = [];
   if (notJoined) {
@@ -210,6 +232,8 @@ export function buildJoinPromptText(cfg, { notJoined = false } = {}) {
   }
   lines.push(
     `📢 برای استفاده از ربات ${cfg.brandName} ابتدا باید عضو کانال رسمی @${cfg.channelUsername} شوی.`,
+    '',
+    `🔗 لینک کانال رسمی:\n${channelUrl(cfg)}`,
     '',
     '1️⃣ روی دکمهٔ «📢 عضویت در کانال رسمی» بزن و عضو کانال شو.',
     '2️⃣ سپس روی دکمهٔ «✅ عضو شدم | بررسی عضویت» بزن.',
@@ -225,6 +249,8 @@ export function buildRetryPromptText(cfg) {
   return [
     `⚠️ در حال حاضر امکان بررسی عضویت تو در کانال رسمی @${cfg.channelUsername} وجود ندارد.`,
     '',
+    `🔗 لینک کانال رسمی:\n${channelUrl(cfg)}`,
+    '',
     'لطفاً چند لحظهٔ دیگر دوباره تلاش کن. اگر هنوز عضو کانال نیستی، ابتدا از دکمهٔ زیر عضو شو و سپس روی «✅ عضو شدم | بررسی عضویت» بزن.',
     '',
     '🔒 تا زمان تأیید عضویت، لینک ورود به سایت نمایش داده نمی‌شود.',
@@ -233,6 +259,9 @@ export function buildRetryPromptText(cfg) {
   ].join('\n');
 }
 
+/* دکمه‌های Link/JoinChannel در API روبیکا برای بات‌ها با INVALID_INPUT رد می‌شوند
+   (button_link غیر null پذیرفته نمی‌شود)؛ به‌جای آن از دکمه‌های Simple تأییدشده
+   استفاده می‌کنیم و لینک‌ها را در متن پیام و در پاسخ به همان دکمه‌ها می‌فرستیم. */
 export function buildMemberKeypad(cfg) {
   return {
     rows: [
@@ -240,9 +269,8 @@ export function buildMemberKeypad(cfg) {
         buttons: [
           {
             id: OPEN_SITE_BUTTON_ID,
-            type: 'Link',
+            type: 'Simple',
             button_text: '🌐 ورود به سایت بازی',
-            button_link: { type: 'url', link_url: cfg.siteUrl },
           },
         ],
       },
@@ -250,9 +278,8 @@ export function buildMemberKeypad(cfg) {
         buttons: [
           {
             id: OFFICIAL_CHANNEL_BUTTON_ID,
-            type: 'Link',
+            type: 'Simple',
             button_text: `📢 کانال رسمی @${cfg.channelUsername}`,
-            button_link: { type: 'url', link_url: `https://rubika.ir/${cfg.channelUsername}` },
           },
         ],
       },
@@ -267,12 +294,8 @@ export function buildJoinKeypad(cfg) {
         buttons: [
           {
             id: JOIN_CHANNEL_BUTTON_ID,
-            type: 'Link',
+            type: 'Simple',
             button_text: '📢 عضویت در کانال رسمی',
-            button_link: {
-              type: 'joinchannel',
-              joinchannel_data: { username: cfg.channelUsername, ask_join: false },
-            },
           },
         ],
       },
@@ -405,6 +428,28 @@ async function sendRetryPrompt(cfg, chatId, { replyToMessageId } = {}) {
   if (replyToMessageId) payload.reply_to_message_id = replyToMessageId;
   const res = await callRubika(cfg, 'sendMessage', payload);
   if (!res.ok) logError(`sendMessage(retry_prompt) failed: ${safeErrorCode(res.error)}`, cfg);
+  return res;
+}
+
+async function sendSiteLink(cfg, chatId, { replyToMessageId } = {}) {
+  const payload = {
+    chat_id: chatId,
+    text: buildSiteLinkText(cfg),
+  };
+  if (replyToMessageId) payload.reply_to_message_id = replyToMessageId;
+  const res = await callRubika(cfg, 'sendMessage', payload);
+  if (!res.ok) logError(`sendMessage(site_link) failed: ${safeErrorCode(res.error)}`, cfg);
+  return res;
+}
+
+async function sendChannelLink(cfg, chatId, { replyToMessageId } = {}) {
+  const payload = {
+    chat_id: chatId,
+    text: buildChannelLinkText(cfg),
+  };
+  if (replyToMessageId) payload.reply_to_message_id = replyToMessageId;
+  const res = await callRubika(cfg, 'sendMessage', payload);
+  if (!res.ok) logError(`sendMessage(channel_link) failed: ${safeErrorCode(res.error)}`, cfg);
   return res;
 }
 
@@ -597,13 +642,19 @@ async function handleStartedBot(cfg, update) {
   });
 }
 
-/* ─────────── پردازش کلیک روی دکمهٔ «عضو شدم» ─────────── */
+/* ─────────── پردازش کلیک روی دکمه‌های شیشه‌ای ─────────── */
 async function handleInlineMessage(cfg, inline) {
   if (!inline || typeof inline !== 'object' || Array.isArray(inline)) {
     return { handled: false, reason: 'invalid_inline' };
   }
   const buttonId = String(inline.aux_data?.button_id ?? '').trim();
-  if (buttonId !== CHECK_BUTTON_ID) return { handled: false, reason: 'unsupported_button' };
+  const isCheck = buttonId === CHECK_BUTTON_ID;
+  const isOpenSite = buttonId === OPEN_SITE_BUTTON_ID;
+  const isJoin = buttonId === JOIN_CHANNEL_BUTTON_ID;
+  const isOfficial = buttonId === OFFICIAL_CHANNEL_BUTTON_ID;
+  if (!isCheck && !isOpenSite && !isJoin && !isOfficial) {
+    return { handled: false, reason: 'unsupported_button' };
+  }
 
   const chatId = String(inline.chat_id || '').trim();
   if (!PRIVATE_CHAT_RE.test(chatId)) return { handled: false, reason: 'not_private_chat' };
@@ -615,18 +666,28 @@ async function handleInlineMessage(cfg, inline) {
   const flightKey = `inline:${chatId}:${messageId}`;
   if (inflightInline.has(flightKey)) return { handled: false, reason: 'duplicate_inflight' };
 
-  const cooldownKey = `check:${userId}`;
+  const isLinkAction = isJoin || isOfficial;
+  const cooldownKey = isLinkAction ? `link:${userId}` : `check:${userId}`;
   if (isInCooldown(cooldownKey)) return { handled: false, reason: 'cooldown' };
-  if (!allowRate(`checks:${userId}`, CHECK_RATE.limit, CHECK_RATE.windowMs)) {
+  if (!allowRate(`${isLinkAction ? 'links' : 'checks'}:${userId}`, CHECK_RATE.limit, CHECK_RATE.windowMs)) {
     return { handled: false, reason: 'rate_limited' };
   }
 
   inflightInline.add(flightKey);
   setCooldown(cooldownKey, CHECK_COOLDOWN_MS);
   try {
+    if (isJoin || isOfficial) {
+      const sent = await sendChannelLink(cfg, chatId);
+      return { handled: true, state: 'channel_link', sent: sent.ok, messageId };
+    }
+
     const member = await checkMembership(cfg, userId);
 
     if (member.state === 'member') {
+      if (isOpenSite) {
+        const sent = await sendSiteLink(cfg, chatId);
+        return { handled: true, state: 'member', sent: sent.ok, messageId };
+      }
       const sent = await sendWelcome(cfg, chatId);
       if (!sent.ok) {
         logError(`welcome after check_membership failed: ${safeErrorCode(sent.error)}; keeping prompt`, cfg);
@@ -640,6 +701,10 @@ async function handleInlineMessage(cfg, inline) {
     }
 
     if (member.state === 'not_member') {
+      if (isOpenSite) {
+        const fallback = await sendJoinPrompt(cfg, chatId);
+        return { handled: true, state: 'not_member', edited: false, sent: fallback.ok, messageId };
+      }
       const text = buildJoinPromptText(cfg, { notJoined: true });
       const edited = await callRubika(cfg, 'editMessageText', { chat_id: chatId, message_id: messageId, text });
       if (edited.ok) {
@@ -648,6 +713,12 @@ async function handleInlineMessage(cfg, inline) {
       logWarn(`editMessageText(not_joined) failed: ${safeErrorCode(edited.error)}; sending fallback prompt`, cfg);
       const fallback = await sendJoinPrompt(cfg, chatId, { notJoined: true });
       return { handled: true, state: 'not_member', edited: false, sent: fallback.ok, messageId };
+    }
+
+    if (isOpenSite) {
+      logWarn(`membership re-check failed (${safeErrorCode(member.code)}) on open_site; fail-closed retry prompt`, cfg);
+      const fallback = await sendRetryPrompt(cfg, chatId);
+      return { handled: true, state: 'error', code: member.code, edited: false, sent: fallback.ok, messageId };
     }
 
     logWarn(`membership re-check failed (${safeErrorCode(member.code)}); fail-closed retry prompt`, cfg);

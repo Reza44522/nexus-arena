@@ -7,7 +7,7 @@
      2) setCommands — ثبت دستور /start برای نمایش در منوی بات
      3) updateBotEndpoints — ثبت آدرس وب‌هوک برای:
           • ReceiveUpdate          (پیام‌های ورودی مثل /start و StartedBot)
-          • ReceiveInlineMessage   (کلیک روی دکمهٔ «عضو شدم | بررسی عضویت»)
+          • ReceiveInlineMessage   (کلیک روی دکمه‌های شیشه‌ای بررسی عضویت و لینک سایت/کانال)
 
    پیش‌نیازها در .env.local (یا Environment Variables):
      RUBIKA_BOT_TOKEN          توکن بات (از @BotFather)
