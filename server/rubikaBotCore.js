@@ -697,6 +697,15 @@ async function readJsonBody(req) {
     const pre = req.body;
     if (pre !== undefined && pre !== null) {
       if (typeof pre === 'object' && !Buffer.isBuffer(pre)) {
+        // روی Vercel بدنهٔ خالی با Content-Type: application/json به‌صورت {} پیش‌پردازش
+        // می‌شود؛ با بررسی Content-Length آن را از JSON معتبر «{}» جدا می‌کنیم.
+        const headers = req.headers && typeof req.headers === 'object' ? req.headers : {};
+        const rawLength = headers['content-length'] ?? headers['Content-Length'];
+        const parsedLength = rawLength === undefined || rawLength === null || rawLength === '' ? null : Number(rawLength);
+        const isChunked = Boolean(headers['transfer-encoding'] || headers['Transfer-Encoding']);
+        if (Object.keys(pre).length === 0 && (parsedLength === 0 || (parsedLength === null && !isChunked))) {
+          throw httpError(400, 'empty_body');
+        }
         let size;
         try { size = Buffer.byteLength(JSON.stringify(pre) ?? '', 'utf8'); } catch { throw httpError(400, 'invalid_json'); }
         if (size > MAX_BODY_BYTES) throw httpError(413, 'payload_too_large');
