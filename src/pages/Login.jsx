@@ -82,8 +82,12 @@ export default function Login() {
                 <LockKeyhole className="h-8 w-8 text-slate-950" />
               </div>
             </div>
-            <h1 className="font-display text-2xl font-black tracking-[0.08em] text-white">
-              ورود به <span className="text-gradient">آرنا بسته است</span>
+            <h1 className="font-display text-2xl font-black leading-tight tracking-[0.08em] text-white">
+              {season.status === 'waiting' ? (
+                <>ورود به <span className="text-gradient">آرنا به‌زودی باز می‌شود</span></>
+              ) : (
+                <>ورود به <span className="text-gradient">آرنا بسته است</span></>
+              )}
             </h1>
             <p className="mt-3 text-sm font-bold leading-7 text-rose-200">{season.closedMessage}</p>
             {season.status === 'ended' && season.season?.ends_at && (

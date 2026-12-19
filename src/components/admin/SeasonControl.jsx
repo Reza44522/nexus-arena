@@ -256,6 +256,8 @@ export default function SeasonControl() {
   const manualClosed = cur.manual_state === 'closed';
   const regOpen = cur.registration_open !== false;
   const loginOpen = cur.login_open !== false;
+  const regAllowedNow = status === 'active' && regOpen;
+  const loginAllowedNow = status === 'active' && loginOpen;
   const playersAllowed = status === 'active' && loginOpen;
 
   return (
@@ -299,11 +301,11 @@ export default function SeasonControl() {
               </div>
             </div>
             <div className="flex flex-wrap gap-2 text-[10px] font-black">
-              <span className={cn('rounded-full border px-2.5 py-1', regOpen ? 'border-emerald-400/30 bg-emerald-400/10 text-emerald-300' : 'border-rose-400/30 bg-rose-400/10 text-rose-300')}>
-                ثبت‌نام: {regOpen ? 'باز' : 'بسته'}
+              <span className={cn('rounded-full border px-2.5 py-1', regAllowedNow ? 'border-emerald-400/30 bg-emerald-400/10 text-emerald-300' : 'border-rose-400/30 bg-rose-400/10 text-rose-300')}>
+                ثبت‌نام: {regAllowedNow ? 'باز' : 'بسته'}
               </span>
-              <span className={cn('rounded-full border px-2.5 py-1', loginOpen ? 'border-emerald-400/30 bg-emerald-400/10 text-emerald-300' : 'border-rose-400/30 bg-rose-400/10 text-rose-300')}>
-                ورود: {loginOpen ? 'باز' : 'بسته'}
+              <span className={cn('rounded-full border px-2.5 py-1', loginAllowedNow ? 'border-emerald-400/30 bg-emerald-400/10 text-emerald-300' : 'border-rose-400/30 bg-rose-400/10 text-rose-300')}>
+                ورود: {loginAllowedNow ? 'باز' : 'بسته'}
               </span>
               <span className={cn('rounded-full border px-2.5 py-1', playersAllowed ? 'border-cyan-400/30 bg-cyan-400/10 text-cyan-300' : 'border-slate-500/30 bg-slate-500/10 text-slate-400')}>
                 دسترسی بازیکنان: {playersAllowed ? 'آزاد' : 'مسدود'}
@@ -406,6 +408,9 @@ export default function SeasonControl() {
 
         <p className="mt-3 text-[10px] leading-5 text-slate-500">
           ⚠️ با بستن ورود، سشن بازیکنان فعلی باطل می‌شود. ورود ادمین در همهٔ وضعیت‌ها آزاد است.
+          <br />
+          ⏳ در وضعیت «در انتظار شروع»، بازیکنان به‌جای فرم ورود/ثبت‌نام شمارش معکوس آغاز سیزن را می‌بینند؛
+          تنظیمات ثبت‌نام و ورود از لحظهٔ فعال‌شدن سیزن اعمال می‌شود.
         </p>
       </div>
 

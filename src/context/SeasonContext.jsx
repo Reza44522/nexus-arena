@@ -75,8 +75,10 @@ export function SeasonProvider({ children }) {
   const status = season ? computeSeasonStatus(season, now) : 'active';
   const registrationOpen = season ? season.registration_open !== false : true;
   const loginOpen = season ? season.login_open !== false : true;
-  const registrationAllowed = (status === 'waiting' || status === 'active') && registrationOpen;
-  const loginAllowed = (status === 'waiting' || status === 'active') && loginOpen;
+  /* ثبت‌نام و ورود بازیکنان فقط وقتی سیزن فعال است مجاز است؛ در وضعیت «در انتظار شروع»
+     به‌جای فرم ورود/ثبت‌نام، شمارش معکوس آغاز سیزن نمایش داده می‌شود. */
+  const registrationAllowed = status === 'active' && registrationOpen;
+  const loginAllowed = status === 'active' && loginOpen;
   const playersAllowed = status === 'active' && loginOpen;
 
   const value = useMemo(() => ({

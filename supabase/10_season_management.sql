@@ -7,8 +7,8 @@
 --    ۱) جدول تک‌ردیفی season_settings را می‌سازد.
 --    ۲) وضعیت مؤثر سیزن را از روی تاریخ شروع/پایان و حالت دستی محاسبه می‌کند
 --       (active / waiting / ended / closed).
---    ۳) ثبت‌نام و ورود بازیکنان را در سطح دیتابیس و Auth مسدود می‌کند؛
---       ورود ادمین در هر وضعیتی آزاد است.
+--    ۳) ثبت‌نام و ورود بازیکنان را در سطح دیتابیس و Auth مسدود می‌کند
+--       (فقط وقتی وضعیت سیزن active باشد مجاز است)؛ ورود ادمین در هر وضعیتی آزاد است.
 --    ۴) دسترسی بازیکنان و مهمان‌ها به جدول‌های اصلی بازی را هنگام بسته‌بودن
 --       سیزن با RLS Restrictive می‌بندد (ادمین همیشه آزاد است).
 --    ۵) RPC امن مدیریت سیزن را فقط برای ادمین‌ها فعال می‌کند.
@@ -179,8 +179,8 @@ begin
     'duration_seconds', s.duration_seconds,
     'registration_open', s.registration_open,
     'login_open', s.login_open,
-    'registration_allowed', (v_status in ('waiting', 'active') and s.registration_open),
-    'login_allowed', (v_status in ('waiting', 'active') and s.login_open),
+    'registration_allowed', (v_status = 'active' and s.registration_open),
+    'login_allowed', (v_status = 'active' and s.login_open),
     'players_allowed', (v_status = 'active' and s.login_open),
     'closed_message', s.closed_message,
     'server_time', v_now,
@@ -196,7 +196,7 @@ security definer
 set search_path = public
 as $$
   select coalesce((
-    select public.nx_season_status(s.manual_state, s.starts_at, s.ends_at, now()) in ('waiting', 'active')
+    select public.nx_season_status(s.manual_state, s.starts_at, s.ends_at, now()) = 'active'
        and s.registration_open
     from public.season_settings s
     where s.id = 1
@@ -211,7 +211,7 @@ security definer
 set search_path = public
 as $$
   select coalesce((
-    select public.nx_season_status(s.manual_state, s.starts_at, s.ends_at, now()) in ('waiting', 'active')
+    select public.nx_season_status(s.manual_state, s.starts_at, s.ends_at, now()) = 'active'
        and s.login_open
     from public.season_settings s
     where s.id = 1

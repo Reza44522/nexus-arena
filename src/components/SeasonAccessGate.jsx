@@ -12,7 +12,7 @@ import { cn } from '../utils/cn';
    ادمین همیشه آزاد است و مهمان‌ها صفحات عمومی را می‌بینند. */
 export default function SeasonAccessGate() {
   const { user, profile, profileLoading, logout, isAdmin } = useAuth();
-  const { loaded, season, status, statusLabel, playersAllowed, closedMessage } = useSeason();
+  const { loaded, season, status, statusLabel, playersAllowed, registrationAllowed, loginAllowed, closedMessage } = useSeason();
   const [splashDone, setSplashDone] = useState(false);
 
   useEffect(() => {
@@ -83,11 +83,11 @@ export default function SeasonAccessGate() {
           <>
             <SeasonCountdown variant="hero" showHeader={false} />
             <div className="w-full rounded-2xl border border-white/10 bg-white/5 p-4 text-center text-xs leading-6 text-slate-300">
-              ثبت‌نام: <b className={season.registration_open ? 'text-emerald-300' : 'text-rose-300'}>{season.registration_open ? 'باز' : 'بسته'}</b>
+              ثبت‌نام: <b className={registrationAllowed ? 'text-emerald-300' : 'text-rose-300'}>{registrationAllowed ? 'باز' : 'بسته'}</b>
               {' • '}
-              ورود: <b className={season.login_open ? 'text-emerald-300' : 'text-rose-300'}>{season.login_open ? 'باز' : 'بسته'}</b>
+              ورود: <b className={loginAllowed ? 'text-emerald-300' : 'text-rose-300'}>{loginAllowed ? 'باز' : 'بسته'}</b>
               <br />
-              دسترسی به داده‌های بازی هم‌زمان با شروع سیزن فعال می‌شود.
+              ورود، ثبت‌نام و دسترسی به داده‌های بازی هم‌زمان با شروع سیزن فعال می‌شود.
             </div>
           </>
         ) : (

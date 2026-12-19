@@ -171,7 +171,9 @@ export default function Register() {
                 <LockKeyhole className="h-8 w-8 text-rose-300" />
               </div>
               <div>
-                <h2 className="font-display text-lg font-black text-white">ثبت‌نام در حال حاضر بسته است</h2>
+                <h2 className="font-display text-lg font-black text-white">
+                  {season.status === 'waiting' ? 'ثبت‌نام به‌زودی باز می‌شود' : 'ثبت‌نام در حال حاضر بسته است'}
+                </h2>
                 <p className="mt-2 text-sm font-bold leading-7 text-rose-200">{season.closedMessage}</p>
               </div>
               <div className="flex items-center justify-center gap-2 text-[11px] font-bold text-slate-400">
