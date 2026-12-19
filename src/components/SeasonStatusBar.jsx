@@ -1,11 +1,12 @@
 import { useAuth } from '../context/AuthContext';
 import { useSeason } from '../context/SeasonContext';
+import { countdownParts, formatCountdownShort } from './SeasonCountdown';
 import { formatJalali } from '../utils/jalali';
 
 /* نوار وضعیت سیزن در بالای سایت (برای بازیکنان و مهمان‌ها) */
 export default function SeasonStatusBar() {
   const { profile } = useAuth();
-  const { loaded, season, status, statusLabel, registrationAllowed, loginAllowed, closedMessage } = useSeason();
+  const { loaded, season, status, statusLabel, registrationAllowed, loginAllowed, closedMessage, now } = useSeason();
 
   if (!loaded || !season) return null;
   if (profile?.role === 'admin') return null;
@@ -14,6 +15,8 @@ export default function SeasonStatusBar() {
   const parts = [];
   if (status === 'waiting') {
     parts.push(`⏳ سیزن «${season.season_name}» در انتظار شروع است`);
+    const startMs = season.starts_at ? new Date(season.starts_at).getTime() : NaN;
+    if (Number.isFinite(startMs)) parts.push(`⏱ ${formatCountdownShort(countdownParts(startMs, now))} مانده`);
     if (season.starts_at) parts.push(`شروع: ${formatJalali(season.starts_at)}`);
     parts.push(`ثبت‌نام: ${registrationAllowed ? 'باز' : 'بسته'}`);
     parts.push(`ورود: ${loginAllowed ? 'باز' : 'بسته'}`);

@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useSeason } from '../context/SeasonContext';
+import SeasonCountdown from '../components/SeasonCountdown';
 import { formatJalali } from '../utils/jalali';
 import { cn } from '../utils/cn';
 
@@ -177,8 +178,8 @@ export default function Register() {
                 <ShieldAlert size={13} className="text-rose-300" />
                 وضعیت سیزن: <span className="text-rose-200">{season.statusLabel}</span>
               </div>
-              {season.status === 'waiting' && season.season?.starts_at && (
-                <p className="text-[11px] text-amber-200/80">⏳ شروع سیزن: {formatJalali(season.season.starts_at)}</p>
+              {season.status === 'waiting' && (
+                <SeasonCountdown variant="panel" className="w-full" />
               )}
               {season.status === 'ended' && season.season?.ends_at && (
                 <p className="text-[11px] text-slate-400">⏹ پایان سیزن: {formatJalali(season.season.ends_at)}</p>

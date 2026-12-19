@@ -5,6 +5,7 @@ import { Mail, Lock, LogIn, Eye, EyeOff, Zap, Users, Shield, Activity, Server, G
 import { useAuth } from '../context/AuthContext';
 import { useSeason } from '../context/SeasonContext';
 import AdminLoginBox from '../components/AdminLoginBox';
+import SeasonCountdown from '../components/SeasonCountdown';
 import { formatJalali } from '../utils/jalali';
 import { cn } from '../utils/cn';
 
@@ -89,6 +90,10 @@ export default function Login() {
               <p className="mt-2 text-[11px] text-slate-400">⏹ پایان سیزن: {formatJalali(season.season.ends_at)}</p>
             )}
           </div>
+
+          {season.status === 'waiting' && (
+            <SeasonCountdown variant="panel" className="mb-4" />
+          )}
 
           <div className="mb-4 grid grid-cols-2 gap-2 text-center text-[11px]">
             <div className={cn('rounded-xl border p-2.5 font-bold', season.registrationAllowed ? 'border-emerald-400/25 bg-emerald-400/10 text-emerald-300' : 'border-white/10 bg-white/5 text-slate-400')}>

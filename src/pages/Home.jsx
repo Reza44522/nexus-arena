@@ -7,6 +7,7 @@ import { useAuth } from '../context/AuthContext';
 import { toFa, fmtNum } from '../data/countries';
 import { cn } from '../utils/cn';
 import HomeWorldMap from '../components/HomeWorldMap';
+import SeasonCountdown from '../components/SeasonCountdown';
 
 const CLIP = '[clip-path:polygon(0_0,calc(100%-22px)_0,100%_22px,100%_100%,22px_100%,0_calc(100%-22px))]';
 const CLIP_SM = '[clip-path:polygon(0_0,calc(100%-12px)_0,100%_12px,100%_100%,12px_100%,0_calc(100%-12px))]';
@@ -224,6 +225,8 @@ export default function Home() {
           </div>
         </div>
 
+        {/* ─────────── شمارش معکوس آغاز سیزن (فقط وقتی زمان شروع در آینده باشد) ─────────── */}
+        <SeasonCountdown variant="hero" className="mt-12" />
 
     {/* ─────────── نوار وضعیت زنده ─────────── */}
     <div className="mt-12 grid grid-cols-2 gap-3 sm:grid-cols-4">

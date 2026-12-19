@@ -1063,3 +1063,54 @@ footer {
   .nx-page { animation: none !important; }
 }
 
+/* ═══════════  شمارش معکوس آغاز سیزن (SeasonCountdown) ═══════════ */
+@keyframes nxcdSweep {
+  0% { transform: translateX(-170%) skewX(-18deg); }
+  55%, 100% { transform: translateX(380%) skewX(-18deg); }
+}
+.nxcd-sweep {
+  background: linear-gradient(90deg, transparent, rgba(251, 191, 36, 0.24), transparent);
+  animation: nxcdSweep 3.8s ease-in-out infinite;
+}
+
+@keyframes nxcdShimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+.nxcd-shimmer {
+  background-image: linear-gradient(90deg, transparent, rgba(251, 191, 36, 0.9), rgba(232, 121, 249, 0.75), transparent);
+  background-size: 200% 100%;
+  animation: nxcdShimmer 2.6s linear infinite;
+}
+
+@keyframes nxcdStripe {
+  to { background-position: 28px 0; }
+}
+.nxcd-stripe {
+  animation: nxcdStripe 0.9s linear infinite;
+}
+
+@keyframes nxcdSpin {
+  to { transform: rotate(360deg); }
+}
+.nxcd-orbit {
+  animation: nxcdSpin 11s linear infinite;
+}
+
+@keyframes nxcdBlink {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.25; transform: scale(0.7); }
+}
+.nxcd-colon > span { animation: nxcdBlink 1s ease-in-out infinite; }
+.nxcd-colon > span:last-child { animation-delay: 0.25s; }
+.nxcd-dot { animation: nxcdBlink 1.4s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .nxcd-sweep,
+  .nxcd-shimmer,
+  .nxcd-stripe,
+  .nxcd-orbit,
+  .nxcd-colon > span,
+  .nxcd-dot { animation: none !important; }
+}
+
