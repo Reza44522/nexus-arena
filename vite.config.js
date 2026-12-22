@@ -3,8 +3,9 @@ import react from '@vitejs/plugin-react';
 import { handleBattleAi } from './server/battleAiCore.js';
 import { handleNotify } from './server/notifyCore.js';
 import { handleRubikaBot } from './server/rubikaBotCore.js';
+import { handleSimAi } from './server/simAiCore.js';
 
-/* میان‌افزار توسعه: در `npm run dev` مسیرهای /api/battle-ai، /api/notify و /api/rubika-bot را مثل Vercel سرو می‌کند.
+/* میان‌افزار توسعه: در `npm run dev` مسیرهای /api/battle-ai، /api/notify، /api/rubika-bot و /api/sim-ai را مثل Vercel سرو می‌کند.
    متغیرهای غیر VITE_ (مثل AI_API_KEY و توکن روبیکا) فقط در پروسهٔ سرور Node خوانده می‌شوند
    و هرگز وارد باندل کلاینت نمی‌شوند. */
 function apiDevPlugin(mode) {
@@ -30,6 +31,7 @@ function apiDevPlugin(mode) {
         ['/api/battle-ai', handleBattleAi, 'battle-ai'],
         ['/api/notify', handleNotify, 'notify'],
         ['/api/rubika-bot', handleRubikaBot, 'rubika-bot'],
+        ['/api/sim-ai', handleSimAi, 'sim-ai'],
       ];
       for (const [path, handler, label] of routes) {
         server.middlewares.use(path, (req, res) => {

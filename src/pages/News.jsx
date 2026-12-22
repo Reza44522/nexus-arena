@@ -8,6 +8,7 @@ import {
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
 import { cn } from '../utils/cn';
+import NewsAgency from '../components/sim/NewsAgency';
 
 /* گوشه‌های بریده‌شده سایبری */
 const CLIP = '[clip-path:polygon(0_0,calc(100%-22px)_0,100%_22px,100%_100%,22px_100%,0_calc(100%-22px))]';
@@ -320,6 +321,17 @@ export default function News() {
               برای پست‌گذاشتن وارد شو
             </span>
           )}
+        </div>
+
+        {/* ─────────── خبرگزاری جهانی (شبیه‌ساز کشور) ─────────── */}
+        <section className="mb-10">
+          <NewsAgency />
+        </section>
+
+        <div className="mb-6 flex items-center gap-3">
+          <span className="h-px flex-1 bg-gradient-to-l from-transparent via-cyan-400/40 to-cyan-400/10" />
+          <h2 className="font-display text-[11px] font-black uppercase tracking-[0.3em] text-cyan-300">📝 خوراک جامعهٔ آرنا</h2>
+          <span className="h-px flex-1 bg-gradient-to-r from-transparent via-cyan-400/40 to-cyan-400/10" />
         </div>
 
         {/* ─────────── نوار خصوصی پست‌های در انتظار من ─────────── */}

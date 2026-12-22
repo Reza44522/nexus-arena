@@ -5,6 +5,7 @@ import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
 import { toFa } from '../data/countries';
 import { cn } from '../utils/cn';
+import UnCouncilSim from '../components/sim/UnCouncilSim';
 
 const CLIP = '[clip-path:polygon(0_0,calc(100%-22px)_0,100%_22px,100%_100%,22px_100%,0_calc(100%-22px))]';
 const CLIP_SM = '[clip-path:polygon(0_0,calc(100%-12px)_0,100%_12px,100%_100%,12px_100%,0_calc(100%-12px))]';
@@ -206,6 +207,22 @@ export default function UNCouncil() {
             </p>
           </div>
         )}
+
+        {/* ═══════════ شورای امنیت نوین (شبیه‌ساز کشور — امور جهانی، کمک مالی، دبیرکل AI) ═══════════ */}
+        <section className="mb-10">
+          <div className="mb-4 flex items-center gap-3">
+            <span className="h-px flex-1 bg-gradient-to-l from-transparent via-blue-400/40 to-blue-400/10" />
+            <h2 className="font-display text-[11px] font-black uppercase tracking-[0.3em] text-blue-300">🕊️ شورای امنیت جهانی — امور جاری کشورها</h2>
+            <span className="h-px flex-1 bg-gradient-to-r from-transparent via-blue-400/40 to-blue-400/10" />
+          </div>
+          <UnCouncilSim />
+        </section>
+
+        <div className="mb-4 flex items-center gap-3">
+          <span className="h-px flex-1 bg-gradient-to-l from-transparent via-white/20 to-white/5" />
+          <h2 className="font-display text-[10px] font-black uppercase tracking-[0.3em] text-slate-400">📜 قطعنامه‌های کلاسیک شورا</h2>
+          <span className="h-px flex-1 bg-gradient-to-r from-transparent via-white/20 to-white/5" />
+        </div>
 
         {!myCountry ? (
           <p className="py-10 text-center text-sm text-slate-500">برای شرکت در شورا اول یک کشور تصرف کن!</p>

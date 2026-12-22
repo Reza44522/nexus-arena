@@ -19,6 +19,8 @@ const SEASON_ID_RE = /^[0-9A-Za-z:._+-]{1,80}$/;
 const ROW_EVENTS = new Set([
   'war_finished', 'alliance_created', 'statement_created', 'country_claimed',
   'war_started', 'alliance_war_started', 'coord_war_started', 'admin_announcement',
+  'peace_deal', 'resolution_passed', 'economic_crisis', 'natural_disaster',
+  'riot', 'government_change', 'un_news',
 ]);
 const SEASON_EVENTS = new Set(['season_opened', 'season_closed', 'season_ended']);
 const EVENTS = new Set([...ROW_EVENTS, ...SEASON_EVENTS]);
@@ -442,6 +444,130 @@ function formatAnnouncementMessage(notification) {
   return lines.join('\n');
 }
 
+/* ─────────── متن پیام‌های شبیه‌ساز کشور ─────────── */
+const TREATY_LABEL = {
+  peace: 'صلح',
+  trade: 'تجارت',
+  alliance: 'اتحاد',
+  non_aggression: 'عدم‌تجاوز',
+};
+
+const SEVERITY_LABEL = {
+  minor: 'خفیف',
+  moderate: 'متوسط',
+  severe: 'شدید',
+  catastrophic: 'فاجعه‌بار',
+};
+
+const DISASTER_ICON = {
+  earthquake: '🏚️',
+  flood: '🌊',
+  drought: '🏜️',
+  fire: '🔥',
+  famine: '🍞',
+  epidemic: '🦠',
+};
+
+const DISASTER_TYPES = new Set(['earthquake', 'flood', 'drought', 'fire', 'famine', 'epidemic']);
+const GOV_CHANGE_TYPES = new Set(['government_change', 'election_result', 'coup', 'government_collapse']);
+
+const MOTION_TYPE_LABEL = {
+  aid: 'کمک مالی اضطراری',
+  sanction: 'تحریم اقتصادی',
+  ceasefire: 'آتش‌بس',
+  condemn: 'محکومیت رسمی',
+  recognition: 'به‌رسمیت شناختن دولت',
+  peacekeeping: 'نیروهای حافظ صلح',
+};
+
+function formatPeaceDealMessage(treaty, proposer, target) {
+  const kind = String(treaty?.kind || 'peace');
+  const label = TREATY_LABEL[kind] || 'دوستی';
+  const lines = [
+    `🤝 پیمان ${label} امضا شد!`,
+    '',
+    `🕊 طرفین: ${countryLabel(proposer)} و ${countryLabel(target)}`,
+    `📜 نوع پیمان: ${label}`,
+  ];
+  const note = cleanText(treaty?.terms?.note || treaty?.terms?.description, 240);
+  if (note) lines.push(`📝 توضیح: ${note}`);
+  const when = formatJalali(treaty?.accepted_at || treaty?.created_at);
+  if (when !== '—') lines.push(`📅 تاریخ امضا: ${when}`);
+  lines.push('', FOOTER);
+  return lines.join('\n');
+}
+
+function formatResolutionMessage(motion, target) {
+  const typeLabel = MOTION_TYPE_LABEL[String(motion?.type || '')] || 'قطعنامه';
+  const effects = motion?.effects && typeof motion.effects === 'object' ? motion.effects : {};
+  const lines = [
+    '🏛 شورای امنیت جهانی — قطعنامه تصویب شد',
+    '',
+    `📌 عنوان: ${cleanText(motion?.title, 180) || typeLabel}`,
+    `🌍 کشور هدف: ${countryLabel(target)}`,
+    `📎 نوع: ${typeLabel}`,
+    `🗳 نتیجهٔ رأی‌گیری: ${faNum(Number(motion?.votes_for) || 0)} موافق در برابر ${faNum(Number(motion?.votes_against) || 0)} مخالف`,
+  ];
+  if (motion?.type === 'aid' && Number(effects.aid_amount) > 0) {
+    lines.push(`💰 مبلغ کمک: ${faNum(Math.round(Number(effects.aid_amount)))} دلار جنگ`);
+  }
+  if (motion?.type === 'sanction') lines.push('⏳ مدت تحریم: ۲۴ ساعت');
+  if (motion?.type === 'ceasefire' && effects.ceasefire) lines.push('🕊 آتش‌بس فوری در جبهه‌های فعال برقرار شد');
+  const when = formatJalali(motion?.passed_at || motion?.created_at);
+  if (when !== '—') lines.push(`📅 زمان تصویب: ${when}`);
+  lines.push('', FOOTER);
+  return lines.join('\n');
+}
+
+function formatSimEventMessage(eventRow, country, event) {
+  const evType = String(eventRow?.event_type || '');
+  const icon = event === 'natural_disaster' ? (DISASTER_ICON[evType] || '🌪️')
+    : event === 'economic_crisis' ? '📉'
+      : event === 'riot' ? '🔥'
+        : '🏛';
+  const headline = event === 'economic_crisis'
+    ? 'بحران اقتصادی'
+    : event === 'riot'
+      ? 'شورش خیابانی'
+      : event === 'government_change'
+        ? 'تغییر دولت'
+        : 'بلای طبیعی';
+  const lines = [
+    `${icon} ${headline} — ${countryLabel(country)}`,
+    '',
+    `📌 ${cleanText(eventRow?.title, 180) || 'رویداد جدید'}`,
+  ];
+  const desc = cleanMultiline(eventRow?.description, 480);
+  if (desc) lines.push('', desc);
+  const effects = eventRow?.effects && typeof eventRow.effects === 'object' ? eventRow.effects : {};
+  const sev = SEVERITY_LABEL[String(eventRow?.severity || '')];
+  if (sev) lines.push('', `⚠️ شدت: ${sev}`);
+  if (event === 'government_change') {
+    const winner = cleanText(effects.winner || effects.new_leader, 80);
+    const loser = cleanText(effects.old_leader, 80);
+    if (winner) lines.push(`👤 رهبر جدید: ${winner}`);
+    if (loser && loser !== winner) lines.push(`🔁 رهبر پیشین: ${loser}`);
+  }
+  const casualties = Number(eventRow?.casualties) || 0;
+  if (casualties > 0) lines.push(`💔 تلفات انسانی: ${faNum(casualties)} نفر`);
+  const loss = Number(eventRow?.economic_loss) || 0;
+  if (loss > 0) lines.push(`💸 خسارت اقتصادی: ${faNum(loss)} دلار جنگ`);
+  const when = formatJalali(eventRow?.created_at);
+  if (when !== '—') lines.push(`⏰ زمان: ${when}`);
+  lines.push('', FOOTER);
+  return lines.join('\n');
+}
+
+function formatUnNewsMessage(news) {
+  const lines = ['📰 خبر سازمان ملل', '', `📌 ${cleanText(news?.title, 180) || 'بیانیهٔ دبیرکل'}`];
+  const body = cleanMultiline(news?.body, 900);
+  if (body) lines.push('', body);
+  const when = formatJalali(news?.created_at);
+  if (when !== '—') lines.push('', `⏰ ${when}`);
+  lines.push('', FOOTER);
+  return lines.join('\n');
+}
+
 /* ─────────── خواندن و تأیید رویداد از دیتابیس ─────────── */
 function dbFail() { return { ok: false, status: 503, error: 'db_unavailable' }; }
 
@@ -460,7 +586,7 @@ async function userIsAdmin(sb, token, userId) {
 
 /* رویدادهای سیزن شناسهٔ UUID ندارند؛ شناسهٔ ارسالی همان updated_at است و
    سرور آن را با وضعیت واقعی دیتابیس مقایسه می‌کند. */
-async function loadSeasonEvent({ sb, token, event, id }) {
+async function loadSeasonEvent({ sb, token, event, id, allowStale = false }) {
   const res = await supabaseRpc(sb, token, 'nx_season_state', {});
   if (!res.ok || !res.data || typeof res.data !== 'object') return dbFail();
 
@@ -471,14 +597,14 @@ async function loadSeasonEvent({ sb, token, event, id }) {
     : event === 'season_closed'
       ? ['closed']
       : ['ended'];
-  if (!allowed.includes(status)) return { ok: false, status: 409, error: 'season_status_mismatch' };
+  if (!allowStale && !allowed.includes(status)) return { ok: false, status: 409, error: 'season_status_mismatch' };
 
   const marker = parseMoment(id);
   const actual = parseMoment(season.updated_at);
   if (!Number.isFinite(marker) || !Number.isFinite(actual) || marker !== actual) {
     return { ok: false, status: 409, error: 'season_changed' };
   }
-  if (!isRecent(season.updated_at)) return { ok: false, status: 409, error: 'event_too_old' };
+  if (!allowStale && !isRecent(season.updated_at)) return { ok: false, status: 409, error: 'event_too_old' };
 
   const suffix = event === 'season_opened' ? 'opened' : event === 'season_closed' ? 'closed' : 'ended';
   const message = event === 'season_opened'
@@ -495,8 +621,8 @@ async function loadSeasonEvent({ sb, token, event, id }) {
   };
 }
 
-async function loadEvent({ sb, token, user, event, id }) {
-  if (SEASON_EVENTS.has(event)) return loadSeasonEvent({ sb, token, event, id });
+async function loadEvent({ sb, token, user, event, id, allowStale = false }) {
+  if (SEASON_EVENTS.has(event)) return loadSeasonEvent({ sb, token, event, id, allowStale });
 
   if (event === 'war_finished') {
     const res = await restGet(sb, token, `war_matches?id=eq.${id}&select=*&limit=1`);
@@ -504,7 +630,7 @@ async function loadEvent({ sb, token, user, event, id }) {
     const match = res.rows[0];
     if (!match) return { ok: false, status: 404, error: 'event_not_found' };
     if (match.status !== 'finished') return { ok: false, status: 409, error: 'match_not_finished' };
-    if (!isRecent(match.finished_at || match.created_at)) return { ok: false, status: 409, error: 'event_too_old' };
+    if (!allowStale && !isRecent(match.finished_at || match.created_at)) return { ok: false, status: 409, error: 'event_too_old' };
     const ids = [match.attacker_country, match.defender_country, match.winner_country].filter(Boolean);
     const countryMap = new Map();
     const inFilter = postgrestIn(ids);
@@ -526,12 +652,12 @@ async function loadEvent({ sb, token, user, event, id }) {
     if (!res.ok) return dbFail();
     const alliance = res.rows[0];
     if (!alliance) return { ok: false, status: 404, error: 'event_not_found' };
-    if (!isRecent(alliance.created_at)) return { ok: false, status: 409, error: 'event_too_old' };
+    if (!allowStale && !isRecent(alliance.created_at)) return { ok: false, status: 409, error: 'event_too_old' };
     const memRes = await restGet(sb, token, `alliance_members?alliance_id=eq.${id}&select=user_id,role`);
     if (!memRes.ok) return dbFail();
     const members = memRes.rows;
-    const allowed = alliance.leader_id === user.id || members.some((m) => m.user_id === user.id);
-    if (!allowed) return { ok: false, status: 403, error: 'not_allowed' };
+    const allowed = alliance.leader_id === user?.id || members.some((m) => m.user_id === user?.id);
+    if (!allowStale && !allowed) return { ok: false, status: 403, error: 'not_allowed' };
     const memberIds = members.map((m) => m.user_id);
     const userIds = [...new Set([alliance.leader_id, ...memberIds].filter(Boolean))];
     const userFilter = postgrestIn(userIds);
@@ -558,8 +684,8 @@ async function loadEvent({ sb, token, user, event, id }) {
     if (!res.ok) return dbFail();
     const statement = res.rows[0];
     if (!statement) return { ok: false, status: 404, error: 'event_not_found' };
-    if (statement.user_id !== user.id) return { ok: false, status: 403, error: 'not_allowed' };
-    if (!isRecent(statement.created_at)) return { ok: false, status: 409, error: 'event_too_old' };
+    if (!allowStale && statement.user_id !== user?.id) return { ok: false, status: 403, error: 'not_allowed' };
+    if (!allowStale && !isRecent(statement.created_at)) return { ok: false, status: 409, error: 'event_too_old' };
     const [cRes, pRes] = await Promise.all([
       restGet(sb, token, `player_countries?user_id=eq.${encodeURIComponent(statement.user_id)}&select=name_fa,name_en,flag&limit=1`),
       restGet(sb, token, `profiles?id=eq.${encodeURIComponent(statement.user_id)}&select=username&limit=1`),
@@ -580,10 +706,12 @@ async function loadEvent({ sb, token, user, event, id }) {
     const match = res.rows[0];
     if (!match) return { ok: false, status: 404, error: 'event_not_found' };
     const status = String(match.status || '').toLowerCase();
-    if (!status || ['finished', 'cancelled', 'canceled', 'invalid', 'rejected', 'void', 'expired'].includes(status)) {
-      return { ok: false, status: 409, error: 'match_not_active' };
+    if (!allowStale) {
+      if (!status || ['finished', 'cancelled', 'canceled', 'invalid', 'rejected', 'void', 'expired'].includes(status)) {
+        return { ok: false, status: 409, error: 'match_not_active' };
+      }
+      if (!isRecent(match.created_at || match.scheduled_at)) return { ok: false, status: 409, error: 'event_too_old' };
     }
-    if (!isRecent(match.created_at || match.scheduled_at)) return { ok: false, status: 409, error: 'event_too_old' };
 
     const ids = [match.attacker_country, match.defender_country].filter(Boolean);
     const inFilter = postgrestIn(ids);
@@ -593,10 +721,12 @@ async function loadEvent({ sb, token, user, event, id }) {
     const countryMap = new Map();
     cRes.rows.forEach((c) => countryMap.set(c.id, c));
 
-    const admin = await userIsAdmin(sb, token, user?.id);
-    if (!admin) {
-      const allowed = cRes.rows.some((c) => c.user_id && c.user_id === user?.id);
-      if (!allowed) return { ok: false, status: 403, error: 'not_allowed' };
+    if (!allowStale) {
+      const admin = await userIsAdmin(sb, token, user?.id);
+      if (!admin) {
+        const allowed = cRes.rows.some((c) => c.user_id && c.user_id === user?.id);
+        if (!allowed) return { ok: false, status: 403, error: 'not_allowed' };
+      }
     }
 
     return {
@@ -612,19 +742,21 @@ async function loadEvent({ sb, token, user, event, id }) {
     if (!res.ok) return dbFail();
     const war = res.rows[0];
     if (!war) return { ok: false, status: 404, error: 'event_not_found' };
-    if (String(war.status || '') !== 'active') return { ok: false, status: 409, error: 'war_not_active' };
-    if (!isRecent(war.created_at)) return { ok: false, status: 409, error: 'event_too_old' };
+    if (!allowStale) {
+      if (String(war.status || '') !== 'active') return { ok: false, status: 409, error: 'war_not_active' };
+      if (!isRecent(war.created_at)) return { ok: false, status: 409, error: 'event_too_old' };
 
-    const admin = await userIsAdmin(sb, token, user?.id);
-    if (!admin) {
-      if (!user?.id) return { ok: false, status: 403, error: 'not_allowed' };
-      const memRes = await restGet(
-        sb,
-        token,
-        `alliance_members?alliance_id=eq.${encodeURIComponent(war.attacker_alliance)}&user_id=eq.${encodeURIComponent(user.id)}&select=user_id&limit=1`,
-      );
-      if (!memRes.ok) return dbFail();
-      if (!memRes.rows.length) return { ok: false, status: 403, error: 'not_allowed' };
+      const admin = await userIsAdmin(sb, token, user?.id);
+      if (!admin) {
+        if (!user?.id) return { ok: false, status: 403, error: 'not_allowed' };
+        const memRes = await restGet(
+          sb,
+          token,
+          `alliance_members?alliance_id=eq.${encodeURIComponent(war.attacker_alliance)}&user_id=eq.${encodeURIComponent(user.id)}&select=user_id&limit=1`,
+        );
+        if (!memRes.ok) return dbFail();
+        if (!memRes.rows.length) return { ok: false, status: 403, error: 'not_allowed' };
+      }
     }
 
     const byId = new Map();
@@ -652,11 +784,13 @@ async function loadEvent({ sb, token, user, event, id }) {
     if (!res.ok) return dbFail();
     const battle = res.rows[0];
     if (!battle) return { ok: false, status: 404, error: 'event_not_found' };
-    const status = String(battle.status || '').toLowerCase();
-    if (!status || ['finished', 'cancelled', 'canceled', 'invalid', 'rejected', 'void', 'expired'].includes(status)) {
-      return { ok: false, status: 409, error: 'battle_not_active' };
+    if (!allowStale) {
+      const status = String(battle.status || '').toLowerCase();
+      if (!status || ['finished', 'cancelled', 'canceled', 'invalid', 'rejected', 'void', 'expired'].includes(status)) {
+        return { ok: false, status: 409, error: 'battle_not_active' };
+      }
+      if (!isRecent(battle.created_at)) return { ok: false, status: 409, error: 'event_too_old' };
     }
-    if (!isRecent(battle.created_at)) return { ok: false, status: 409, error: 'event_too_old' };
 
     const ids = [battle.attacker_country, battle.defender_country].filter(Boolean);
     const inFilter = postgrestIn(ids);
@@ -666,10 +800,12 @@ async function loadEvent({ sb, token, user, event, id }) {
     const countryMap = new Map();
     cRes.rows.forEach((c) => countryMap.set(c.id, c));
 
-    const admin = await userIsAdmin(sb, token, user?.id);
-    const attacker = countryMap.get(battle.attacker_country);
-    if (!admin && !(attacker && attacker.user_id && attacker.user_id === user?.id)) {
-      return { ok: false, status: 403, error: 'not_allowed' };
+    if (!allowStale) {
+      const admin = await userIsAdmin(sb, token, user?.id);
+      const attacker = countryMap.get(battle.attacker_country);
+      if (!admin && !(attacker && attacker.user_id && attacker.user_id === user?.id)) {
+        return { ok: false, status: 403, error: 'not_allowed' };
+      }
     }
 
     return {
@@ -688,8 +824,10 @@ async function loadEvent({ sb, token, user, event, id }) {
     if (notification.user_id || String(notification.type || '') === 'private') {
       return { ok: false, status: 409, error: 'not_public' };
     }
-    if (!isRecent(notification.created_at)) return { ok: false, status: 409, error: 'event_too_old' };
-    if (!(await userIsAdmin(sb, token, user?.id))) return { ok: false, status: 403, error: 'not_allowed' };
+    if (!allowStale) {
+      if (!isRecent(notification.created_at)) return { ok: false, status: 409, error: 'event_too_old' };
+      if (!(await userIsAdmin(sb, token, user?.id))) return { ok: false, status: 403, error: 'not_allowed' };
+    }
 
     return {
       ok: true,
@@ -699,13 +837,118 @@ async function loadEvent({ sb, token, user, event, id }) {
     };
   }
 
+  if (event === 'peace_deal') {
+    const res = await restGet(sb, token, `sim_treaties?id=eq.${id}&select=*&limit=1`);
+    if (!res.ok) return dbFail();
+    const treaty = res.rows[0];
+    if (!treaty) return { ok: false, status: 404, error: 'event_not_found' };
+    if (!allowStale) {
+      if (treaty.status !== 'active' || !treaty.accepted_at) return { ok: false, status: 409, error: 'treaty_not_active' };
+      if (!isRecent(treaty.accepted_at)) return { ok: false, status: 409, error: 'event_too_old' };
+    }
+    const inFilter = postgrestIn([treaty.proposer_country, treaty.target_country]);
+    if (!inFilter) return { ok: false, status: 409, error: 'event_invalid' };
+    const cRes = await restGet(sb, token, `player_countries?id=${inFilter}&select=id,name_fa,name_en,flag,user_id`);
+    if (!cRes.ok) return dbFail();
+    const map = new Map();
+    cRes.rows.forEach((c) => map.set(c.id, c));
+    if (!allowStale) {
+      const admin = await userIsAdmin(sb, token, user?.id);
+      const party = [map.get(treaty.proposer_country), map.get(treaty.target_country)];
+      const allowed = admin || party.some((c) => c?.user_id && c.user_id === user?.id);
+      if (!allowed) return { ok: false, status: 403, error: 'not_allowed' };
+    }
+    return {
+      ok: true,
+      key: `treaty:${id}:${treaty.kind}:active`,
+      type: 'peace_deal',
+      message: formatPeaceDealMessage(treaty, map.get(treaty.proposer_country), map.get(treaty.target_country)),
+    };
+  }
+
+  if (event === 'resolution_passed') {
+    const res = await restGet(sb, token, `sim_un_motions?id=eq.${id}&select=*&limit=1`);
+    if (!res.ok) return dbFail();
+    const motion = res.rows[0];
+    if (!motion) return { ok: false, status: 404, error: 'event_not_found' };
+    if (!allowStale) {
+      if (motion.status !== 'passed') return { ok: false, status: 409, error: 'resolution_not_passed' };
+      if (!isRecent(motion.passed_at)) return { ok: false, status: 409, error: 'event_too_old' };
+    }
+    let target = null;
+    if (UUID_RE.test(String(motion.target_country || ''))) {
+      const cRes = await restGet(sb, token, `player_countries?id=eq.${encodeURIComponent(motion.target_country)}&select=id,name_fa,name_en,flag&limit=1`);
+      if (cRes.ok) target = cRes.rows[0] || null;
+    }
+    return {
+      ok: true,
+      key: `un-motion:${id}:passed`,
+      type: 'resolution_passed',
+      message: formatResolutionMessage(motion, target),
+    };
+  }
+
+  if (event === 'economic_crisis' || event === 'natural_disaster' || event === 'riot' || event === 'government_change') {
+    const res = await restGet(sb, token, `sim_events?id=eq.${id}&select=*&limit=1`);
+    if (!res.ok) return dbFail();
+    const evRow = res.rows[0];
+    if (!evRow) return { ok: false, status: 404, error: 'event_not_found' };
+    const evType = String(evRow.event_type || '');
+    const typeOk = event === 'economic_crisis' ? evType === 'economic_crisis'
+      : event === 'natural_disaster' ? DISASTER_TYPES.has(evType)
+        : event === 'riot' ? evType === 'riot'
+          : GOV_CHANGE_TYPES.has(evType);
+    if (!typeOk) return { ok: false, status: 409, error: 'event_type_mismatch' };
+    if (!allowStale && !isRecent(evRow.created_at)) return { ok: false, status: 409, error: 'event_too_old' };
+    let country = null;
+    if (UUID_RE.test(String(evRow.country_id || ''))) {
+      const cRes = await restGet(sb, token, `player_countries?id=eq.${encodeURIComponent(evRow.country_id)}&select=id,name_fa,name_en,flag,user_id&limit=1`);
+      if (!cRes.ok) return dbFail();
+      country = cRes.rows[0] || null;
+    }
+    if (!allowStale) {
+      const admin = await userIsAdmin(sb, token, user?.id);
+      const allowed = admin || (country?.user_id && country.user_id === user?.id);
+      if (!allowed) return { ok: false, status: 403, error: 'not_allowed' };
+    }
+    return {
+      ok: true,
+      key: `sim-event:${id}:${event}`,
+      type: event,
+      message: formatSimEventMessage(evRow, country, event),
+    };
+  }
+
+  if (event === 'un_news') {
+    const res = await restGet(sb, token, `sim_news?id=eq.${id}&select=*&limit=1`);
+    if (!res.ok) return dbFail();
+    const news = res.rows[0];
+    if (!news) return { ok: false, status: 404, error: 'event_not_found' };
+    // خبر قطعنامه‌های شورای امنیت (meta.motion_id) از نوع resolution_passed اعلام می‌شود، نه un_news
+    const isMotionNews = Boolean(news.meta && typeof news.meta === 'object' && news.meta.motion_id);
+    if (!allowStale) {
+      if (news.category !== 'un' || news.source !== 'un' || isMotionNews) {
+        return { ok: false, status: 409, error: 'not_un_news' };
+      }
+      if (!isRecent(news.created_at)) return { ok: false, status: 409, error: 'event_too_old' };
+    } else if (news.category !== 'un' || news.source !== 'un' || isMotionNews) {
+      return { ok: false, status: 409, error: 'not_un_news' };
+    }
+    return {
+      ok: true,
+      key: `sim-news:${id}:un`,
+      type: 'un_news',
+      message: formatUnNewsMessage(news),
+    };
+  }
+
   // country_claimed
   const res = await restGet(sb, token, `player_countries?id=eq.${id}&select=*&limit=1`);
   if (!res.ok) return dbFail();
   const country = res.rows[0];
   if (!country) return { ok: false, status: 404, error: 'event_not_found' };
-  if (country.user_id !== user.id) return { ok: false, status: 403, error: 'not_allowed' };
-  if (!isRecent(country.created_at)) return { ok: false, status: 409, error: 'event_too_old' };
+  if (!allowStale && country.user_id !== user?.id) return { ok: false, status: 403, error: 'not_allowed' };
+  if (!allowStale && !isRecent(country.created_at)) return { ok: false, status: 409, error: 'event_too_old' };
   const pRes = await restGet(sb, token, `profiles?id=eq.${encodeURIComponent(country.user_id)}&select=username&limit=1`);
   const username = pRes.ok ? pRes.rows[0]?.username || '' : '';
   return {
@@ -779,10 +1022,38 @@ async function finishEvent(sb, token, key, delivered, channels) {
   return res.ok;
 }
 
-/* رزرو، ارسال و ثبت نتیجه — مشترک بین /api/notify و اعلان‌های ربات */
-async function dispatchEvent({ cfg, key, type, message, startedAt, claim, finish }) {
-  if (memoryHas(key)) return { status: 200, body: { ok: true, duplicate: true } };
-  if (inflight.has(key)) return { status: 200, body: { ok: true, duplicate: true, pending: true } };
+/* ثبت شناسهٔ منبع روی ردیف رزروشده تا ادمین بتواند بعداً همان اعلان را دوباره بفرستد */
+async function attachEvent(sb, token, key, sourceId) {
+  await supabaseRpc(sb, token, 'sim_notify_attach', {
+    p_event_key: key,
+    p_source_id: String(sourceId || ''),
+  });
+}
+
+/* ثبت متن خطای کانال‌های ناموفق برای نمایش در پنل ادمین */
+async function recordNotifyError(sb, token, key, errText) {
+  await supabaseRpc(sb, token, 'sim_notify_record_error', {
+    p_key: key,
+    p_error: String(errText || 'unknown').slice(0, 280),
+  });
+}
+
+/* آیا ارسال این نوع رویداد در تنظیمات پنل ادمین فعال است؟ (اگر جدول/تابع نصب نباشد: فعال) */
+async function eventEnabled(sb, token, type) {
+  const res = await supabaseRpc(sb, token, 'sim_notify_event_enabled', { p_event_type: type });
+  if (!res.ok) return { enabled: true, missing: true };
+  return { enabled: !(res.data === false || res.data === 'false' || res.data?.enabled === false), missing: false };
+}
+
+/* رزرو، ارسال و ثبت نتیجه — مشترک بین /api/notify، تلاش مجدد ادمین و اعلان‌های ربات */
+async function dispatchEvent({
+  cfg, key, type, message, startedAt, claim, finish, attach, recordError,
+  force = false, skipChannels = null, previousChannels = null,
+}) {
+  if (!force) {
+    if (memoryHas(key)) return { status: 200, body: { ok: true, duplicate: true } };
+    if (inflight.has(key)) return { status: 200, body: { ok: true, duplicate: true, pending: true } };
+  }
 
   const task = (async () => {
     let claimedInDb = false;
@@ -793,17 +1064,37 @@ async function dispatchEvent({ cfg, key, type, message, startedAt, claim, finish
         return { status: 200, body: { ok: true, duplicate: true } };
       }
       claimedInDb = true;
-    } else {
+    } else if (!force) {
       if (memoryHas(key)) return { status: 200, body: { ok: true, duplicate: true } };
       memorySet(key);
     }
 
-    const channels = await deliver(cfg, message);
+    if (claimedInDb && typeof attach === 'function') {
+      try { await attach(); } catch { /* ثبت شناسهٔ منبع اختیاری است */ }
+    }
+
+    const skip = skipChannels instanceof Set ? skipChannels : new Set(skipChannels || []);
+    const prev = previousChannels && typeof previousChannels === 'object' ? previousChannels : {};
+    const fresh = await deliver(cfg, message, skip);
+    const channels = {};
+    for (const name of Object.keys(prev)) {
+      if (skip.has(name) && prev[name]?.ok) channels[name] = prev[name];
+    }
+    for (const [name, res] of Object.entries(fresh)) channels[name] = res;
+
     const enabled = Object.keys(channels);
     const okCount = enabled.filter((name) => channels[name]?.ok).length;
+    const summary = summarizeChannels(channels);
 
     if (claimedInDb) {
-      await finish(okCount > 0, summarizeChannels(channels));
+      await finish(okCount > 0, summary);
+      if (okCount < enabled.length && typeof recordError === 'function') {
+        const errText = enabled
+          .filter((name) => !channels[name]?.ok)
+          .map((name) => `${name}=${channels[name]?.error || 'failed'}`)
+          .join(', ') || 'all_channels_failed';
+        try { await recordError(errText); } catch { /* ثبت خطا اختیاری است */ }
+      }
     }
 
     if (okCount > 0) {
@@ -814,7 +1105,7 @@ async function dispatchEvent({ cfg, key, type, message, startedAt, claim, finish
           ok: true,
           sent: true,
           partial: okCount < enabled.length,
-          channels: summarizeChannels(channels),
+          channels: summary,
           ms: Date.now() - startedAt,
         },
       };
@@ -822,10 +1113,10 @@ async function dispatchEvent({ cfg, key, type, message, startedAt, claim, finish
 
     memoryDel(key);
     console.error('[notify] delivery failed:', type, enabled.map((n) => `${n}=${channels[n]?.error || 'failed'}`).join(', '));
-    return { status: 502, body: { ok: false, error: 'delivery_failed', channels: summarizeChannels(channels) } };
+    return { status: 502, body: { ok: false, error: 'delivery_failed', channels: summary } };
   })();
 
-  inflight.set(key, task);
+  if (!force) inflight.set(key, task);
   try {
     return await task;
   } finally {
@@ -875,10 +1166,10 @@ async function sendRubika(cfg, text) {
   }
 }
 
-async function deliver(cfg, text) {
+async function deliver(cfg, text, skip = new Set()) {
   const tasks = [];
-  if (cfg.telegramEnabled) tasks.push(sendTelegram(cfg, text).then((r) => ['telegram', r]));
-  if (cfg.rubikaEnabled) tasks.push(sendRubika(cfg, text).then((r) => ['rubika', r]));
+  if (cfg.telegramEnabled && !skip.has('telegram')) tasks.push(sendTelegram(cfg, text).then((r) => ['telegram', r]));
+  if (cfg.rubikaEnabled && !skip.has('rubika')) tasks.push(sendRubika(cfg, text).then((r) => ['rubika', r]));
   const entries = await Promise.all(tasks);
   return Object.fromEntries(entries);
 }
@@ -902,6 +1193,14 @@ function redact(text, cfg) {
 }
 
 /* ─────────── هندلر اصلی ─────────── */
+const RETRY_KEY_RE = /^[0-9A-Za-z:._+-]{5,200}$/;
+
+/* برای اعلان‌های سیزن، شناسهٔ منبع (updated_at) در خود کلید نهفته است */
+function seasonSourceFromKey(key) {
+  const m = /^season:(?:opened|closed|ended):(.{1,80})$/.exec(String(key || ''));
+  return m ? m[1] : '';
+}
+
 export async function handleNotify(req, res) {
   const startedAt = Date.now();
   const cfg = getNotifyConfig(process.env);
@@ -914,14 +1213,7 @@ export async function handleNotify(req, res) {
     if (!body || typeof body !== 'object' || Array.isArray(body)) {
       return sendJson(res, 400, { ok: false, error: 'invalid_body' });
     }
-    const event = String(body.event || '').trim();
-    if (!EVENTS.has(event)) return sendJson(res, 400, { ok: false, error: 'invalid_event' });
-    const id = String(body.id || '').trim();
-    if (SEASON_EVENTS.has(event)) {
-      if (!SEASON_ID_RE.test(id)) return sendJson(res, 400, { ok: false, error: 'invalid_id' });
-    } else if (!UUID_RE.test(id)) {
-      return sendJson(res, 400, { ok: false, error: 'invalid_id' });
-    }
+    const action = String(body.action || '').trim();
 
     // اگر هیچ کانالی تنظیم نشده باشد، بدون خطا و بدون تماس با دیتابیس رد می‌شویم.
     if (!cfg.telegramEnabled && !cfg.rubikaEnabled) {
@@ -932,6 +1224,9 @@ export async function handleNotify(req, res) {
     if (!sb.url || (!sb.anonKey && !sb.serviceKey)) {
       return sendJson(res, 503, { ok: false, error: 'notify_unavailable' });
     }
+    if (action && action !== 'send' && action !== 'retry') {
+      return sendJson(res, 400, { ok: false, error: 'invalid_action' });
+    }
 
     const auth = await verifyUser(req, sb);
     if (!auth.ok) return sendJson(res, auth.status || 401, { ok: false, error: auth.error || 'auth_required' });
@@ -941,6 +1236,82 @@ export async function handleNotify(req, res) {
     if (!rlUser.ok) return sendJson(res, 429, { ok: false, error: 'rate_limited', retryAfter: rlUser.retryAfter });
     const rlIp = rateLimit(`ip:${ip}`, 120, 10 * 60 * 1000);
     if (!rlIp.ok) return sendJson(res, 429, { ok: false, error: 'rate_limited', retryAfter: rlIp.retryAfter });
+
+    /* تلاش مجدد ادمین برای یک اعلان ناموفق/ناقص:
+       ردیف از دیتابیس خوانده می‌شود، متن از روی شناسهٔ منبع دوباره از
+       دیتابیس ساخته می‌شود (نه از ورودی کاربر) و فقط کانال‌های ناموفق
+       دوباره ارسال می‌شوند. */
+    if (action === 'retry') {
+      const retryKey = String(body.key || '').trim();
+      if (!RETRY_KEY_RE.test(retryKey)) return sendJson(res, 400, { ok: false, error: 'invalid_key' });
+      if (!(await userIsAdmin(sb, auth.token, auth.user.id))) {
+        return sendJson(res, 403, { ok: false, error: 'admin_required' });
+      }
+
+      const rowRes = await supabaseRpc(sb, auth.token, 'sim_admin_notify_get', { p_event_key: retryKey });
+      if (!rowRes.ok) {
+        const missing = rowRes.status === 404 || rowRes.code === 'PGRST202' || rowRes.code === '42883';
+        return sendJson(res, missing ? 503 : 404, { ok: false, error: missing ? 'sim_unavailable' : 'event_not_found' });
+      }
+      const row = rowRes.data;
+      if (!row || row.ok !== true) return sendJson(res, 404, { ok: false, error: 'event_not_found' });
+      const rowType = String(row.event_type || '').trim();
+      if (!EVENTS.has(rowType)) return sendJson(res, 409, { ok: false, error: 'invalid_event_type' });
+      const sourceId = String(row.source_id || '').trim()
+        || (SEASON_EVENTS.has(rowType) ? seasonSourceFromKey(retryKey) : '');
+      if (!sourceId) return sendJson(res, 409, { ok: false, error: 'source_missing' });
+
+      const prevChannels = row.channels && typeof row.channels === 'object' && !Array.isArray(row.channels)
+        ? row.channels
+        : {};
+      const skip = new Set(Object.keys(prevChannels).filter((name) => prevChannels[name]?.ok === true));
+      const activeNames = [];
+      if (cfg.telegramEnabled) activeNames.push('telegram');
+      if (cfg.rubikaEnabled) activeNames.push('rubika');
+      if (activeNames.every((name) => skip.has(name))) {
+        return sendJson(res, 200, {
+          ok: true, skipped: true, reason: 'already_delivered', channels: summarizeChannels(prevChannels),
+        });
+      }
+
+      const loaded = await loadEvent({
+        sb, token: auth.token, user: auth.user, event: rowType, id: sourceId, allowStale: true,
+      });
+      if (!loaded.ok) return sendJson(res, loaded.status || 409, { ok: false, error: loaded.error || 'event_unavailable' });
+
+      const reset = await supabaseRpc(sb, auth.token, 'sim_notify_reset', { p_event_key: retryKey });
+      if (!reset.ok || reset.data?.ok !== true) {
+        return sendJson(res, 409, { ok: false, error: reset.data?.error || 'reset_failed' });
+      }
+
+      const out = await dispatchEvent({
+        cfg,
+        key: retryKey,
+        type: rowType,
+        message: loaded.message,
+        startedAt,
+        claim: () => claimEvent(sb, auth.token, retryKey, rowType),
+        finish: (delivered, channels) => finishEvent(sb, auth.token, retryKey, delivered, channels),
+        recordError: (err) => recordNotifyError(sb, auth.token, retryKey, err),
+        force: true,
+        skipChannels: skip,
+        previousChannels: prevChannels,
+      });
+      return sendJson(res, out.status, { ...out.body, retry: true, event_key: retryKey });
+    }
+
+    const event = String(body.event || '').trim();
+    if (!EVENTS.has(event)) return sendJson(res, 400, { ok: false, error: 'invalid_event' });
+    const id = String(body.id || '').trim();
+    if (SEASON_EVENTS.has(event)) {
+      if (!SEASON_ID_RE.test(id)) return sendJson(res, 400, { ok: false, error: 'invalid_id' });
+    } else if (!UUID_RE.test(id)) {
+      return sendJson(res, 400, { ok: false, error: 'invalid_id' });
+    }
+
+    // کلید تنظیمات پنل ادمین: اگر این نوع رویداد خاموش باشد، ارسالی انجام نمی‌شود
+    const gate = await eventEnabled(sb, auth.token, event);
+    if (!gate.enabled) return sendJson(res, 200, { ok: true, skipped: true, reason: 'disabled' });
 
     const loaded = await loadEvent({ sb, token: auth.token, user: auth.user, event, id });
     if (!loaded.ok) return sendJson(res, loaded.status || 400, { ok: false, error: loaded.error });
@@ -954,6 +1325,8 @@ export async function handleNotify(req, res) {
       startedAt,
       claim: () => claimEvent(sb, auth.token, key, loaded.type),
       finish: (delivered, channels) => finishEvent(sb, auth.token, key, delivered, channels),
+      attach: () => attachEvent(sb, auth.token, key, id),
+      recordError: (err) => recordNotifyError(sb, auth.token, key, err),
     });
     return sendJson(res, out.status, out.body);
   } catch (e) {
@@ -985,6 +1358,9 @@ export async function notifySeasonEventFromBot({ env = process.env, event, id, b
     const botUser = String(botAuth?.user || '').trim();
     const botHashes = Array.isArray(botAuth?.hashes) ? botAuth.hashes : [];
     if (!botUser || !botHashes.length) return { ok: false, error: 'auth_required' };
+
+    const gate = await eventEnabled(sb, sb.anonKey, event);
+    if (!gate.enabled) return { ok: true, skipped: true, reason: 'disabled' };
 
     const loaded = await loadEvent({ sb, token: sb.anonKey, user: null, event, id });
     if (!loaded.ok) return { ok: false, status: loaded.status, error: loaded.error };

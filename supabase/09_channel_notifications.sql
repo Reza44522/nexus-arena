@@ -12,7 +12,9 @@
 --  رویدادهای پشتیبانی‌شده:
 --   war_finished, alliance_created, statement_created, country_claimed,
 --   season_opened, season_closed, season_ended,
---   war_started, alliance_war_started, coord_war_started, admin_announcement
+--   war_started, alliance_war_started, coord_war_started, admin_announcement,
+--   peace_deal, resolution_passed, economic_crisis, natural_disaster,
+--   riot, government_change, un_news
 --
 --  امنیت:
 --   • RLS فعال است و هیچ سیاستی برای anon/authenticated ندارد.
@@ -57,7 +59,9 @@ begin
         'war_finished', 'alliance_created', 'statement_created', 'country_claimed',
         'season_opened', 'season_closed', 'season_ended',
         'war_started', 'alliance_war_started', 'coord_war_started',
-        'admin_announcement'
+        'admin_announcement',
+        'peace_deal', 'resolution_passed', 'economic_crisis', 'natural_disaster',
+        'riot', 'government_change', 'un_news'
       ));
   exception when others then
     raise notice 'channel_notifications_event_type_chk اضافه نشد: %', sqlerrm;
@@ -116,7 +120,9 @@ begin
     'war_finished', 'alliance_created', 'statement_created', 'country_claimed',
     'season_opened', 'season_closed', 'season_ended',
     'war_started', 'alliance_war_started', 'coord_war_started',
-    'admin_announcement'
+    'admin_announcement',
+    'peace_deal', 'resolution_passed', 'economic_crisis', 'natural_disaster',
+    'riot', 'government_change', 'un_news'
   ) then
     return false;
   end if;

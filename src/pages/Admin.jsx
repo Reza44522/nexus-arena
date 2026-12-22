@@ -19,6 +19,8 @@ import SeasonControl from '../components/admin/SeasonControl';
 import WarControlTab from '../components/admin/WarControlTab';
 import SpySettingsTab from '../components/admin/SpySettingsTab';
 import MarketAdmin from '../components/admin/MarketControl';
+import SimulatorAdmin from '../components/admin/SimulatorAdmin';
+import NotifyAdmin from '../components/admin/NotifyAdmin';
 import { toFa, fmtNum } from '../data/countries';
 import { cn } from '../utils/cn';
 import { Activity, Users, Shield, Swords, Search, Snowflake, Trophy, Banknote, Bell, Lock, Newspaper, Layers, Trash2, Eye, Zap, Skull, Clock, Globe, Ticket, Tv, Coins, Flame, TrendingUp, Radar, ShoppingCart, CalendarClock } from 'lucide-react';
@@ -39,6 +41,7 @@ const SIDEBAR = [
     { id: 'overview', label: 'آمار زنده', icon: Activity },
     { id: 'warroom', label: 'اتاق جنگ', icon: Swords },
     { id: 'economy', label: 'اقتصاد کلان', icon: Coins },
+    { id: 'sim', label: 'شبیه‌ساز کشور', icon: Globe },
     { id: 'market', label: 'کنترل بازار', icon: ShoppingCart },
     { id: 'war', label: 'جنگ و اقتصاد', icon: Flame },
     { id: 'spy', label: '🕵️ جاسوسی', icon: Eye },
@@ -484,8 +487,10 @@ export default function Admin() {
             {activeTab === 'tournaments' && <TournamentsTab />}
             {activeTab === 'news' && <NewsModerationTab />}
             {activeTab === 'groups' && <GroupsTab />}
+            {activeTab === 'sim' && <SimulatorAdmin flash={flash} />}
 
             {activeTab === 'notify' && (
+              <>
               <GlassCard className="p-6">
                 <h2 className="mb-5 font-display text-sm font-bold uppercase tracking-[0.25em] text-white">ارسال اعلان</h2>
                 <div className="space-y-5">
@@ -504,6 +509,8 @@ export default function Admin() {
                   <NeonButton className="w-full" onClick={handleSendNotification} >📨 ارسال اعلان</NeonButton>
                 </div>
               </GlassCard>
+              <NotifyAdmin flash={flash} />
+              </>
             )}
 
             {activeTab === 'reset' && (

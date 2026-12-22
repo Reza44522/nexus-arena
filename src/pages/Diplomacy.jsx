@@ -5,6 +5,7 @@ import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
 import { toFa } from '../data/countries';
 import { cn } from '../utils/cn';
+import TreatiesSim from '../components/sim/TreatiesSim';
 
 const CLIP = '[clip-path:polygon(0_0,calc(100%-22px)_0,100%_22px,100%_100%,22px_100%,0_calc(100%-22px))]';
 const CLIP_SM = '[clip-path:polygon(0_0,calc(100%-12px)_0,100%_12px,100%_100%,12px_100%,0_calc(100%-12px))]';
@@ -166,6 +167,16 @@ export default function Diplomacy() {
             ))}
           </div>
         )}
+
+        {/* ═══════════ پیمان‌های کشورها (شبیه‌ساز کشور) ═══════════ */}
+        <section className="mt-12">
+          <div className="mb-5 flex items-center gap-3">
+            <span className="h-px flex-1 bg-gradient-to-l from-transparent via-amber-400/40 to-amber-400/10" />
+            <h2 className="font-display text-[11px] font-black uppercase tracking-[0.3em] text-amber-300">🕊️ پیمان‌های صلح، تجارت، اتحاد و عدم‌تجاوز کشورها</h2>
+            <span className="h-px flex-1 bg-gradient-to-r from-transparent via-amber-400/40 to-amber-400/10" />
+          </div>
+          <TreatiesSim />
+        </section>
       </div>
 
       {/* مودال پیشنهاد */}

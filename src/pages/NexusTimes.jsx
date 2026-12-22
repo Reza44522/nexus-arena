@@ -4,6 +4,7 @@ import { Newspaper, Printer, Flame, Eye, Snowflake, Trophy, Users, HeartHandshak
 import { supabase } from '../lib/supabase';
 import { toFa, fmtNum } from '../data/countries';
 import { cn } from '../utils/cn';
+import NewsAgency from '../components/sim/NewsAgency';
 
 const CLIP = '[clip-path:polygon(0_0,calc(100%-22px)_0,100%_22px,100%_100%,22px_100%,0_calc(100%-22px))]';
 const CLIP_SM = '[clip-path:polygon(0_0,calc(100%-12px)_0,100%_12px,100%_100%,12px_100%,0_calc(100%-12px))]';
@@ -177,6 +178,11 @@ export default function NexusTimes() {
             </div>
           </motion.div>
         </div>
+
+        {/* ─────────── خبرگزاری جهانی نکسوس ─────────── */}
+        <section className="no-print mt-8">
+          <NewsAgency compact />
+        </section>
 
         {/* ─────────── پایان نسخه ─────────── */}
         <div className={cn('mt-8 flex flex-wrap items-center justify-between gap-4 border border-amber-400/30 bg-[#0a0c08]/90 p-5', CLIP)}>
