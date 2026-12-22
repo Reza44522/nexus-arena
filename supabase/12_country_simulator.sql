@@ -62,6 +62,7 @@ create table if not exists public.sim_country_state (
   country_id            uuid primary key references public.player_countries(id) on delete cascade,
   user_id               uuid,
   population            bigint not null default 1000000,
+  net_migration         bigint not null default 0,
   gdp                   bigint not null default 1000,
   budget                bigint not null default 1500,
   debt                  bigint not null default 0,
@@ -104,6 +105,7 @@ create table if not exists public.sim_country_state (
 
 -- اگر نسخهٔ قبلی/ناقصی از جدول وجود داشته باشد ستون‌های جدید اضافه شوند
 alter table public.sim_country_state add column if not exists user_id              uuid;
+alter table public.sim_country_state add column if not exists net_migration        bigint not null default 0;
 alter table public.sim_country_state add column if not exists gdp                  bigint not null default 1000;
 alter table public.sim_country_state add column if not exists budget               bigint not null default 1500;
 alter table public.sim_country_state add column if not exists debt                 bigint not null default 0;
@@ -867,7 +869,7 @@ declare
   v_spend_pct numeric; v_unemp_t numeric; v_food_t numeric; v_energy_t numeric;
   v_sat_t numeric; v_appr_t numeric; v_infl_t numeric; v_exch_t numeric;
   v_health numeric; v_edu numeric; v_infra_idx numeric; v_hosp_idx numeric;
-  v_pop_growth numeric; v_gdp_old bigint; v_stability numeric;
+  v_pop_growth numeric; v_mig_rate numeric; v_net_mig bigint; v_gdp_old bigint; v_stability numeric;
   v_events int := 0;
   v_roll numeric;
   v_type text;
@@ -998,9 +1000,23 @@ begin
     + (v_health - 50) * 0.0000008
     - case when s.collapsed then 0.0005 else 0 end;
   v_pop_growth := greatest(-0.002, least(0.0015, v_pop_growth));
-  s.population := greatest(1000, round(s.population * (1 + v_pop_growth))::bigint);
 
-  s.housing_index := least(800, greatest(30, s.housing_index * (1 + (s.inflation / 100.0) / 365.0 + v_pop_growth * 3 + (s.public_satisfaction - 50) / 6000.0)));
+  -- مهاجرت خالص: ورود/خروج جمعیت بر اساس جذابیت اقتصادی، رفاه و ثبات
+  v_mig_rate := (s.public_satisfaction - 50) * 0.000012
+    - greatest(0, s.unemployment - 10) * 0.000014
+    + case when s.food_security > 65 then 0.00003 else 0 end
+    - case when s.food_security < 45 then 0.00018 else 0 end
+    + case when s.energy_security > 65 then 0.00002 else 0 end
+    - case when s.energy_security < 40 then 0.00009 else 0 end
+    - case when s.stability < 35 then 0.00010 else 0 end
+    - v_riot * 0.00020
+    - v_ecrisis * 0.00008;
+  if s.collapsed then v_mig_rate := v_mig_rate - 0.0007; end if;
+  v_mig_rate := greatest(-0.003, least(0.0015, v_mig_rate));
+  v_net_mig := round(s.population * v_mig_rate)::bigint;
+  s.population := greatest(1000, round(s.population * (1 + v_pop_growth + v_mig_rate))::bigint);
+
+  s.housing_index := least(800, greatest(30, s.housing_index * (1 + (s.inflation / 100.0) / 365.0 + (v_pop_growth + v_mig_rate) * 3 + (s.public_satisfaction - 50) / 6000.0)));
   s.stock_index := least(30000, greatest(100, s.stock_index * (1 + (s.public_satisfaction - 50) / 100.0 * 0.012 - greatest(0, s.inflation) / 100.0 * 0.004 + (v_gdp - v_gdp_old) / greatest(v_gdp_old, 1)::numeric * 0.5 + (random() - 0.5) * 0.008)));
 
   -- ثبات سیاسی
@@ -1023,6 +1039,7 @@ begin
   -- نوشتن وضعیت روز
   update public.sim_country_state set
     population = s.population,
+    net_migration = v_net_mig,
     gdp = s.gdp,
     budget = s.budget,
     debt = s.debt,

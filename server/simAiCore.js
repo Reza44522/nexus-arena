@@ -318,6 +318,7 @@ const GAME_RULES = [
   '۱۰) انتخابات: رأی بازیکن ۱۲۰ امتیاز وزن دارد؛ رأی عمومی شبیه‌سازی‌شدهٔ رئیس‌جمهور فعلی ۳۶۰ × رضایت ÷ ۱۰۰ است و بقیهٔ آرا بین ۳ رقیب تقسیم می‌شود؛ با رضایت پایین احتمال باخت رئیس‌جمهور فعلی زیاد است.',
   '۱۱) شورای امنیت: قطعنامه با حداقل ۲ رأی موافق و موافق بیشتر از مخالف تصویب می‌شود. تحریم ۲۴ ساعته فروش را ۰٫۷۵ و خرید را ۱٫۱۵ برابر می‌کند. کمک مالی از بودجهٔ کشورهای موافق (حداکثر ۵٪ بودجه و سقف ۱۵۰) و صندوق اضطراری جهانی تأمین می‌شود.',
   '۱۲) پیمان‌های تجارت، اتحاد و صلح فعال به‌ترتیب به رضایت، تولید ناخالص و کاهش تنش کمک می‌کنند.',
+  '۱۳) مهاجرت خالص روزانه (net_migration) بر اساس رضایت عمومی، بیکاری، امنیت غذایی و انرژی، ثبات سیاسی و بحران‌ها محاسبه می‌شود: کشورهای با رضایت بالا و بیکاری کم مهاجرپذیر و کشورهای در بحران یا فروپاشی مهاجرفرست هستند؛ مهاجرت مستقیماً جمعیت، تولید ناخالص و تقاضای مسکن را تغییر می‌دهد.',
 ].join('\n');
 
 /* ─────────── ساخت متن پرامپت‌ها ─────────── */
@@ -457,6 +458,9 @@ export function rulesAdvisor(ctx, question = '') {
   const unemployment = num(s.unemployment, 11);
   const satisfaction = num(s.public_satisfaction, 58);
   const approval = num(s.approval, 55);
+  const pop = Math.max(1, num(s.population, 1000000));
+  const netMig = num(s.net_migration, 0);
+  const migText = `${netMig > 0 ? '+' : netMig < 0 ? '−' : ''}${faNum(Math.abs(Math.round(netMig)))} نفر در روز`;
   const stability = num(s.stability, 62);
   const food = num(s.food_security, 76);
   const energy = num(s.energy_security, 60);
@@ -527,6 +531,13 @@ export function rulesAdvisor(ctx, question = '') {
   if (activeCount > 0) {
     add(60, `هم‌اکنون ${faNum(activeCount)} رویداد فعال در کشور وجود دارد که شاخص‌ها را تحت فشار گذاشته است؛ برای رفع سریع‌تر، اولویت را به بحران‌های شدیدتر بده.`);
   }
+  if (netMig < -(pop * 0.00015)) {
+    add(68 + Math.min(14, (Math.abs(netMig) / pop) * 4000), `مهاجرت خالص منفی است (${migText})؛ مردم به‌خاطر رضایت پایین، بیکاری، کمبود غذا یا انرژی و ناامنی کشور را ترک می‌کنند و این روند جمعیت، تولید ناخالص و تقاضای مسکن را کاهش می‌دهد.`);
+    act('برای مهار مهاجرت معکوس، رضایت عمومی و اشتغال را بهبود بده، امنیت غذایی و انرژی را تأمین کن و بحران‌های فعال را سریع حل کن.');
+  } else if (netMig > pop * 0.0003) {
+    add(46, `مهاجرت خالص مثبت است (${migText}) و نیروی کار و تقاضای مسکن را افزایش می‌دهد؛ با ساخت مسکن و زیرساخت و گسترش اشتغال از این فرصت بهره ببر.`);
+    act('با ساخت مسکن (۱۰۰۰ دلار جنگ) و توسعهٔ زیرساخت و کارخانه، ظرفیت جذب مهاجران جدید را بالا ببر.');
+  }
   const missing = Object.keys(BUILDING_COST).filter((k) => !built.has(k));
   if (missing.length) {
     add(40, `تأسیسات ساخته‌نشده: ${missing.map((k) => `${BUILDING_LABEL[k]} (${faNum(BUILDING_COST[k])})`).join('، ')}. ساخت هر کدام شاخص مربوط را بالا می‌برد.`);
@@ -552,7 +563,7 @@ export function rulesAdvisor(ctx, question = '') {
   const lines = [
     `🏛 مشاور ملی ${name} — تحلیل وضعیت`,
     '',
-    `📊 جمع‌بندی: رضایت عمومی ${pctFa(satisfaction)}، تورم ${pctFa(inflation)}، بیکاری ${pctFa(unemployment)} و ثبات سیاسی ${pctFa(stability)}. درآمد روزانهٔ برآوردی حدود ${faNum(revenue)} و هزینهٔ روزانه حدود ${faNum(expense)} دلار جنگ است (تراز ${balance >= 0 ? '+' : '−'}${faNum(Math.abs(balance))}). بودجه: ${faNum(Math.round(budget))} | بدهی: ${faNum(Math.round(debt))}.`,
+    `📊 جمع‌بندی: رضایت عمومی ${pctFa(satisfaction)}، تورم ${pctFa(inflation)}، بیکاری ${pctFa(unemployment)} و ثبات سیاسی ${pctFa(stability)}. درآمد روزانهٔ برآوردی حدود ${faNum(revenue)} و هزینهٔ روزانه حدود ${faNum(expense)} دلار جنگ است (تراز ${balance >= 0 ? '+' : '−'}${faNum(Math.abs(balance))}). بودجه: ${faNum(Math.round(budget))} | بدهی: ${faNum(Math.round(debt))} | مهاجرت خالص روزانه: ${migText}.`,
   ];
   if (qLine.length >= 2 && qLine !== 'وضعیت کلی کشور را تحلیل کن و مهم‌ترین اولویت‌های پیش رو را بگو.') {
     lines.push('', `❓ پرسش تو: «${qLine}»`);

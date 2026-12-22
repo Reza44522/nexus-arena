@@ -154,6 +154,7 @@ export default function SocietyTab({ country, refreshKey = 0, onCountryReload })
   const speechUntil = state.last_speech_at ? new Date(state.last_speech_at).getTime() + 12 * 3600 * 1000 : 0;
   const speechRemain = Math.max(0, speechUntil - now);
   const st = state;
+  const netMig = Number(st.net_migration) || 0;
 
   return (
     <div className="space-y-5">
@@ -206,11 +207,17 @@ export default function SocietyTab({ country, refreshKey = 0, onCountryReload })
           <MeterRow label="🏫 شاخص آموزش" value={st.education_index} danger={Number(st.education_index) < 35} hint="مدرسه و هزینهٔ آموزش" />
           <MeterRow label="🛣️ شاخص زیرساخت" value={st.infrastructure_index} danger={Number(st.infrastructure_index) < 35} hint="زیرساخت، مسکن و هزینهٔ زیرساخت" />
         </div>
-        <div className="mt-4 grid gap-2 sm:grid-cols-3">
+        <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
           <Chip tone="red">🕵️ فساد: {pct(st.corruption)}</Chip>
           <Chip tone="cyan">📊 نرخ ارز: {faNum(Number(st.exchange_rate).toFixed(2))}</Chip>
           <Chip tone="fuchsia">📈 شاخص بورس: {fmt(st.stock_index)}</Chip>
+          <Chip tone={netMig > 0 ? 'emerald' : netMig < 0 ? 'red' : 'slate'}>
+            🚶 مهاجرت خالص روزانه: {netMig > 0 ? '+' : netMig < 0 ? '−' : ''}{faNum(Math.abs(netMig))} نفر
+          </Chip>
         </div>
+        <p className="mt-2 text-[9px] leading-5 text-slate-500">
+          مهاجرت خالص از رضایت عمومی، بیکاری، امنیت غذایی و انرژی، ثبات سیاسی و بحران‌ها محاسبه می‌شود و مستقیماً روی جمعیت، تولید ناخالص و تقاضای مسکن اثر می‌گذارد.
+        </p>
       </SimCard>
 
       <div className="grid gap-5 lg:grid-cols-2">
