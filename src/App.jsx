@@ -1,6 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Routes, Route, useNavigate, useLocation } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
 import { AlertTriangle, ShieldX, Map as MapIcon } from 'lucide-react';
 import * as AuthModule from './context/AuthContext';
 import { supabase } from './lib/supabase';
@@ -21,11 +20,8 @@ import MarketAdmin from './components/admin/MarketControl';
 import Navbar from './components/layout/Navbar';
 import Footer from './components/layout/Footer';
 import BackgroundFX from './components/fx/BackgroundFX';
-import Particles from './components/fx/Particles';
 import ScrollProgress from './components/fx/ScrollProgress';
-import CursorGlow from './components/fx/CursorGlow';
 import RouteWatermark from './components/fx/RouteWatermark';
-import MotionReveal from './components/fx/MotionReveal';
 import SystemHUD from './components/fx/SystemHUD';
 import MusicPlayer from './components/music/MusicPlayer';
 import ScrollToTop from './components/ScrollToTop';
@@ -103,23 +99,18 @@ function DeletedAccountGuard() {
       .subscribe();
     return () => { clearInterval(interval); supabase.removeChannel(channel); };
   }, [user]);
+  if (!showMessage || !user) return null;
   return (
-    <AnimatePresence>
-      {showMessage && user && (
-        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-          className="fixed inset-0 z-[9999] grid place-items-center bg-black/95 backdrop-blur-xl">
-          <motion.div initial={{ scale: 0.9, y: 20 }} animate={{ scale: 1, y: 0 }}
-            className="glass-strong max-w-md rounded-2xl border-2 border-red-500/40 p-8 text-center shadow-[0_0_60px_rgba(239,68,68,0.4)]">
-            <div className="mx-auto mb-4 grid h-16 w-16 place-items-center rounded-full bg-red-500/20">
-              <AlertTriangle className="h-8 w-8 text-red-400" />
-            </div>
-            <h2 className="font-display text-xl font-bold text-white">حساب شما حذف شده است</h2>
-            <p className="mt-2 text-sm text-slate-400">این حساب توسط ادمین حذف شده و دیگر قابل دسترسی نیست.</p>
-            <p className="mt-4 text-xs text-slate-500">در حال انتقال به صفحه ورود...</p>
-          </motion.div>
-        </motion.div>
-      )}
-    </AnimatePresence>
+    <div className="fixed inset-0 z-[9999] grid place-items-center bg-[#03050b]/92 p-4">
+      <div className="glass-strong w-full max-w-md rounded-2xl border border-red-500/35 p-8 text-center">
+        <div className="mx-auto mb-4 grid h-14 w-14 place-items-center rounded-2xl bg-red-500/15">
+          <AlertTriangle className="h-7 w-7 text-red-400" />
+        </div>
+        <h2 className="font-display text-xl font-bold text-white">حساب شما حذف شده است</h2>
+        <p className="mt-2 text-sm text-slate-400">این حساب توسط ادمین حذف شده و دیگر قابل دسترسی نیست.</p>
+        <p className="mt-4 text-xs text-slate-500">در حال انتقال به صفحه ورود...</p>
+      </div>
+    </div>
   );
 }
 
@@ -176,11 +167,10 @@ function BanChecker() {
     navigate('/login', { replace: true });
   };
   return (
-    <div className="fixed inset-0 z-[9998] grid place-items-center bg-black/95 backdrop-blur-xl">
-      <motion.div initial={{ scale: 0.9, y: 20 }} animate={{ scale: 1, y: 0 }}
-        className="glass-strong max-w-md rounded-2xl border-2 border-red-500/40 p-8 text-center shadow-[0_0_60px_rgba(239,68,68,0.4)]">
-        <div className="mx-auto mb-4 grid h-16 w-16 place-items-center rounded-full bg-red-500/20">
-          <ShieldX className="h-8 w-8 text-red-400" />
+    <div className="fixed inset-0 z-[9998] grid place-items-center bg-[#03050b]/92 p-4">
+      <div className="glass-strong w-full max-w-md rounded-2xl border border-red-500/35 p-8 text-center">
+        <div className="mx-auto mb-4 grid h-14 w-14 place-items-center rounded-2xl bg-red-500/15">
+          <ShieldX className="h-7 w-7 text-red-400" />
         </div>
         <h2 className="font-display text-xl font-bold text-white">حساب شما مسدود شده است</h2>
         <p className="mt-2 text-sm text-slate-400">دلیل: {p.restrict_reason || 'تخلف از قوانین'}</p>
@@ -191,7 +181,7 @@ function BanChecker() {
           </div>
         ) : (<p className="mt-4 text-sm font-bold text-red-400">مسدودیت دائمی</p>)}
         <button onClick={doLogout} className="mt-6 w-full rounded-xl border border-white/10 bg-white/5 py-3 text-sm font-bold text-white transition hover:bg-white/10">خروج از حساب</button>
-      </motion.div>
+      </div>
     </div>
   );
 }
@@ -227,11 +217,15 @@ function WorldMapFab() {
   const { user, profile } = useAuth();
   if (!user || profile?.role === 'admin') return null;
   return (
-    <motion.button whileHover={{ scale: 1.12, rotate: 6 }} whileTap={{ scale: 0.9 }}
-      onClick={() => navigate('/worldmap')} title="نقشه جهان"
-      className="fixed bottom-24 right-4 z-[60] grid h-12 w-12 place-items-center rounded-full border border-cyan-400/50 bg-cyan-400/15 text-cyan-200 shadow-[0_0_24px_rgba(34,211,238,0.45)] backdrop-blur-md transition hover:bg-cyan-400/30">
-      <MapIcon size={20} />
-    </motion.button>
+    <button
+      type="button"
+      onClick={() => navigate('/worldmap')}
+      title="نقشه جهان"
+      aria-label="نقشه جهان"
+      className="nx-fab fixed bottom-24 right-4 z-[60] h-11 w-11"
+    >
+      <MapIcon size={19} />
+    </button>
   );
 }
 
@@ -239,12 +233,11 @@ function RouteLoader() {
   return (
     <div className="grid min-h-[60vh] place-items-center">
       <div className="flex flex-col items-center gap-4">
-        <div className="relative h-14 w-14">
-          <div className="absolute inset-0 animate-spin rounded-full border-2 border-cyan-400/20 border-t-cyan-300" />
-          <div className="absolute inset-2 animate-[spin_1.6s_linear_infinite_reverse] rounded-full border-2 border-fuchsia-400/20 border-b-fuchsia-300" />
-          <div className="absolute inset-0 m-auto h-2 w-2 rounded-full bg-cyan-300 shadow-[0_0_18px_rgba(34,211,238,0.9)]" />
+        <div className="relative grid h-14 w-14 place-items-center">
+          <span className="absolute inset-0 animate-spin rounded-full border-2 border-cyan-400/15 border-t-cyan-300" />
+          <span className="font-display text-sm font-black text-cyan-200">N</span>
         </div>
-        <p className="font-display text-[10px] tracking-[0.3em] text-cyan-300/70">در حال بارگذاری آرنا</p>
+        <p className="font-display text-[10px] tracking-[0.3em] text-slate-400">در حال بارگذاری آرنا</p>
       </div>
     </div>
   );
@@ -254,53 +247,44 @@ function AppRoutes() {
   const location = useLocation();
   return (
     <Suspense fallback={<RouteLoader />}>
-      <AnimatePresence mode="wait" initial={false}>
-        <motion.div
-          key={location.pathname}
-          initial={{ opacity: 0, y: 18, filter: 'blur(10px)' }}
-          animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-          exit={{ opacity: 0, y: -12, filter: 'blur(8px)' }}
-          transition={{ duration: 0.34, ease: [0.22, 1, 0.36, 1] }}
-          className="min-h-full"
-        >
-      <Routes location={location}>
-      <Route path="/" element={<Home />} />
-      <Route path="/games" element={<Games />} />
-      <Route path="/store" element={<Store />} />
-      <Route path="/tournaments" element={<Tournaments />} />
-      <Route path="/leaderboard" element={<Rankings />} />
-      <Route path="/news" element={<News />} />
-      <Route path="/times" element={<NexusTimes />} />
-      <Route path="/statements" element={<ProtectedRoute><Statements /></ProtectedRoute>} />
-      <Route path="/alliances" element={<ProtectedRoute><Alliances /></ProtectedRoute>} />
-      <Route path="/war" element={<ProtectedRoute><War /></ProtectedRoute>} />
-      <Route path="/tech" element={<ProtectedRoute><TechTree /></ProtectedRoute>} />
-      <Route path="/market" element={<ProtectedRoute><Market /></ProtectedRoute>} />
-      <Route path="/military" element={<ProtectedRoute><MilitaryStore /></ProtectedRoute>} />
-      <Route path="/diplomacy" element={<ProtectedRoute><Diplomacy /></ProtectedRoute>} />
-      <Route path="/rankings" element={<ProtectedRoute><Rankings /></ProtectedRoute>} />
-      <Route path="/council" element={<ProtectedRoute><UNCouncil /></ProtectedRoute>} />
-      <Route path="/spy" element={<ProtectedRoute><SpyOps /></ProtectedRoute>} />
-      <Route path="/alliance-chat" element={<ProtectedRoute><AllianceChat /></ProtectedRoute>} />
-      <Route path="/missions" element={<ProtectedRoute><Missions /></ProtectedRoute>} />
-      <Route path="/intel/:id" element={<ProtectedRoute><Intel /></ProtectedRoute>} />
-      <Route path="/stream" element={<Stream />} />
-      <Route path="/login" element={<Login />} />
-      <Route path="/register" element={<Register />} />
-      <Route path="/friends" element={<ProtectedRoute><Friends /></ProtectedRoute>} />
-      <Route path="/dashboard" element={<ProtectedRoute><Country /></ProtectedRoute>} />
-      <Route path="/profile/:id" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
-      <Route path="/support" element={<ProtectedRoute><Support /></ProtectedRoute>} />
-      <Route path="/admin/lock" element={<AdminRoute><div className="mx-auto w-full max-w-3xl px-4 py-10"><SiteLockControl /></div></AdminRoute>} />
-      <Route path="/admin" element={<AdminRoute><Admin /></AdminRoute>} />
-<Route path="/admin/market" element={<AdminRoute><MarketAdmin /></AdminRoute>} />
-      <Route path="/claim" element={<ProtectedRoute><ClaimCountry /></ProtectedRoute>} />
-      <Route path="/country" element={<ProtectedRoute><Country /></ProtectedRoute>} />
-      <Route path="/worldmap" element={<ProtectedRoute><WorldMap /></ProtectedRoute>} />
-      <Route path="*" element={<NotFound />} />
-      </Routes>
-        </motion.div>
-      </AnimatePresence>
+      <div key={location.pathname} className="nx-page-enter min-h-full">
+        <Routes location={location}>
+          <Route path="/" element={<Home />} />
+          <Route path="/games" element={<Games />} />
+          <Route path="/store" element={<Store />} />
+          <Route path="/tournaments" element={<Tournaments />} />
+          <Route path="/leaderboard" element={<Rankings />} />
+          <Route path="/news" element={<News />} />
+          <Route path="/times" element={<NexusTimes />} />
+          <Route path="/statements" element={<ProtectedRoute><Statements /></ProtectedRoute>} />
+          <Route path="/alliances" element={<ProtectedRoute><Alliances /></ProtectedRoute>} />
+          <Route path="/war" element={<ProtectedRoute><War /></ProtectedRoute>} />
+          <Route path="/tech" element={<ProtectedRoute><TechTree /></ProtectedRoute>} />
+          <Route path="/market" element={<ProtectedRoute><Market /></ProtectedRoute>} />
+          <Route path="/military" element={<ProtectedRoute><MilitaryStore /></ProtectedRoute>} />
+          <Route path="/diplomacy" element={<ProtectedRoute><Diplomacy /></ProtectedRoute>} />
+          <Route path="/rankings" element={<ProtectedRoute><Rankings /></ProtectedRoute>} />
+          <Route path="/council" element={<ProtectedRoute><UNCouncil /></ProtectedRoute>} />
+          <Route path="/spy" element={<ProtectedRoute><SpyOps /></ProtectedRoute>} />
+          <Route path="/alliance-chat" element={<ProtectedRoute><AllianceChat /></ProtectedRoute>} />
+          <Route path="/missions" element={<ProtectedRoute><Missions /></ProtectedRoute>} />
+          <Route path="/intel/:id" element={<ProtectedRoute><Intel /></ProtectedRoute>} />
+          <Route path="/stream" element={<Stream />} />
+          <Route path="/login" element={<Login />} />
+          <Route path="/register" element={<Register />} />
+          <Route path="/friends" element={<ProtectedRoute><Friends /></ProtectedRoute>} />
+          <Route path="/dashboard" element={<ProtectedRoute><Country /></ProtectedRoute>} />
+          <Route path="/profile/:id" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
+          <Route path="/support" element={<ProtectedRoute><Support /></ProtectedRoute>} />
+          <Route path="/admin/lock" element={<AdminRoute><div className="mx-auto w-full max-w-3xl px-4 py-10"><SiteLockControl /></div></AdminRoute>} />
+          <Route path="/admin" element={<AdminRoute><Admin /></AdminRoute>} />
+          <Route path="/admin/market" element={<AdminRoute><MarketAdmin /></AdminRoute>} />
+          <Route path="/claim" element={<ProtectedRoute><ClaimCountry /></ProtectedRoute>} />
+          <Route path="/country" element={<ProtectedRoute><Country /></ProtectedRoute>} />
+          <Route path="/worldmap" element={<ProtectedRoute><WorldMap /></ProtectedRoute>} />
+          <Route path="*" element={<NotFound />} />
+        </Routes>
+      </div>
     </Suspense>
   );
 }
@@ -324,11 +308,8 @@ export default function App() {
       <FriendMessagePopup />
       <GlobalWarAlert />
       <BackgroundFX />
-      <CursorGlow />
       <RouteWatermark />
       <SystemHUD />
-      <MotionReveal />
-      <Particles count={56} />
       <ScrollProgress />
       <ScrollToTop />
       <SeasonStatusBar />

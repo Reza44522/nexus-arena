@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
 import { Bell, X, CheckCheck, AlertTriangle, Trophy, Info, MessageSquare, Megaphone, Check } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../context/AuthContext';
@@ -9,11 +8,11 @@ import { cn } from '../../utils/cn';
 
 /* آیکون و رنگ بر اساس نوع اعلان */
 const TYPE_META = {
-  warning: { icon: AlertTriangle, color: 'text-red-400', bg: 'bg-red-500/15', glow: 'shadow-[0_0_14px_rgba(248,113,113,0.25)]' },
-  achievement: { icon: Trophy, color: 'text-amber-400', bg: 'bg-amber-500/15', glow: 'shadow-[0_0_14px_rgba(251,191,36,0.25)]' },
-  system: { icon: Info, color: 'text-cyan-400', bg: 'bg-cyan-500/15', glow: 'shadow-[0_0_14px_rgba(34,211,238,0.25)]' },
-  private: { icon: MessageSquare, color: 'text-fuchsia-400', bg: 'bg-fuchsia-500/15', glow: 'shadow-[0_0_14px_rgba(232,121,249,0.25)]' },
-  public: { icon: Megaphone, color: 'text-slate-300', bg: 'bg-white/10', glow: '' },
+  warning: { icon: AlertTriangle, color: 'text-red-400', bg: 'bg-red-500/15' },
+  achievement: { icon: Trophy, color: 'text-amber-400', bg: 'bg-amber-500/15' },
+  system: { icon: Info, color: 'text-cyan-400', bg: 'bg-cyan-500/15' },
+  private: { icon: MessageSquare, color: 'text-fuchsia-400', bg: 'bg-fuchsia-500/15' },
+  public: { icon: Megaphone, color: 'text-slate-300', bg: 'bg-white/10' },
 };
 
 const toFa = (n) => String(n ?? 0).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[d]);
@@ -35,12 +34,12 @@ function timeAgo(dateStr) {
 
 const isDupError = (err) => !!err && (err.code === '23505' || /duplicate key|already exists/i.test(err.message || ''));
 
-/* ─────────── NotificationBell — NEXUS UI v11 ───────────
+/* ─────────── NotificationBell — NEXUS ORBIT v11 ───────────
    ✅ وضعیت خوانده‌شدن روی جدول notification_reads (برای اعلان شخصی و همگانی)
    ✅ منوی شیشه‌ای با Portal → هرگز از کادر/صفحه بیرون نمی‌زند
    ✅ «خواندن همه» + کلیک روی هر اعلان برای خوانده‌شدن همان اعلان
    ✅ Realtime + همگام‌سازی با NotificationPopup
-─────────────────────────────────────────────────────── */
+   ─────────────────────────────────────────────────────── */
 export default function NotificationBell() {
   const { user } = useAuth();
   const location = useLocation();
@@ -216,12 +215,12 @@ export default function NotificationBell() {
         type="button"
         onClick={toggle}
         className={cn(
-          'relative grid h-10 w-10 shrink-0 place-items-center rounded-xl border transition-all',
+          'relative grid h-10 w-10 shrink-0 place-items-center rounded-xl border transition-colors',
           open
-            ? 'border-cyan-300/60 bg-cyan-400/15 text-cyan-200 shadow-[0_0_18px_-4px_rgba(34,211,238,0.7)]'
+            ? 'border-cyan-300/45 bg-cyan-400/12 text-cyan-200'
             : unreadCount > 0
-              ? 'border-cyan-400/40 bg-cyan-400/10 text-cyan-300 shadow-[0_0_16px_-6px_rgba(34,211,238,0.8)] hover:bg-cyan-400/15'
-              : 'border-white/10 bg-white/5 text-slate-300 hover:bg-white/10 hover:text-white'
+              ? 'border-cyan-400/30 bg-cyan-400/[0.08] text-cyan-300 hover:bg-cyan-400/15'
+              : 'border-white/10 bg-white/[0.04] text-slate-300 hover:bg-white/[0.08] hover:text-white'
         )}
         title="اعلان‌ها"
         aria-label={`اعلان‌ها${unreadCount > 0 ? ` — ${toFa(unreadCount)} خوانده‌نشده` : ''}`}
@@ -229,151 +228,136 @@ export default function NotificationBell() {
       >
         <Bell size={18} />
         {unreadCount > 0 && (
-          <span className="absolute -right-1.5 -top-1.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-gradient-to-r from-red-500 to-rose-500 px-1 font-display text-[10px] font-black leading-none text-white shadow-[0_0_10px_rgba(239,68,68,0.8)]">
+          <span className="absolute -right-1.5 -top-1.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-rose-500 px-1 font-display text-[10px] font-black leading-none text-white">
             {unreadCount > 99 ? '۹۹+' : toFa(unreadCount)}
           </span>
         )}
       </button>
 
       {typeof document !== 'undefined' && createPortal(
-        <AnimatePresence>
-          {open && (
-            <>
-              <motion.div
-                key="bell-backdrop"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                className="fixed inset-0 z-[990] bg-black/25"
-                onClick={() => setOpen(false)}
-              />
-              <motion.div
-                key="bell-panel"
-                ref={panelRef}
-                dir="rtl"
-                initial={{ opacity: 0, y: -8, scale: 0.97 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: -8, scale: 0.97 }}
-                transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-                style={{ position: 'fixed', top: pos.top, left: pos.left, width: pos.width }}
-                className="z-[1000] overflow-hidden rounded-2xl border border-cyan-300/30 bg-[#060a16]/97 shadow-[0_28px_80px_-20px_rgba(0,0,0,0.95),0_0_46px_-22px_rgba(34,211,238,0.65)] backdrop-blur-2xl"
-              >
-                {/* درخشش بالای پنل */}
-                <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-cyan-300/70 to-transparent" />
-
-                {/* هدر */}
-                <div className="flex items-center justify-between gap-2 border-b border-white/10 px-4 py-3">
-                  <div className="flex min-w-0 items-center gap-2">
-                    <Bell size={15} className="shrink-0 text-cyan-300" />
-                    <h3 className="font-display text-sm font-black text-white">اعلان‌ها</h3>
-                    {unreadCount > 0 ? (
-                      <span className="shrink-0 rounded-md border border-cyan-400/30 bg-cyan-400/10 px-1.5 py-0.5 text-[10px] font-bold text-cyan-300">
-                        {toFa(unreadCount)} جدید
-                      </span>
-                    ) : (
-                      <span className="shrink-0 rounded-md border border-emerald-400/25 bg-emerald-400/10 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300">
-                        همه خوانده شد
-                      </span>
-                    )}
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setOpen(false)}
-                    className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-white/10 bg-white/5 text-slate-400 transition hover:bg-white/10 hover:text-white"
-                    title="بستن"
-                    aria-label="بستن اعلان‌ها"
-                  >
-                    <X size={15} />
-                  </button>
-                </div>
-
-                {/* نوار اقدام «خواندن همه» */}
-                <div className="flex items-center justify-between gap-2 border-b border-white/5 bg-white/[0.025] px-4 py-2">
-                  <span className="text-[10px] text-slate-400">
-                    {unreadCount > 0 ? 'روی هر اعلان بزن تا خوانده شود' : 'اعلان جدیدی نداری'}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={markAllRead}
-                    disabled={unreadCount === 0}
-                    className={cn(
-                      'flex shrink-0 items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-black transition',
-                      unreadCount > 0
-                        ? 'border-cyan-400/50 bg-cyan-400/15 text-cyan-200 hover:bg-cyan-400/25 shadow-[0_0_14px_-6px_rgba(34,211,238,0.9)]'
-                        : 'cursor-default border-white/5 bg-white/[0.03] text-slate-600'
-                    )}
-                  >
-                    <CheckCheck size={13} />
-                    خواندن همه
-                  </button>
-                </div>
-
-                {/* لیست */}
-                <div className="chat-scroll max-h-[min(420px,60vh)] overflow-y-auto">
-                  {loading ? (
-                    <div className="space-y-2 p-4">
-                      {[1, 2, 3].map((i) => (
-                        <div key={i} className="skeleton h-16 w-full" />
-                      ))}
-                    </div>
-                  ) : items.length === 0 ? (
-                    <div className="p-8 text-center">
-                      <div className="mx-auto mb-3 grid h-14 w-14 place-items-center rounded-2xl border border-white/10 bg-white/5">
-                        <Bell size={26} className="text-slate-600" />
-                      </div>
-                      <p className="text-sm font-bold text-slate-300">هیچ اعلانی نداری</p>
-                      <p className="mt-1 text-[11px] text-slate-500">اعلان‌های جدید همین‌جا نمایش داده می‌شوند</p>
-                    </div>
+        open && (
+          <>
+            <div
+              key="bell-backdrop"
+              className="fixed inset-0 z-[990] bg-black/35"
+              onClick={() => setOpen(false)}
+            />
+            <div
+              key="bell-panel"
+              ref={panelRef}
+              dir="rtl"
+              style={{ position: 'fixed', top: pos.top, left: pos.left, width: pos.width }}
+              className="nx-rise z-[1000] overflow-hidden rounded-2xl border border-white/10 bg-[#0a101d] shadow-[0_28px_80px_-20px_rgba(0,0,0,0.95)]"
+            >
+              {/* هدر */}
+              <div className="flex items-center justify-between gap-2 border-b border-white/[0.07] px-4 py-3">
+                <div className="flex min-w-0 items-center gap-2">
+                  <Bell size={15} className="shrink-0 text-cyan-300" />
+                  <h3 className="font-display text-sm font-black text-white">اعلان‌ها</h3>
+                  {unreadCount > 0 ? (
+                    <span className="shrink-0 rounded-md border border-cyan-400/25 bg-cyan-400/10 px-1.5 py-0.5 text-[10px] font-bold text-cyan-300">
+                      {toFa(unreadCount)} جدید
+                    </span>
                   ) : (
-                    items.map((n, i) => {
-                      const meta = TYPE_META[n.type] || TYPE_META.public;
-                      const Icon = meta.icon;
-                      const read = isRead(n);
-                      return (
-                        <motion.button
-                          key={n.id}
-                          type="button"
-                          initial={{ opacity: 0, x: -8 }}
-                          animate={{ opacity: 1, x: 0 }}
-                          transition={{ delay: Math.min(i, 10) * 0.025 }}
-                          onClick={() => markRead(n)}
-                          className={cn(
-                            'flex w-full items-start gap-3 border-b border-white/5 px-4 py-3 text-right transition',
-                            read ? 'bg-transparent opacity-60 hover:bg-white/[0.03] hover:opacity-80' : 'bg-cyan-400/[0.045] hover:bg-cyan-400/10'
-                          )}
-                          title={read ? 'خوانده شده' : 'کلیک کن تا خوانده شود'}
-                        >
-                          <div className={cn('grid h-9 w-9 shrink-0 place-items-center rounded-xl', meta.bg, meta.glow)}>
-                            <Icon size={15} className={meta.color} />
-                          </div>
-                          <div className="min-w-0 flex-1">
-                            <p className={cn('truncate text-sm', read ? 'font-bold text-slate-300' : 'font-black text-white')}>
-                              {n.title || 'اعلان'}
-                            </p>
-                            {(n.message || n.body) && (
-                              <p className="mt-0.5 line-clamp-2 text-xs leading-5 text-slate-400">{n.message || n.body}</p>
-                            )}
-                            <p className="mt-1 flex items-center gap-1.5 text-[10px] text-slate-500">
-                              <span>{timeAgo(n.created_at)}</span>
-                              {n.sender_name ? <span>• {n.sender_name}</span> : null}
-                            </p>
-                          </div>
-                          {read ? (
-                            <span className="mt-1 grid h-5 w-5 shrink-0 place-items-center rounded-full border border-emerald-400/25 bg-emerald-400/10 text-emerald-300">
-                              <Check size={11} />
-                            </span>
-                          ) : (
-                            <span className="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full bg-cyan-400 shadow-[0_0_8px_rgba(34,211,238,0.9)]" />
-                          )}
-                        </motion.button>
-                      );
-                    })
+                    <span className="shrink-0 rounded-md border border-emerald-400/25 bg-emerald-400/10 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300">
+                      همه خوانده شد
+                    </span>
                   )}
                 </div>
-              </motion.div>
-            </>
-          )}
-        </AnimatePresence>,
+                <button
+                  type="button"
+                  onClick={() => setOpen(false)}
+                  className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-white/10 bg-white/[0.04] text-slate-400 transition hover:bg-white/[0.08] hover:text-white"
+                  title="بستن"
+                  aria-label="بستن اعلان‌ها"
+                >
+                  <X size={15} />
+                </button>
+              </div>
+
+              {/* نوار اقدام «خواندن همه» */}
+              <div className="flex items-center justify-between gap-2 border-b border-white/[0.05] bg-white/[0.02] px-4 py-2">
+                <span className="text-[10px] text-slate-400">
+                  {unreadCount > 0 ? 'روی هر اعلان بزن تا خوانده شود' : 'اعلان جدیدی نداری'}
+                </span>
+                <button
+                  type="button"
+                  onClick={markAllRead}
+                  disabled={unreadCount === 0}
+                  className={cn(
+                    'flex shrink-0 items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-black transition-colors',
+                    unreadCount > 0
+                      ? 'border-cyan-400/35 bg-cyan-400/10 text-cyan-200 hover:bg-cyan-400/20'
+                      : 'cursor-default border-white/5 bg-white/[0.03] text-slate-600'
+                  )}
+                >
+                  <CheckCheck size={13} />
+                  خواندن همه
+                </button>
+              </div>
+
+              {/* لیست */}
+              <div className="chat-scroll max-h-[min(420px,60vh)] overflow-y-auto">
+                {loading ? (
+                  <div className="space-y-2 p-4">
+                    {[1, 2, 3].map((i) => (
+                      <div key={i} className="skeleton h-16 w-full" />
+                    ))}
+                  </div>
+                ) : items.length === 0 ? (
+                  <div className="p-8 text-center">
+                    <div className="mx-auto mb-3 grid h-14 w-14 place-items-center rounded-2xl border border-white/10 bg-white/[0.04]">
+                      <Bell size={26} className="text-slate-600" />
+                    </div>
+                    <p className="text-sm font-bold text-slate-300">هیچ اعلانی نداری</p>
+                    <p className="mt-1 text-[11px] text-slate-500">اعلان‌های جدید همین‌جا نمایش داده می‌شوند</p>
+                  </div>
+                ) : (
+                  items.map((n) => {
+                    const meta = TYPE_META[n.type] || TYPE_META.public;
+                    const Icon = meta.icon;
+                    const read = isRead(n);
+                    return (
+                      <button
+                        key={n.id}
+                        type="button"
+                        onClick={() => markRead(n)}
+                        className={cn(
+                          'flex w-full items-start gap-3 border-b border-white/[0.05] px-4 py-3 text-right transition-colors',
+                          read ? 'bg-transparent opacity-60 hover:bg-white/[0.03] hover:opacity-85' : 'bg-cyan-400/[0.04] hover:bg-cyan-400/[0.08]'
+                        )}
+                        title={read ? 'خوانده شده' : 'کلیک کن تا خوانده شود'}
+                      >
+                        <div className={cn('grid h-9 w-9 shrink-0 place-items-center rounded-xl', meta.bg)}>
+                          <Icon size={15} className={meta.color} />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <p className={cn('truncate text-sm', read ? 'font-bold text-slate-300' : 'font-black text-white')}>
+                            {n.title || 'اعلان'}
+                          </p>
+                          {(n.message || n.body) && (
+                            <p className="mt-0.5 line-clamp-2 text-xs leading-5 text-slate-400">{n.message || n.body}</p>
+                          )}
+                          <p className="mt-1 flex items-center gap-1.5 text-[10px] text-slate-500">
+                            <span>{timeAgo(n.created_at)}</span>
+                            {n.sender_name ? <span>• {n.sender_name}</span> : null}
+                          </p>
+                        </div>
+                        {read ? (
+                          <span className="mt-1 grid h-5 w-5 shrink-0 place-items-center rounded-full border border-emerald-400/25 bg-emerald-400/10 text-emerald-300">
+                            <Check size={11} />
+                          </span>
+                        ) : (
+                          <span className="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full bg-cyan-400" />
+                        )}
+                      </button>
+                    );
+                  })
+                )}
+              </div>
+            </div>
+          </>
+        ),
         document.body
       )}
     </>
