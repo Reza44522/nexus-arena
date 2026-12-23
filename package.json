@@ -8,7 +8,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "rubika:chat-id": "node scripts/rubika-chat-id.mjs",
-    "rubika:bot-setup": "node scripts/rubika-bot-setup.mjs"
+    "rubika:bot-setup": "node scripts/rubika-bot-setup.mjs",
+    "telegram:bot-setup": "node scripts/telegram-bot-setup.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.112.1",

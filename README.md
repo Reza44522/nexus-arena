@@ -129,10 +129,11 @@ AI_API_KEY=aa-...
 
 ---
 
-## 📣 اطلاع‌رسانی خودکار به کانال روبیکا (و تلگرام اختیاری)
+## 📣 اطلاع‌رسانی خودکار به کانال روبیکا و تلگرام
 
-رویدادهای مهم بازی به‌صورت خودکار در کانال روبیکا **WorldWar339**
-([rubika.ir/WorldWar339](https://rubika.ir/WorldWar339)) اعلام می‌شوند:
+رویدادهای مهم بازی به‌صورت خودکار هم‌زمان در کانال روبیکا **WorldWar339**
+([rubika.ir/WorldWar339](https://rubika.ir/WorldWar339)) و کانال تلگرام
+[@WorldWar333](https://t.me/WorldWar333) اعلام می‌شوند (هر کانال که تنظیم شده باشد):
 
 | رویداد | چه زمانی؟ | نمونهٔ پیام |
 |--------|-----------|-------------|
@@ -173,10 +174,14 @@ AI_API_KEY=aa-...
    `season:opened:<updated_at>`، `season:closed:<updated_at>`، `season:ended:<updated_at>`.
    ضدتکرار در دو لایه است: جدول `channel_notifications` (فایل SQL شمارهٔ ۹) و
    حافظهٔ نمونهٔ سرور. اگر ارسال شکست بخورد، رزرو آزاد می‌شود تا تلاش بعدی ممکن باشد.
-4. پیام روبیکا **متن ساده + ایموجی** است (بدون Markdown/HTML) و متن‌های بلند
-   (نتیجهٔ عمومی، متن بیانیه، مرام‌نامه، اعلامیه) بریده می‌شوند.
-5. تلگرام در کد هست ولی **پیش‌فرض خاموش** است؛ تا وقتی `TELEGRAM_BOT_TOKEN` تنظیم
-   نشود هیچ درخواستی به تلگرام نمی‌رود.
+4. متن پیام‌ها **متن ساده + ایموجی** است (بدون Markdown/HTML) و متن‌های بلند
+   بریده می‌شوند؛ در تلگرام پیام‌های بلندتر از ۳۹۰۰ کاراکتر به‌صورت خودکار به
+   چند پیام پشت‌سرهم (روی مرز خط/فاصله) شکسته می‌شوند تا از سقف ۴۰۹۶ کاراکتری
+   تلگرام رد نشود.
+5. ارسال به تلگرام و روبیکا **موازی** انجام می‌شود؛ نتیجهٔ هر کانال جداگانه در
+   `channel_notifications.channels` ثبت می‌شود (`telegram` و `rubika`). اگر یک
+   کانال خطا بدهد، کانال دیگر سالم تحویل داده می‌شود و دکمهٔ «تلاش دوباره» فقط
+   کانال ناموفق را دوباره می‌فرستد.
 6. عملیات سیزن از **پنل ادمین ربات** هم همین اعلان‌ها را می‌فرستد؛ چون ربات به
    `SUPABASE_SERVICE_ROLE_KEY` دسترسی ندارد، ضدتکرار از طریق دو پوشش امن
    `nx_bot_channel_claim` / `nx_bot_channel_finish` در فایل SQL شمارهٔ ۱۱ و با
@@ -230,12 +235,59 @@ AI_API_KEY=aa-...
 | `RUBIKA_BOT_TOKEN` | — | توکن بات روبیکا (الزامی برای فعال‌شدن روبیکا) |
 | `RUBIKA_CHAT_ID` | — | شناسهٔ کانال روبیکا (الزامی) |
 | `RUBIKA_API_BASE` | `https://botapi.rubika.ir/v3` | آدرس پایهٔ API روبیکا |
-| `TELEGRAM_BOT_TOKEN` | — | اختیاری؛ اگر خالی باشد تلگرام خاموش است |
-| `TELEGRAM_CHANNEL_ID` | `@WorldWar333` | کانال تلگرام |
+| `TELEGRAM_BOT_TOKEN` | — | توکن بات تلگرام (از `@BotFather`)؛ با تنظیم آن تلگرام فعال می‌شود |
+| `TELEGRAM_CHANNEL_ID` | `@WorldWar333` | کانال تلگرام برای ارسال اعلان‌ها |
+| `TELEGRAM_CHANNEL_USERNAME` | `WorldWar333` | نام کاربری کانال (بدون @) برای لینک/بررسی عضویت ربات |
+| `TELEGRAM_CHANNEL_URL` | `https://t.me/<username>` | (اختیاری) لینک مستقیم کانال تلگرام |
+| `TELEGRAM_WEBHOOK_SECRET` | — | **الزامی برای ربات تلگرام**؛ حداقل ۱۶ کاراکتر، فقط سمت سرور |
+| `TELEGRAM_API_BASE` | `https://api.telegram.org` | آدرس پایهٔ Bot API |
+| `TELEGRAM_BOT_TIMEOUT_MS` | `5000` | سقف زمان هر درخواست ربات (۲۰۰۰ تا ۶۰۰۰) |
 | `NOTIFY_TIMEOUT_MS` | `8000` | سقف زمان ارسال به هر کانال (۲۰۰۰ تا ۲۰۰۰۰) |
 
 اگر هیچ کانالی تنظیم نشده باشد، `/api/notify` بدون خطا و بدون تماس با دیتابیس
 `{ ok: true, skipped: true, reason: "not_configured" }` برمی‌گرداند.
+
+### راه‌اندازی تلگرام (اعلان‌های کانال + ربات)
+
+1. **ساخت بات:** در تلگرام به [`@BotFather`](https://t.me/BotFather) پیام بده،
+   `/newbot` بزن و توکن را کپی کن.
+2. **افزودن بات به کانال:** بات را در کانال `@WorldWar333` ادمین کن (دست‌کم
+   دسترسی ارسال پیام و مشاهدهٔ اعضا) تا ارسال اعلان و بررسی عضویت کار کند.
+3. **متغیرهای Vercel** (بدون `VITE_`):
+   ```
+   TELEGRAM_BOT_TOKEN=<توکن بات>
+   TELEGRAM_CHANNEL_ID=@WorldWar333
+   TELEGRAM_CHANNEL_USERNAME=WorldWar333
+   TELEGRAM_WEBHOOK_SECRET=<رشتهٔ تصادفی حداقل ۱۶ کاراکتری>
+   APP_URL=https://nexus-arena131.vercel.app
+   ```
+   سپس redeploy کن (یا تغییرات را روی `main` push کن).
+4. **ثبت وب‌هوک و دستورها:** در پوشهٔ پروژه (با `.env.local` هم‌ارز) اجرا کن:
+   ```bash
+   npm run telegram:bot-setup
+   ```
+   این اسکریپت `getMe` را بررسی می‌کند، دستورهای `/start` و `/admin` را با
+   `setMyCommands` ثبت می‌کند و وب‌هوک را روی `APP_URL/api/telegram-bot` با
+   `secret_token` و `allowed_updates: ["message","callback_query"]` ثبت می‌کند.
+   توکن و secret هرگز چاپ نمی‌شوند. گزینه‌ها:
+   ```bash
+   npm run telegram:bot-setup -- --commands-only
+   npm run telegram:bot-setup -- --webhook-only
+   npm run telegram:bot-setup -- --delete-webhook
+   ```
+5. **SQL:** برای اعلان‌ها `09_channel_notifications.sql` و برای پنل ادمین ربات
+   `10_season_management.sql` + `11_bot_admin.sql` (طبق ترتیب بخش پایگاه داده).
+   ربات تلگرام از همان RPCها استفاده می‌کند و **هیچ SQL جدیدی لازم ندارد**؛
+   شناسه‌های عددی تلگرام به‌صورت قطعی (SHA-256) به شناسه‌های سازگار با
+   قالب `u0...`/`b0...` نگاشت می‌شوند.
+6. **تست:** در تلگرام به بات `/start` بده؛ با حساب غیرعضو پیام عضویت، بعد از
+   عضویت و زدن «✅ عضو شدم | بررسی عضویت» پیام خوش‌آمد + لینک سایت. برای پنل
+   ادمین `/admin` بفرست.
+
+> وب‌هوک تلگرام فقط با هدر `X-Telegram-Bot-Api-Secret-Token` (مقایسهٔ timing-safe)
+> پذیرفته می‌شود؛ درخواست بدون secret معتبر `401` می‌گیرد. فقط پیام‌های خصوصی
+> کاربران پردازش می‌شوند و پیام‌های گروه/کانال/ویرایش‌شده نادیده گرفته می‌شوند.
+> بررسی عضویت با `getChatMember` انجام می‌شود و در خطا fail-closed است.
 
 ### امنیت و محدودیت‌ها
 
@@ -244,8 +296,8 @@ AI_API_KEY=aa-...
   دیتابیس تأیید می‌شود (fail-closed).
 - محدودیت نرخ: هر کاربر ۴۰ و هر IP ۱۲۰ درخواست در ۱۰ دقیقه.
 - خطاهای کانال‌ها بدون افشای توکن فشرده و در لاگ سرور ثبت می‌شوند.
-- تلگرام فعلاً غیرفعال است؛ برای فعال‌کردن بعدی کافی است `TELEGRAM_BOT_TOKEN` را
-  تنظیم کنی (کانال `@WorldWar333`).
+- اعلان‌ها هم‌زمان به روبیکا و تلگرام (کانال `@WorldWar333`) ارسال می‌شوند؛
+  اگر یکی خطا بدهد، دکمهٔ «تلاش دوباره» فقط همان کانال را دوباره می‌فرستد.
 
 ### ربات روبیکا و عضویت اجباری در `/start`
 
@@ -412,14 +464,17 @@ AI_API_KEY=aa-...
 api/
 ├── battle-ai.js            # Vercel Serverless Function — POST /api/battle-ai
 ├── notify.js               # Vercel Serverless Function — POST /api/notify
-└── rubika-bot.js           # Vercel Serverless Function — POST /api/rubika-bot (webhook ربات)
+├── rubika-bot.js           # Vercel Serverless Function — POST /api/rubika-bot (webhook ربات)
+└── telegram-bot.js         # Vercel Serverless Function — POST /api/telegram-bot (webhook ربات تلگرام)
 server/
 ├── battleAiCore.js         # هستهٔ امن تحلیل AI (اعتبارسنجی، پرامپت، فراخوانی، کش)
 ├── notifyCore.js           # هستهٔ امن اطلاع‌رسانی به کانال‌ها (روبیکا/تلگرام)
-└── rubikaBotCore.js        # هستهٔ ربات: /start و بررسی عضویت کانال + پنل ادمین /admin
+├── rubikaBotCore.js        # هستهٔ ربات روبیکا: /start و بررسی عضویت کانال + پنل ادمین /admin
+└── telegramBotCore.js      # هستهٔ ربات تلگرام: /start و بررسی عضویت + پنل ادمین /admin
 scripts/
 ├── rubika-chat-id.mjs      # ابزار پیدا کردن RUBIKA_CHAT_ID و تست ارسال روبیکا
-└── rubika-bot-setup.mjs    # ثبت دستور /start و وب‌هوک‌های ReceiveUpdate/ReceiveInlineMessage
+├── rubika-bot-setup.mjs    # ثبت دستور /start و وب‌هوک‌های ReceiveUpdate/ReceiveInlineMessage
+└── telegram-bot-setup.mjs  # ثبت دستورها و وب‌هوک تلگرام (setMyCommands/setWebhook)
 src/
 ├── lib/
 │   ├── battleEngine.js     # موتور امتیازدهی قطعی نبرد
@@ -471,6 +526,10 @@ src/
   timing-safe) پذیرفته می‌شود؛ پیام‌های گروه/کانال و ویرایش‌شده نادیده گرفته
   می‌شوند و لینک سایت تا **تأیید قطعی عضویت** در کانال ارسال نمی‌شود.
   خطای بررسی عضویت → fail-closed و پیام تلاش دوباره بدون لینک.
+- وب‌هوک ربات تلگرام `/api/telegram-bot` فقط با هدر
+  `X-Telegram-Bot-Api-Secret-Token` (مقایسهٔ timing-safe) پذیرفته می‌شود؛ پنل
+  ادمین تلگرام از همان RPCهای امن `nx_bot_*` با کلید anon و نشست Supabase Auth
+  استفاده می‌کند و هیچ `SUPABASE_SERVICE_ROLE_KEY` یا رمز ادمین در محیط ربات نیست.
 
 > اگر قبلاً کلید Gemini را در Google AI Studio ساخته‌ای، آن را **باطل (revoke) کن**؛
 > حذف از کد کافی نیست چون کلید قبلی در بیلدهای قدیمی مرورگر بوده است.

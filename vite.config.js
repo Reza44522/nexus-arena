@@ -3,9 +3,10 @@ import react from '@vitejs/plugin-react';
 import { handleBattleAi } from './server/battleAiCore.js';
 import { handleNotify } from './server/notifyCore.js';
 import { handleRubikaBot } from './server/rubikaBotCore.js';
+import { handleTelegramBot } from './server/telegramBotCore.js';
 import { handleSimAi } from './server/simAiCore.js';
 
-/* میان‌افزار توسعه: در `npm run dev` مسیرهای /api/battle-ai، /api/notify، /api/rubika-bot و /api/sim-ai را مثل Vercel سرو می‌کند.
+/* میان‌افزار توسعه: در `npm run dev` مسیرهای /api/battle-ai، /api/notify، /api/rubika-bot، /api/telegram-bot و /api/sim-ai را مثل Vercel سرو می‌کند.
    متغیرهای غیر VITE_ (مثل AI_API_KEY و توکن روبیکا) فقط در پروسهٔ سرور Node خوانده می‌شوند
    و هرگز وارد باندل کلاینت نمی‌شوند. */
 function apiDevPlugin(mode) {
@@ -21,7 +22,9 @@ function apiDevPlugin(mode) {
         'RUBIKA_BOT_TOKEN', 'RUBIKA_CHAT_ID', 'RUBIKA_API_BASE',
         'RUBIKA_WEBHOOK_SECRET', 'RUBIKA_CHANNEL_USERNAME', 'RUBIKA_BOT_TIMEOUT_MS',
         'APP_URL', 'SITE_URL', 'BOT_BRAND_NAME', 'BOT_BRAND_TAGLINE', 'BOT_FOUNDER', 'BOT_TEAM', 'BOT_SOCIAL_RUBIKA',
-        'TELEGRAM_BOT_TOKEN', 'TELEGRAM_CHANNEL_ID', 'TELEGRAM_API_BASE',
+        'TELEGRAM_BOT_TOKEN', 'TELEGRAM_BOT_API_TOKEN', 'TELEGRAM_CHANNEL_ID', 'TELEGRAM_CHAT_ID', 'TELEGRAM_API_BASE',
+        'TELEGRAM_WEBHOOK_SECRET', 'TELEGRAM_CHANNEL_USERNAME', 'TELEGRAM_CHANNEL_URL', 'TELEGRAM_BOT_TIMEOUT_MS',
+        'TELEGRAM_BOT_PUBLIC_URL',
         'NOTIFY_TIMEOUT_MS',
       ].forEach((k) => {
         if (!process.env[k] && env[k]) process.env[k] = env[k];
@@ -31,6 +34,7 @@ function apiDevPlugin(mode) {
         ['/api/battle-ai', handleBattleAi, 'battle-ai'],
         ['/api/notify', handleNotify, 'notify'],
         ['/api/rubika-bot', handleRubikaBot, 'rubika-bot'],
+        ['/api/telegram-bot', handleTelegramBot, 'telegram-bot'],
         ['/api/sim-ai', handleSimAi, 'sim-ai'],
       ];
       for (const [path, handler, label] of routes) {

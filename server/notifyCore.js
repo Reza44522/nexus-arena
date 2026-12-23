@@ -1125,24 +1125,56 @@ async function dispatchEvent({
 }
 
 /* ─────────── ارسال به کانال‌ها ─────────── */
-async function sendTelegram(cfg, text) {
-  try {
-    const r = await fetch(`${cfg.telegramBase}/bot${cfg.telegramToken}/sendMessage`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ chat_id: cfg.telegramChat, text, disable_web_page_preview: true }),
-      signal: AbortSignal.timeout(cfg.timeoutMs),
-    });
-    const raw = await r.text().catch(() => '');
-    let data = null;
-    try { data = raw ? JSON.parse(raw) : null; } catch { data = null; }
-    if (!r.ok || data?.ok !== true) {
-      return { ok: false, error: `telegram_http_${r.status}${data?.error_code ? '_' + data.error_code : ''}` };
+/* تلگرام برای هر پیام سقف ۴۰۹۶ کاراکتر دارد؛ متن‌های بلند به بخش‌های
+   کمتر از ۳۹۰۰ کاراکتر (ترجیحاً روی مرز خط جدید/فاصله) شکسته می‌شوند. */
+export function splitTelegramText(text, max = 3900) {
+  const s = String(text ?? '');
+  const limit = Math.max(200, Math.min(4000, Number(max) || 3900));
+  if (s.length <= limit) return [s];
+  const parts = [];
+  let rest = s;
+  while (rest.length > limit) {
+    let cut = rest.lastIndexOf('\n', limit);
+    if (cut < Math.floor(limit * 0.5)) cut = rest.lastIndexOf(' ', limit);
+    if (cut < Math.floor(limit * 0.5)) cut = limit;
+    // هرگز وسط یک surrogate pair (ایموجی‌های خارج از BMP) نبُر.
+    if (cut < rest.length) {
+      const prev = rest.charCodeAt(cut - 1);
+      const next = rest.charCodeAt(cut);
+      if (prev >= 0xD800 && prev <= 0xDBFF && next >= 0xDC00 && next <= 0xDFFF) cut -= 1;
     }
-    return { ok: true, messageId: data?.result?.message_id ?? null };
-  } catch (e) {
-    return { ok: false, error: e?.name === 'TimeoutError' || e?.name === 'AbortError' ? 'telegram_timeout' : 'telegram_network' };
+    if (cut <= 0) cut = limit;
+    const head = rest.slice(0, cut).trimEnd();
+    if (head) parts.push(head);
+    rest = rest.slice(cut).replace(/^\s+/, '');
   }
+  if (rest) parts.push(rest);
+  return parts.length ? parts : [s];
+}
+
+async function sendTelegram(cfg, text) {
+  const parts = splitTelegramText(text);
+  let firstMessageId = null;
+  for (let index = 0; index < parts.length; index += 1) {
+    try {
+      const r = await fetch(`${cfg.telegramBase}/bot${cfg.telegramToken}/sendMessage`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ chat_id: cfg.telegramChat, text: parts[index], disable_web_page_preview: true }),
+        signal: AbortSignal.timeout(cfg.timeoutMs),
+      });
+      const raw = await r.text().catch(() => '');
+      let data = null;
+      try { data = raw ? JSON.parse(raw) : null; } catch { data = null; }
+      if (!r.ok || data?.ok !== true) {
+        return { ok: false, error: `telegram_http_${r.status}${data?.error_code ? '_' + data.error_code : ''}` };
+      }
+      if (firstMessageId === null) firstMessageId = data?.result?.message_id ?? null;
+    } catch (e) {
+      return { ok: false, error: e?.name === 'TimeoutError' || e?.name === 'AbortError' ? 'telegram_timeout' : 'telegram_network' };
+    }
+  }
+  return { ok: true, messageId: firstMessageId };
 }
 
 async function sendRubika(cfg, text) {
