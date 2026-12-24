@@ -1,8 +1,9 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
 import {
   Activity, Clock, Crosshair, Eye, Flame, FlaskConical, Globe2, Maximize2, Minimize2,
   Pause, Play, Radar, Rocket, Shield, Snowflake, Sparkles, Swords,
-  Target, Trophy, Zap, Radio, Orbit
+  Target, Trophy, Zap, Radio, Orbit,
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { toFa, fmtNum } from '../../data/countries';
@@ -28,7 +29,7 @@ const TYPE_META = {
   victory: { label: 'پیروزی نبرد', short: 'VICTORY', icon: Trophy, tone: 'text-amber-300', border: 'border-amber-400/40', bg: 'bg-amber-500/10', color: '#fbbf24' },
   spy: { label: 'عملیات جاسوسی', short: 'INTEL', icon: Eye, tone: 'text-fuchsia-300', border: 'border-fuchsia-400/40', bg: 'bg-fuchsia-500/10', color: '#e879f9' },
   sanction: { label: 'تحریم بین‌المللی', short: 'SANCTION', icon: Snowflake, tone: 'text-sky-300', border: 'border-sky-400/40', bg: 'bg-sky-500/10', color: '#38bdf8' },
-  patrol: { label: 'گشت راداری', short: 'PATROL', icon: Radar, tone: 'text-slate-300', border: 'border-white/15', bg: 'bg-white/5', color: '#94a3b8' }
+  patrol: { label: 'گشت راداری', short: 'PATROL', icon: Radar, tone: 'text-slate-300', border: 'border-white/15', bg: 'bg-white/5', color: '#94a3b8' },
 };
 
 const DEMO_COUNTRIES = [
@@ -104,7 +105,7 @@ function buildNodes(country, targets, matches) {
       y,
       isMine: !!country && String(c.id) === String(country.id),
       demo: !!c.id?.toString().startsWith('demo-'),
-      depth: 0.72 + (y / 100) * 0.55
+      depth: 0.72 + (y / 100) * 0.55,
     };
   });
 }
@@ -133,7 +134,7 @@ function buildPool(matches, sanctions, dbEvents, nodes) {
       at: e.created_at,
       real: true,
       matchId: e.match_id ? String(e.match_id) : null,
-      training: false
+      training: false,
     };
   }).filter(Boolean);
   const dbMatchIds = new Set(dbPool.map((e) => e.matchId).filter(Boolean));
@@ -159,7 +160,7 @@ function buildPool(matches, sanctions, dbEvents, nodes) {
       at: m.created_at,
       real: true,
       training: false,
-      matchId: m.id ? String(m.id) : null
+      matchId: m.id ? String(m.id) : null,
     });
   });
 
@@ -176,7 +177,7 @@ function buildPool(matches, sanctions, dbEvents, nodes) {
       meta: String(s.type || 'SANCTION').toUpperCase(),
       at: s.created_at,
       real: true,
-      training: false
+      training: false,
     });
   });
 
@@ -203,7 +204,7 @@ function arcPoints(a, b, lift = 18) {
     const u = 1 - t;
     pts.push({
       x: u * u * x0 + 2 * u * t * mx + t * t * x1,
-      y: u * u * y0 + 2 * u * t * my + t * t * y1
+      y: u * u * y0 + 2 * u * t * my + t * t * y1,
     });
   }
   return { d: `M ${x0} ${y0} Q ${mx} ${my} ${x1} ${y1}`, pts };
@@ -233,63 +234,95 @@ function Shot({ shot, onDone }) {
   return (
     <g>
       {/* رد نورانی مسیر */}
-      <path
+      <motion.path
         d={pts.d}
         fill="none"
         stroke={meta.color}
         strokeWidth="0.28"
         strokeDasharray="0.8 1.4"
         opacity="0.32"
-        vectorEffect="non-scaling-stroke" />
-      <path
+        vectorEffect="non-scaling-stroke"
+        initial={{ pathLength: 0 }}
+        animate={{ pathLength: endFrac }}
+        transition={{ duration: flight, ease: 'linear' }}
+      />
+      <motion.path
         d={pts.d}
         fill="none"
         stroke={meta.color}
         strokeWidth="0.55"
         strokeLinecap="round"
         vectorEffect="non-scaling-stroke"
-        style={{ filter: `drop-shadow(0 0 3px ${meta.color})` }} />
+        style={{ filter: `drop-shadow(0 0 3px ${meta.color})` }}
+        initial={{ pathLength: 0, opacity: 0.95 }}
+        animate={{ pathLength: endFrac, opacity: 0.85 }}
+        transition={{ duration: flight, ease: 'linear' }}
+      />
       {/* سر موشک */}
-      <circle
+      <motion.circle
         r={ev.type === 'victory' ? 1.5 : 1.15}
         fill={meta.color}
-        style={{ filter: `drop-shadow(0 0 4px ${meta.color})` }} />
+        style={{ filter: `drop-shadow(0 0 4px ${meta.color})` }}
+        initial={{ cx: travel[0].x, cy: travel[0].y }}
+        animate={{ cx: travel.map((p) => p.x), cy: travel.map((p) => p.y) }}
+        transition={{ duration: flight, times, ease: 'linear' }}
+      />
       {/* دنباله کوتاه */}
-      <circle
+      <motion.circle
         r="2.1"
         fill="none"
         stroke={meta.color}
         strokeWidth="0.25"
-        opacity="0.55" />
+        opacity="0.55"
+        initial={{ cx: travel[0].x, cy: travel[0].y }}
+        animate={{ cx: travel.map((p) => p.x), cy: travel.map((p) => p.y) }}
+        transition={{ duration: flight, times, ease: 'linear' }}
+      />
       {/* انفجار / رهگیری */}
       {burst && (
         <>
-          <circle
+          <motion.circle
             cx={end.x}
             cy={end.y}
             fill="none"
             stroke={intercepted ? '#22d3ee' : meta.color}
-            strokeWidth="0.35" />
-          <circle
+            strokeWidth="0.35"
+            initial={{ r: 0.5, opacity: 0.95 }}
+            animate={{ r: [0.5, 5.5], opacity: [0.95, 0] }}
+            transition={{ duration: 0.9, ease: 'easeOut' }}
+          />
+          <motion.circle
             cx={end.x}
             cy={end.y}
-            fill={intercepted ? '#67e8f9' : '#fbbf24'} />
+            fill={intercepted ? '#67e8f9' : '#fbbf24'}
+            initial={{ r: 0.4, opacity: 1 }}
+            animate={{ r: [0.4, 2.4], opacity: [1, 0] }}
+            transition={{ duration: 0.55, ease: 'easeOut' }}
+          />
           {!intercepted && (
-            <circle
+            <motion.circle
               cx={end.x}
               cy={end.y}
               fill="none"
               stroke="#fbbf24"
-              strokeWidth="0.25" />
+              strokeWidth="0.25"
+              initial={{ r: 1, opacity: 0.7 }}
+              animate={{ r: [1, 8], opacity: [0.7, 0] }}
+              transition={{ duration: 1.1, ease: 'easeOut' }}
+            />
           )}
           {intercepted && (
-            <circle
+            <motion.circle
               cx={end.x}
               cy={end.y}
               fill="none"
               stroke="#67e8f9"
               strokeWidth="0.22"
-              strokeDasharray="0.7 0.8" />
+              strokeDasharray="0.7 0.8"
+              initial={{ r: 2, opacity: 0.9, rotate: 0 }}
+              animate={{ r: [2, 6.5], opacity: [0.9, 0], rotate: 120 }}
+              transition={{ duration: 1, ease: 'easeOut' }}
+            />
           )}
         </>
       )}
@@ -304,8 +337,14 @@ function FeedRow({ item }) {
   const t = item.at ? new Date(item.at) : new Date(item.ts || Date.now());
   const time = isNaN(t.getTime()) ? '--:--' : t.toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit' });
   return (
-    <div
-      className={cn('relative flex items-start gap-2.5 border p-2.5', CLIP_SM, meta.border, meta.bg)} >
+    <motion.div
+      layout
+      initial={{ opacity: 0, x: 26, scale: 0.97 }}
+      animate={{ opacity: 1, x: 0, scale: 1 }}
+      exit={{ opacity: 0, x: -20, scale: 0.96 }}
+      transition={{ type: 'spring', stiffness: 320, damping: 30 }}
+      className={cn('relative flex items-start gap-2.5 border p-2.5', CLIP_SM, meta.border, meta.bg)}
+    >
       <span className={cn('mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-md border border-white/10 bg-black/40', meta.tone)}>
         <Icon size={13} />
       </span>
@@ -329,7 +368,7 @@ function FeedRow({ item }) {
           <span className="shrink-0 font-mono">{time}</span>
         </div>
       </div>
-    </div>
+    </motion.div>
   );
 }
 
@@ -425,7 +464,7 @@ function WarLiveMap({ country, targets = [], matches = [], sanctions = [], power
     setStats((st) => ({
       ...st,
       intercepted: st.intercepted + (status === 'رهگیری شد' ? 1 : 0),
-      impact: st.impact + (status === 'برخورد' ? 1 : 0)
+      impact: st.impact + (status === 'برخورد' ? 1 : 0),
     }));
   }, []);
 
@@ -455,7 +494,7 @@ function WarLiveMap({ country, targets = [], matches = [], sanctions = [], power
       meta: 'TRAINING',
       training: true,
       real: false,
-      at: new Date()
+      at: new Date(),
     };
   }, []);
 
@@ -482,7 +521,7 @@ function WarLiveMap({ country, targets = [], matches = [], sanctions = [], power
         meta: ev.meta,
         training: !!ev.training,
         at: ev.at || new Date(),
-        status: 'در پرواز'
+        status: 'در پرواز',
       },
       ...f,
     ].slice(0, 12));
@@ -505,7 +544,7 @@ function WarLiveMap({ country, targets = [], matches = [], sanctions = [], power
           meta: e.meta,
           training: false,
           at: e.at,
-          status: 'ثبت‌شده'
+          status: 'ثبت‌شده',
         }));
         return [...seeded, ...f].slice(0, 12);
       });
@@ -553,7 +592,7 @@ function WarLiveMap({ country, targets = [], matches = [], sanctions = [], power
       meta: 'TEST',
       training: true,
       real: false,
-      at: new Date()
+      at: new Date(),
     });
   }, [fire, mineNode, strikeTargets, focus]);
 
@@ -604,18 +643,35 @@ function WarLiveMap({ country, targets = [], matches = [], sanctions = [], power
 
   return (
     <div ref={wrapRef} className={cn('nx-live-wrap relative overflow-hidden border border-cyan-300/20 bg-[#050810]/85 p-3 backdrop-blur-2xl md:p-5', CLIP)}>
+      <style>{`
+        @keyframes nlvSweep { to { transform: rotate(360deg); } }
+        @keyframes nlvBlink { 0%,100% { opacity: 1; } 50% { opacity: .25; } }
+        @keyframes nlvFloat { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+        @keyframes nlvScan { 0% { top: 0%; opacity: 0; } 12% { opacity: .7; } 88% { opacity: .7; } 100% { top: 100%; opacity: 0; } }
+        .nx-live-plane {
+          transform: perspective(1400px) rotateX(calc(9deg + var(--rx, 0deg))) rotateY(var(--ry, 0deg)) scale(0.96);
+          transform-style: preserve-3d;
+          transition: transform .35s cubic-bezier(.22,1,.36,1);
+          will-change: transform;
+        }
+        .nx-live-wrap:fullscreen { background: #04060f; overflow: auto; padding: 1rem; }
+        .nx-live-wrap:fullscreen .nx-live-stage { min-height: calc(100vh - 250px); }
+        @media (prefers-reduced-motion: reduce) {
+          .nx-live-plane { transform: none !important; }
+        }
+      `}</style>
 
       {/* هدر */}
       <div className="relative z-20 mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
         <div className="flex items-center gap-3">
           <span className="relative grid h-10 w-10 place-items-center rounded-xl border border-cyan-300/30 bg-cyan-400/10 text-cyan-300 shadow-[0_0_26px_-8px_rgba(34,211,238,0.9)]">
             <Globe2 size={20} />
-            <span className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full bg-emerald-400 shadow-[0_0_10px_rgba(52,211,153,1)]" />
+            <span className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full bg-emerald-400 shadow-[0_0_10px_rgba(52,211,153,1)]" style={{ animation: 'nlvBlink 1.4s infinite' }} />
           </span>
           <div>
             <div className="flex items-center gap-2">
               <h2 className="font-display text-lg font-black tracking-wide text-white md:text-2xl">نقشه زنده نبرد</h2>
-              <span className="rounded border border-red-400/40 bg-red-500/10 px-1.5 py-0.5 font-mono text-[8px] font-black tracking-[0.2em] text-red-300">زنده</span>
+              <span className="rounded border border-red-400/40 bg-red-500/10 px-1.5 py-0.5 font-mono text-[8px] font-black tracking-[0.2em] text-red-300" style={{ animation: 'nlvBlink 1.8s infinite' }}>زنده</span>
             </div>
             <p className="mt-0.5 text-[9px] text-slate-400 md:text-[10px]">اتاق فرماندهی ماهواره‌ای • تصویر زنده زمین، رصد شلیک، رهگیری، جاسوسی و تحریم</p>
           </div>
@@ -711,7 +767,7 @@ function WarLiveMap({ country, targets = [], matches = [], sanctions = [], power
               <div className="pointer-events-none absolute left-1/2 top-1/2 aspect-square h-[94%] -translate-x-1/2 -translate-y-1/2 rounded-full border border-cyan-300/10" />
               <div className="pointer-events-none absolute left-1/2 top-1/2 aspect-square h-[64%] -translate-x-1/2 -translate-y-1/2 rounded-full border border-cyan-300/[0.12]" />
               <div className="pointer-events-none absolute left-1/2 top-1/2 aspect-square h-[34%] -translate-x-1/2 -translate-y-1/2 rounded-full border border-cyan-300/[0.18]" />
-              <div className="pointer-events-none absolute left-1/2 top-1/2 aspect-square h-[94%] -translate-x-1/2 -translate-y-1/2 rounded-full opacity-40" style={{ background: 'conic-gradient(from 0deg, transparent 0deg, rgba(34,211,238,.5) 22deg, transparent 50deg)', maskImage: 'radial-gradient(circle, transparent 68%, black 69%, black 71%, transparent 72%)', WebkitMaskImage: 'radial-gradient(circle, transparent 68%, black 69%, black 71%, transparent 72%)' }} />
+              <div className="pointer-events-none absolute left-1/2 top-1/2 aspect-square h-[94%] -translate-x-1/2 -translate-y-1/2 rounded-full opacity-40" style={{ background: 'conic-gradient(from 0deg, transparent 0deg, rgba(34,211,238,.5) 22deg, transparent 50deg)', maskImage: 'radial-gradient(circle, transparent 68%, black 69%, black 71%, transparent 72%)', WebkitMaskImage: 'radial-gradient(circle, transparent 68%, black 69%, black 71%, transparent 72%)', animation: 'nlvSweep 9s linear infinite' }} />
 
               {/* اتصال شبکه: فقط کشور من ↔ اهداف واقعی (بدون جفت‌های تصادفی) */}
               <svg viewBox="0 0 100 56" preserveAspectRatio="none" className="pointer-events-none absolute inset-0 h-full w-full">
@@ -729,7 +785,7 @@ function WarLiveMap({ country, targets = [], matches = [], sanctions = [], power
               </svg>
 
               {/* خط اسکن */}
-              <div className="pointer-events-none absolute inset-x-0 h-px bg-gradient-to-r from-transparent via-cyan-300/50 to-transparent" />
+              <div className="pointer-events-none absolute inset-x-0 h-px bg-gradient-to-r from-transparent via-cyan-300/50 to-transparent" style={{ animation: 'nlvScan 7s linear infinite' }} />
 
               {/* گره‌های کشور */}
             {nodes.map((n) => {
@@ -756,7 +812,7 @@ function WarLiveMap({ country, targets = [], matches = [], sanctions = [], power
                         : 'border-fuchsia-300/45 bg-fuchsia-500/10 text-white shadow-[0_0_22px_rgba(232,121,249,0.35)]',
                     (hovered || selected) && 'scale-125 border-white/70 shadow-[0_0_34px_rgba(255,255,255,0.5)]'
                   )} style={{ width: size, height: size }}>
-                    <span className="absolute inset-0 rounded-full border border-current opacity-30" />
+                    <span className="absolute inset-0 rounded-full border border-current opacity-30" style={{ animation: 'nlvBlink 2.4s infinite' }} />
                     <span style={{ fontSize: n.isMine ? 22 : 16 }}>{n.flag || '🏳️'}</span>
                     {n.isMine && <span className="absolute -bottom-1 left-1/2 h-1.5 w-1.5 -translate-x-1/2 rounded-full bg-cyan-300 shadow-[0_0_8px_rgba(34,211,238,1)]" />}
                   </span>
@@ -799,10 +855,14 @@ function WarLiveMap({ country, targets = [], matches = [], sanctions = [], power
           </div>
 
           {/* کارت کشور انتخابی */}
-          <>
+          <AnimatePresence>
             {focusNode && (
-              <div
-                className={cn('absolute right-3 top-12 z-30 w-44 border border-cyan-300/25 bg-[#050810]/95 p-2.5 backdrop-blur-xl', CLIP_SM)} >
+              <motion.div
+                initial={{ opacity: 0, y: 12, scale: 0.96 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: 12, scale: 0.96 }}
+                className={cn('absolute right-3 top-12 z-30 w-44 border border-cyan-300/25 bg-[#050810]/95 p-2.5 backdrop-blur-xl', CLIP_SM)}
+              >
                 <div className="flex items-center gap-2">
                   <span className="text-xl">{focusNode.flag || '🏳️'}</span>
                   <div className="min-w-0 flex-1">
@@ -816,9 +876,9 @@ function WarLiveMap({ country, targets = [], matches = [], sanctions = [], power
                   <div className="rounded bg-white/5 p-1.5"><p className="text-slate-500">مختصات</p><p className="font-mono text-cyan-300">{toFa(Math.round(focusNode.x))}:{toFa(Math.round(focusNode.y))}</p></div>
                 </div>
                 <p className="mt-1.5 flex items-center gap-1 text-[7px] text-slate-500"><Target size={8} /> برای بستن دوباره کلیک کن</p>
-              </div>
+              </motion.div>
             )}
-          </>
+          </AnimatePresence>
 
           {/* نوار وضعیت پایین */}
           <div className="absolute inset-x-3 bottom-3 z-20 flex items-center justify-between gap-2 border-t border-white/10 pt-2 text-[8px] text-slate-500">
@@ -837,19 +897,19 @@ function WarLiveMap({ country, targets = [], matches = [], sanctions = [], power
               <Radio size={11} /> فید زنده رویدادها
             </p>
             <span className="flex items-center gap-1 text-[8px] text-slate-500">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" /> {toFa(stats.seen)} رویداد
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" style={{ animation: 'nlvBlink 1.2s infinite' }} /> {toFa(stats.seen)} رویداد
             </span>
           </div>
           <div className="chat-scroll min-h-0 flex-1 space-y-2 overflow-y-auto pr-0.5" style={{ maxHeight: 430 }}>
-            <>
+            <AnimatePresence initial={false}>
               {feed.length === 0 ? (
-                <p key="empty" className="py-10 text-center text-[10px] text-slate-600">
+                <motion.p key="empty" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="py-10 text-center text-[10px] text-slate-600">
                   {simOn ? 'رزمایش روشن است — اولین شلیک آموزشی...' : 'در انتظار رویداد واقعی...'}
-                </p>
+                </motion.p>
               ) : (
                 feed.map((item) => <FeedRow key={item.uid} item={item} />)
               )}
-            </>
+            </AnimatePresence>
           </div>
           <div className={cn('mt-3 border p-2', CLIP_SM, simOn ? 'border-amber-400/25 bg-amber-400/5' : realCount > 0 ? 'border-cyan-400/20 bg-cyan-400/5' : 'border-white/10 bg-white/[0.03]')}>
             <p className="flex items-center gap-1.5 text-[8px] font-bold text-slate-400">

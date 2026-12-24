@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { motion } from 'framer-motion';
 import { Trophy, Lock } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../context/AuthContext';
@@ -99,14 +100,18 @@ export default function AchievementsShowcase({ userId }) {
             const unlockedAt = unlockedMap[a.id];
             const unlocked = !!unlockedAt;
             return (
-              <div
+              <motion.div
                 key={a.id}
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: i * 0.04 }}
                 title={a.description}
                 className={
                   unlocked
                     ? 'relative overflow-hidden rounded-2xl border border-amber-400/30 bg-gradient-to-br from-amber-400/10 to-transparent p-4 shadow-[0_0_25px_rgba(245,158,11,0.12)]'
                     : 'relative rounded-2xl border border-white/5 bg-white/[0.03] p-4 opacity-60'
-                } >
+                }
+              >
                 <div className={`text-3xl ${unlocked ? '' : 'grayscale'}`}>{a.icon}</div>
                 <p className={`mt-2 text-sm font-bold ${unlocked ? 'text-white' : 'text-slate-300'}`}>
                   {a.title}
@@ -137,7 +142,7 @@ export default function AchievementsShowcase({ userId }) {
                     هنوز باز نشده
                   </p>
                 )}
-              </div>
+              </motion.div>
             );
           })}
         </div>

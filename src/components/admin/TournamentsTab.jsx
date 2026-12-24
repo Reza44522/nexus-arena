@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
 import { Trophy, Plus, Trash2, Users, CalendarClock, Coins, Swords, ChevronDown, ChevronUp, Radio, CheckCircle2 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../context/AuthContext';
@@ -142,9 +143,12 @@ export default function TournamentsTab() {
   return (
     <div className="grid gap-6 xl:grid-cols-[400px_minmax(0,1fr)]">
       {/* ─────────── فرم ساخت ─────────── */}
-      <form
+      <motion.form
         onSubmit={create}
-        className={cn('relative h-fit border border-fuchsia-400/25 bg-[#070b18]/85 p-6 backdrop-blur-xl', CLIP)} >
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        className={cn('relative h-fit border border-fuchsia-400/25 bg-[#070b18]/85 p-6 backdrop-blur-xl', CLIP)}
+      >
         <span className="pointer-events-none absolute left-2 top-2 h-4 w-4 border-l-2 border-t-2 border-fuchsia-400/60" />
         <span className="pointer-events-none absolute bottom-2 right-2 h-4 w-4 border-b-2 border-r-2 border-cyan-400/60" />
 
@@ -232,7 +236,7 @@ export default function TournamentsTab() {
         >
           {busy ? '⏳ در حال ساخت...' : (<><Trophy size={14} /> انتشار تورنومنت</>)}
         </button>
-      </form>
+      </motion.form>
 
       {/* ─────────── لیست تورنومنت‌ها ─────────── */}
       <div className="space-y-4">
@@ -250,9 +254,13 @@ export default function TournamentsTab() {
             const st = STATUS_META[t.status] || STATUS_META.upcoming;
             const full = (t.registered_teams || 0) >= t.max_teams;
             return (
-              <div
+              <motion.div
                 key={t.id}
-                className={cn('relative border border-white/10 bg-[#070b18]/85 p-5 backdrop-blur-xl transition-colors hover:border-cyan-400/30', CLIP)} >
+                initial={{ opacity: 0, y: 16 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: i * 0.05 }}
+                className={cn('relative border border-white/10 bg-[#070b18]/85 p-5 backdrop-blur-xl transition-colors hover:border-cyan-400/30', CLIP)}
+              >
                 <span className="pointer-events-none absolute left-2 top-2 h-3 w-3 border-l-2 border-t-2 border-cyan-400/40" />
 
                 <div className="flex flex-wrap items-center gap-4">
@@ -314,10 +322,14 @@ export default function TournamentsTab() {
                 </div>
 
                 {/* لیست تیم‌ها */}
-                <>
+                <AnimatePresence>
                   {expanded === t.id && (
-                    <div
-                      className="overflow-hidden" >
+                    <motion.div
+                      initial={{ height: 0, opacity: 0 }}
+                      animate={{ height: 'auto', opacity: 1 }}
+                      exit={{ height: 0, opacity: 0 }}
+                      className="overflow-hidden"
+                    >
                       <div className="mt-3 space-y-1.5 border-t border-white/5 pt-3">
                         {(regs[t.id] || []).length === 0 ? (
                           <p className="py-3 text-center text-xs text-slate-500">هنوز تیمی ثبت‌نام نکرده</p>
@@ -332,10 +344,10 @@ export default function TournamentsTab() {
                           ))
                         )}
                       </div>
-                    </div>
+                    </motion.div>
                   )}
-                </>
-              </div>
+                </AnimatePresence>
+              </motion.div>
             );
           })
         )}

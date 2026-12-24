@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { motion, AnimatePresence } from 'framer-motion';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import * as topojson from 'topojson-client';
@@ -131,14 +132,14 @@ export default function ClaimCountry() {
               key,
               nameEn: feature.properties.name,
               info,
-              flag: info?.flag || flagFromNumeric(feature.id) || '🌐'
+              flag: info?.flag || flagFromNumeric(feature.id) || '🌐',
             });
             if (selectedLayerRef.current) geoRef.current.resetStyle(selectedLayerRef.current);
             selectedLayerRef.current = layer;
             layer.setStyle({ color: '#22d3ee', weight: 2.5, fillColor: '#22d3ee', fillOpacity: 0.28 });
             try { layer.bringToFront(); } catch {}
           });
-        }
+        },
       }).addTo(map);
     })();
 
@@ -159,13 +160,13 @@ export default function ClaimCountry() {
       capital: selected.info?.capital || null,
       pop: selected.info?.pop ? String(selected.info.pop) : null,
       area: selected.info?.area ? String(selected.info.area) : null,
-      flag: selected.flag || null
+      flag: selected.flag || null,
     };
     const { data, error } = await supabase.rpc('claim_country', {
       p_country_key: selected.key,
       p_name_en: selected.nameEn,
       p_meta: meta,
-      p_cabinet: cab
+      p_cabinet: cab,
     });
     setBusy(false);
     if (error) return flash('❌ ' + error.message);
@@ -189,28 +190,56 @@ export default function ClaimCountry() {
 
   return (
     <div className="relative min-h-screen overflow-hidden px-4 pb-16 pt-24">
+      <style>{`
+        @keyframes gridFloor { to { background-position: 0 44px; } }
+        @keyframes blinkDot { 0%,100% { opacity: 1; } 50% { opacity: .2; } }
+        @keyframes glitch {
+          0%, 91%, 100% { text-shadow: 0 0 26px rgba(34,211,238,.45); transform: none; }
+          92% { text-shadow: -2px 0 #e879f9, 2px 0 #22d3ee; transform: translateX(1px); }
+          94% { text-shadow: 2px 0 #e879f9, -2px 0 #22d3ee; transform: translateX(-1px); }
+          96% { text-shadow: 0 0 26px rgba(34,211,238,.45); transform: none; }
+        }
+        .leaflet-container { background: #05070f !important; }
+      `}</style>
 
       {/* صحنه */}
+      <div className="pointer-events-none fixed inset-0">
+        <div
+          className="absolute inset-x-0 bottom-0 h-[42vh]"
+          style={{ maskImage: 'linear-gradient(to top, black 15%, transparent 92%)', WebkitMaskImage: 'linear-gradient(to top, black 15%, transparent 92%)' }}
+        >
+          <div
+            className="absolute inset-0 opacity-[0.16]"
+            style={{
+              backgroundImage: 'linear-gradient(rgba(34,211,238,.5) 1px, transparent 1px), linear-gradient(90deg, rgba(34,211,238,.5) 1px, transparent 1px)',
+              backgroundSize: '44px 44px',
+              transform: 'perspective(700px) rotateX(56deg) scale(1.25)',
+              transformOrigin: 'bottom',
+              animation: 'gridFloor 2.2s linear infinite',
+            }}
+          />
+        </div>
+      </div>
 
       {/* Toast */}
-      <>
+      <AnimatePresence>
         {notice && (
           <div className="pointer-events-none fixed left-0 right-0 top-24 z-[70] flex justify-center px-4">
-            <div className={cn('border bg-slate-950/95 px-5 py-2.5 text-sm text-white shadow-[0_0_25px_rgba(34,211,238,0.3)]', CLIP_SM)}>
+            <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }} className={cn('border bg-slate-950/95 px-5 py-2.5 text-sm text-white shadow-[0_0_25px_rgba(34,211,238,0.3)]', CLIP_SM)}>
               {notice}
-            </div>
+            </motion.div>
           </div>
         )}
-      </>
+      </AnimatePresence>
 
       <div className="relative mx-auto max-w-7xl">
         {/* هدر HUD */}
         <div className="mb-6 text-center">
           <p className="flex items-center justify-center gap-2 font-display text-[9px] uppercase tracking-[0.35em] text-cyan-400/70">
-            <span className="h-1.5 w-1.5 rounded-full bg-cyan-400 shadow-[0_0_8px_rgba(34,211,238,0.9)]" />
+            <span className="h-1.5 w-1.5 rounded-full bg-cyan-400 shadow-[0_0_8px_rgba(34,211,238,0.9)]" style={{ animation: 'blinkDot 1.6s infinite' }} />
             World Domination // Step {step === 'map' ? '۱' : '۲'}
           </p>
-          <h1 className="mt-2 font-display text-3xl font-black tracking-[0.1em] text-white md:text-5xl">
+          <h1 className="mt-2 font-display text-3xl font-black tracking-[0.1em] text-white md:text-5xl" style={{ animation: 'glitch 4s infinite' }}>
             {step === 'map' ? (
               <>کشورت را <span className="text-gradient">تصرف کن</span></>
             ) : (
@@ -242,9 +271,9 @@ export default function ClaimCountry() {
 
             {/* پنل مشخصات کشور */}
             <div>
-              <>
+              <AnimatePresence mode="wait">
                 {selected ? (
-                  <div key={selected.key} className={cn('relative border border-cyan-400/30 bg-[#070b18]/90 p-6 backdrop-blur-xl', CLIP)}>
+                  <motion.div key={selected.key} initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} className={cn('relative border border-cyan-400/30 bg-[#070b18]/90 p-6 backdrop-blur-xl', CLIP)}>
                     <span className="pointer-events-none absolute left-2 top-2 h-4 w-4 border-l-2 border-t-2 border-cyan-400/60" />
                     <p className="text-4xl">{selected.flag || '🌐'}</p>
                     <h2 className="mt-2 font-display text-2xl font-black text-white">{selected.info?.fa || selected.nameEn}</h2>
@@ -271,22 +300,22 @@ export default function ClaimCountry() {
                     >
                       <MapPin size={14} /> انتخاب این کشور
                     </button>
-                  </div>
+                  </motion.div>
                 ) : (
-                  <div key="hint" className={cn('grid h-full min-h-[300px] place-items-center border border-white/10 bg-[#070b18]/80 p-8 text-center backdrop-blur-xl', CLIP)}>
+                  <motion.div key="hint" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className={cn('grid h-full min-h-[300px] place-items-center border border-white/10 bg-[#070b18]/80 p-8 text-center backdrop-blur-xl', CLIP)}>
                     <div>
                       <Globe2 className="mx-auto h-12 w-12 text-cyan-400/60" />
                       <p className="mt-3 text-sm text-slate-400">روی یک کشور کلیک کن تا مشخصاتش را ببینی</p>
                       <p className="mt-1 text-[10px] text-slate-600">قرمز = تصرف‌شده • فیروزه‌ای = آزاد</p>
                     </div>
-                  </div>
+                  </motion.div>
                 )}
-              </>
+              </AnimatePresence>
             </div>
           </div>
         ) : (
           /* ─────────── مرحله ۲: کابینه ─────────── */
-          <div className="mx-auto max-w-2xl">
+          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="mx-auto max-w-2xl">
             <div className={cn('relative border border-fuchsia-400/30 bg-[#070b18]/90 p-6 backdrop-blur-xl', CLIP)}>
               <span className="pointer-events-none absolute left-2 top-2 h-4 w-4 border-l-2 border-t-2 border-fuchsia-400/60" />
               <div className="mb-5 flex items-center justify-between border-b border-white/10 pb-3">
@@ -321,7 +350,7 @@ export default function ClaimCountry() {
                 {busy ? '⏳ در حال تصرف کشور...' : (<><CheckCircle2 size={14} /> تأیید و ورود به داشبورد کشور</>)}
               </button>
             </div>
-          </div>
+          </motion.div>
         )}
       </div>
     </div>

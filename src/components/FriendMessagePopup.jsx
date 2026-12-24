@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { motion, AnimatePresence } from 'framer-motion';
 import { X, MessageSquare, BellRing } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
@@ -87,25 +88,35 @@ export default function FriendMessagePopup() {
   };
 
   return (
-    <>
+    <AnimatePresence>
       {current && (
-        <div
+        <motion.div
           key="fmp-backdrop"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
           className="fixed inset-0 z-[15000] grid place-items-center bg-black/55 px-4 backdrop-blur-[3px]"
-          onClick={close} >
+          onClick={close}
+        >
+          <style>{`@keyframes fmpScan { 0% { top: -10%; } 100% { top: 110%; } } @keyframes fmpBlink { 0%,100% { opacity: 1; } 50% { opacity: .2; } }`}</style>
 
-          <div
+          <motion.div
             key={current.id}
+            initial={{ opacity: 0, rotateX: -80, scale: 0.85, y: 34 }}
+            animate={{ opacity: 1, rotateX: 0, scale: 1, y: 0 }}
+            exit={{ opacity: 0, rotateX: -70, scale: 0.9 }}
+            transition={{ type: 'spring', stiffness: 240, damping: 20 }}
             style={{ transformPerspective: 1200, transformOrigin: 'top center' }}
             onClick={(e) => e.stopPropagation()}
-            className={cn('relative w-full max-w-md border border-fuchsia-400/40 bg-[#070b18]/95 shadow-[0_0_70px_rgba(232,121,249,0.35)] backdrop-blur-2xl', CLIP)} >
-            <div className="pointer-events-none absolute left-0 right-0 h-px bg-gradient-to-r from-transparent via-fuchsia-400/50 to-transparent" />
+            className={cn('relative w-full max-w-md border border-fuchsia-400/40 bg-[#070b18]/95 shadow-[0_0_70px_rgba(232,121,249,0.35)] backdrop-blur-2xl', CLIP)}
+          >
+            <div className="pointer-events-none absolute left-0 right-0 h-px bg-gradient-to-r from-transparent via-fuchsia-400/50 to-transparent" style={{ animation: 'fmpScan 3s linear infinite' }} />
             <span className="pointer-events-none absolute left-2 top-2 h-4 w-4 border-l-2 border-t-2 border-fuchsia-400/60" />
             <span className="pointer-events-none absolute bottom-2 right-2 h-4 w-4 border-b-2 border-r-2 border-cyan-400/60" />
 
             <div className="flex items-center justify-between border-b border-white/10 px-5 py-2.5">
               <span className="flex items-center gap-2 font-display text-[9px] uppercase tracking-[0.3em] text-fuchsia-300">
-                <span className="h-1.5 w-1.5 rounded-full bg-fuchsia-400 shadow-[0_0_8px_rgba(232,121,249,0.9)]" />
+                <span className="h-1.5 w-1.5 rounded-full bg-fuchsia-400 shadow-[0_0_8px_rgba(232,121,249,0.9)]" style={{ animation: 'fmpBlink 1.2s infinite' }} />
                 Friend Message
               </span>
               <button onClick={close} className="grid h-7 w-7 place-items-center rounded-md text-slate-500 transition hover:bg-white/10 hover:text-white" title="بستن">
@@ -129,27 +140,40 @@ export default function FriendMessagePopup() {
                 </div>
               </div>
 
-              <>
+              <AnimatePresence>
                 {revealed && (
-                  <div
-                    className="overflow-hidden" >
-                    <p
-                      className="mt-4 max-h-28 overflow-y-auto border-t border-white/10 pt-4 text-sm leading-6 text-slate-300" >
+                  <motion.div
+                    initial={{ height: 0, opacity: 0 }}
+                    animate={{ height: 'auto', opacity: 1 }}
+                    exit={{ height: 0, opacity: 0 }}
+                    transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+                    className="overflow-hidden"
+                  >
+                    <motion.p
+                      initial={{ y: 14, opacity: 0 }}
+                      animate={{ y: 0, opacity: 1 }}
+                      transition={{ delay: 0.15, duration: 0.4 }}
+                      className="mt-4 max-h-28 overflow-y-auto border-t border-white/10 pt-4 text-sm leading-6 text-slate-300"
+                    >
                       {current.message || current.content || ''}
-                    </p>
-                    <button
+                    </motion.p>
+                    <motion.button
+                      initial={{ y: 14, opacity: 0 }}
+                      animate={{ y: 0, opacity: 1 }}
+                      transition={{ delay: 0.28, duration: 0.4 }}
                       onClick={openChat}
-                      className={cn('mt-4 flex w-full items-center justify-center gap-2 bg-gradient-to-r from-fuchsia-500 to-cyan-400 py-2.5 font-display text-xs font-black uppercase tracking-[0.25em] text-slate-950 shadow-[0_0_24px_rgba(232,121,249,0.4)] transition-all hover:shadow-[0_0_36px_rgba(232,121,249,0.6)]', CLIP_SM)} >
+                      className={cn('mt-4 flex w-full items-center justify-center gap-2 bg-gradient-to-r from-fuchsia-500 to-cyan-400 py-2.5 font-display text-xs font-black uppercase tracking-[0.25em] text-slate-950 shadow-[0_0_24px_rgba(232,121,249,0.4)] transition-all hover:shadow-[0_0_36px_rgba(232,121,249,0.6)]', CLIP_SM)}
+                    >
                       <MessageSquare size={14} />
                       باز کردن چت
-                    </button>
-                  </div>
+                    </motion.button>
+                  </motion.div>
                 )}
-              </>
+              </AnimatePresence>
             </div>
-          </div>
-        </div>
+          </motion.div>
+        </motion.div>
       )}
-    </>
+    </AnimatePresence>
   );
 }

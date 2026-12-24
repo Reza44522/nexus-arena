@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { motion } from 'framer-motion';
 import { Crown, Trophy, Flame, Target, Star } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
@@ -22,7 +23,7 @@ const podiumStyle = {
     grad: 'from-amber-300 to-yellow-600',
     text: 'text-amber-300',
     label: 'قهرمان',
-    halo: 'rgba(251,191,36,0.35)'
+    halo: 'rgba(251,191,36,0.35)',
   },
   2: {
     border: 'border-slate-300/40',
@@ -30,7 +31,7 @@ const podiumStyle = {
     grad: 'from-slate-200 to-slate-500',
     text: 'text-slate-200',
     label: 'نایب‌قهرمان',
-    halo: 'rgba(203,213,225,0.3)'
+    halo: 'rgba(203,213,225,0.3)',
   },
   3: {
     border: 'border-orange-400/40',
@@ -38,8 +39,8 @@ const podiumStyle = {
     grad: 'from-orange-300 to-amber-700',
     text: 'text-orange-300',
     label: 'رتبه سوم',
-    halo: 'rgba(251,146,60,0.3)'
-  }
+    halo: 'rgba(251,146,60,0.3)',
+  },
 };
 
 function Avatar({ p, size = 'h-12 w-12 text-sm' }) {
@@ -105,17 +106,47 @@ export default function Leaderboard() {
 
   return (
     <div className="relative min-h-screen overflow-hidden px-4 pb-16 pt-24">
+      <style>{`
+        @keyframes gridFloor { to { background-position: 0 44px; } }
+        @keyframes blinkDot { 0%,100% { opacity: 1; } 50% { opacity: .2; } }
+        @keyframes scanY { 0% { top: -10%; } 100% { top: 110%; } }
+        @keyframes shimmer { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+        @keyframes glitch {
+          0%, 91%, 100% { text-shadow: 0 0 26px rgba(34,211,238,.45); transform: none; }
+          92% { text-shadow: -2px 0 #e879f9, 2px 0 #22d3ee; transform: translateX(1px); }
+          94% { text-shadow: 2px 0 #e879f9, -2px 0 #22d3ee; transform: translateX(-1px); }
+          96% { text-shadow: 0 0 26px rgba(34,211,238,.45); transform: none; }
+        }
+      `}</style>
 
       {/* ─────────── صحنه ─────────── */}
+      <div className="pointer-events-none fixed inset-0">
+        <div
+          className="absolute inset-x-0 bottom-0 h-[42vh]"
+          style={{ maskImage: 'linear-gradient(to top, black 15%, transparent 92%)', WebkitMaskImage: 'linear-gradient(to top, black 15%, transparent 92%)' }}
+        >
+          <div
+            className="absolute inset-0 opacity-[0.16]"
+            style={{
+              backgroundImage: 'linear-gradient(rgba(251,191,36,.4) 1px, transparent 1px), linear-gradient(90deg, rgba(34,211,238,.5) 1px, transparent 1px)',
+              backgroundSize: '44px 44px',
+              transform: 'perspective(700px) rotateX(56deg) scale(1.25)',
+              transformOrigin: 'bottom',
+              animation: 'gridFloor 2.2s linear infinite',
+            }}
+          />
+        </div>
+        <div className="absolute -top-40 left-1/2 h-[380px] w-[760px] -translate-x-1/2 rounded-full bg-amber-500/10 blur-[130px]" />
+      </div>
 
       <div className="relative mx-auto max-w-6xl">
         {/* ─────────── هدر HUD ─────────── */}
         <div className="mb-8 text-center">
           <p className="flex items-center justify-center gap-2 font-display text-[9px] uppercase tracking-[0.35em] text-amber-400/80">
-            <span className="h-1.5 w-1.5 rounded-full bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.9)]" />
+            <span className="h-1.5 w-1.5 rounded-full bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.9)]" style={{ animation: 'blinkDot 1.6s infinite' }} />
             رتبه‌بندی // زنده
           </p>
-          <h1 className="mt-2 font-display text-3xl font-black tracking-[0.1em] text-white md:text-5xl">
+          <h1 className="mt-2 font-display text-3xl font-black tracking-[0.1em] text-white md:text-5xl" style={{ animation: 'glitch 4s infinite' }}>
             تالار <span className="text-gradient-gold">افتخارات</span>
           </h1>
           <p className="mt-3 text-sm text-slate-500">برترین‌های NexusArena — با هر مسابقه، رتبه‌ها زنده جابه‌جا می‌شن!</p>
@@ -143,8 +174,11 @@ export default function Leaderboard() {
 
         {/* رتبه‌ی تو */}
         {me && (
-          <div
-            className={cn('relative mb-8 flex flex-wrap items-center gap-4 border border-fuchsia-400/30 bg-[#070b18]/85 p-4 backdrop-blur-xl', CLIP)} >
+          <motion.div
+            initial={{ opacity: 0, y: -10 }}
+            animate={{ opacity: 1, y: 0 }}
+            className={cn('relative mb-8 flex flex-wrap items-center gap-4 border border-fuchsia-400/30 bg-[#070b18]/85 p-4 backdrop-blur-xl', CLIP)}
+          >
             <span className="pointer-events-none absolute left-2 top-2 h-4 w-4 border-l-2 border-t-2 border-fuchsia-400/60" />
             <span className="pointer-events-none absolute bottom-2 right-2 h-4 w-4 border-b-2 border-r-2 border-cyan-400/60" />
             <div className={cn('grid h-12 w-12 place-items-center bg-gradient-to-br from-fuchsia-500 to-purple-600 font-display text-lg font-black text-white', CLIP_SM)}>
@@ -157,14 +191,14 @@ export default function Leaderboard() {
               </p>
             </div>
             <Flame className="h-6 w-6 text-fuchsia-400 drop-shadow-[0_0_10px_rgba(232,121,249,0.7)]" />
-          </div>
+          </motion.div>
         )}
 
         {loading ? (
           <div className="space-y-3">
             {[1, 2, 3, 4].map((i) => (
               <div key={i} className="relative h-20 overflow-hidden rounded-md bg-white/5">
-                <span className="absolute inset-0" style={{ background: 'linear-gradient(90deg, transparent, rgba(34,211,238,.12), transparent)' }} />
+                <span className="absolute inset-0" style={{ animation: 'shimmer 1.4s infinite', background: 'linear-gradient(90deg, transparent, rgba(34,211,238,.12), transparent)' }} />
               </div>
             ))}
           </div>
@@ -182,24 +216,32 @@ export default function Leaderboard() {
                 const s = podiumStyle[rank];
                 const isFirst = rank === 1;
                 return (
-                  <div
+                  <motion.div
                     key={p.id}
+                    initial={{ opacity: 0, y: 30 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: i * 0.12 }}
                     onClick={() => navigate(`/profile/${p.id}`)}
+                    whileHover={{ y: -6 }}
                     className={cn(
                       'relative cursor-pointer border bg-[#070b18]/85 p-6 text-center backdrop-blur-xl transition-colors',
                       CLIP,
                       s.border,
                       s.glow,
                       isFirst && 'md:-translate-y-4 md:p-8'
-                    )} >
+                    )}
+                  >
                     <span className="pointer-events-none absolute left-2 top-2 h-4 w-4 border-l-2 border-t-2 border-white/30" />
                     <span className="pointer-events-none absolute bottom-2 right-2 h-4 w-4 border-b-2 border-r-2 border-white/30" />
 
                     {isFirst && (
-                      <div
-                        className="absolute -top-7 left-1/2 -translate-x-1/2" >
+                      <motion.div
+                        animate={{ y: [0, -6, 0] }}
+                        transition={{ duration: 2, repeat: Infinity }}
+                        className="absolute -top-7 left-1/2 -translate-x-1/2"
+                      >
                         <Crown className="h-10 w-10 text-amber-300 drop-shadow-[0_0_14px_rgba(251,191,36,0.9)]" />
-                      </div>
+                      </motion.div>
                     )}
 
                     <div className="relative mx-auto w-fit">
@@ -221,7 +263,7 @@ export default function Leaderboard() {
                     <div className={cn('mx-auto mt-4 grid h-9 w-9 place-items-center bg-gradient-to-br font-display text-sm font-black text-slate-950', s.grad, CLIP_SM)}>
                       {rank}
                     </div>
-                  </div>
+                  </motion.div>
                 );
               })}
             </div>
@@ -229,7 +271,7 @@ export default function Leaderboard() {
             {/* ─────────── جدول بقیه ─────────── */}
             <div className={cn('relative overflow-hidden border border-cyan-400/25 bg-[#070b18]/85 backdrop-blur-xl', CLIP)}>
               <span className="pointer-events-none absolute right-2 top-2 h-4 w-4 border-r-2 border-t-2 border-cyan-400/60" />
-              <div className="pointer-events-none absolute left-0 right-0 h-px bg-gradient-to-r from-transparent via-cyan-400/40 to-transparent" />
+              <div className="pointer-events-none absolute left-0 right-0 h-px bg-gradient-to-r from-transparent via-cyan-400/40 to-transparent" style={{ animation: 'scanY 5s linear infinite' }} />
 
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
@@ -248,13 +290,16 @@ export default function Leaderboard() {
                       const rank = sorted.indexOf(p) + 1;
                       const isMe = p.id === user?.id;
                       return (
-                        <tr
+                        <motion.tr
                           key={p.id}
+                          initial={{ opacity: 0 }}
+                          animate={{ opacity: 1 }}
                           onClick={() => navigate(`/profile/${p.id}`)}
                           className={cn(
                             'relative cursor-pointer transition-colors hover:bg-cyan-400/5',
                             isMe && 'bg-fuchsia-500/10'
-                          )} >
+                          )}
+                        >
                           {isMe && <span className="absolute right-0 top-0 h-full w-0.5 bg-fuchsia-400 shadow-[0_0_10px_rgba(232,121,249,0.8)]" />}
                           <td className="p-4 font-display font-bold text-slate-500">#{rank}</td>
                           <td className="p-4">
@@ -288,7 +333,7 @@ export default function Leaderboard() {
                               <span className="text-xs text-slate-400">{winRate(p)}٪</span>
                             </div>
                           </td>
-                        </tr>
+                        </motion.tr>
                       );
                     })}
                   </tbody>

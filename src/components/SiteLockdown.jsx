@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { motion } from 'framer-motion';
 import { LockKeyhole, Wrench, LogOut } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
@@ -25,7 +26,9 @@ export default function SiteLockdown() {
 
   const isAdmin = profile?.role === 'admin';
 
-  /* 🔊 پخش خودکار صدای قفل — بدون نیاز به کلیک */
+  /* 🔊 پخش خودکار صدای قفل — بدون نیاز به کلیک
+     ترفند: اول بی‌صدا (muted) شروع می‌کنیم که مرورگر اجازه دهد،
+     سپس ۱۲۰ms بعد صدا را وصل می‌کنیم. */
   const playLockSound = () => {
     try {
       const a = new Audio('/audio/site-open.mp3');
@@ -86,18 +89,17 @@ export default function SiteLockdown() {
     };
   }, []);
 
+  /* ⏱ تیک هر ثانیه */
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, []);
+
   /* ── منطق قفل ── */
   const locked = settings?.is_locked === true;
   const timed = locked && !!settings?.lock_until;
   const expired = timed && now >= new Date(settings.lock_until).getTime();
   const active = locked && !expired;
-
-  /* ⏱ تیک هر ثانیه — فقط وقتی قفل زمان‌دار فعال است */
-  useEffect(() => {
-    if (!active || !timed) return undefined;
-    const t = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(t);
-  }, [active, timed]);
 
   /* 🔊 فقط هنگام «قفل شدن» صدا پخش شود (نه باز شدن) — و نه برای خود ادمین */
   useEffect(() => {
@@ -115,9 +117,12 @@ export default function SiteLockdown() {
   /* ── اسپلش برند: تا آمدن وضعیت، سایت هرگز فلش نمی‌زند ── */
   if ((!loaded || authLoading) && !splashDone) {
     return (
-      <div className="fixed inset-0 z-[20000] grid place-items-center bg-[#05070e]">
-        <div className="grid h-16 w-16 place-items-center rounded-2xl bg-gradient-to-br from-cyan-400 to-indigo-500 font-display text-2xl font-black text-slate-950">
-          N
+      <div className="fixed inset-0 z-[20000] grid place-items-center bg-[#050510]">
+        <div className="relative">
+          <span className="absolute inset-0 animate-ping rounded-2xl bg-cyan-400/20" />
+          <div className="relative grid h-16 w-16 place-items-center rounded-2xl bg-gradient-to-br from-cyan-400 to-fuchsia-500 font-display text-2xl font-black text-slate-950 shadow-[0_0_60px_rgba(34,211,238,0.5)]">
+            N
+          </div>
         </div>
       </div>
     );
@@ -149,28 +154,37 @@ export default function SiteLockdown() {
     : null;
 
   return (
-    <div className="fixed inset-0 z-[20000] overflow-y-auto bg-[#05070e]">
+    <div className="fixed inset-0 z-[20000] overflow-y-auto bg-[#050510]">
+      <style>{`@keyframes stripe-move { to { background-position: 24px 0; } }`}</style>
+
       {/* نوار هشدار بالای صفحه */}
-      <div className="fixed inset-x-0 top-0 z-10 h-1.5 bg-[repeating-linear-gradient(45deg,#f59e0b_0,#f59e0b_12px,#78350f_12px,#78350f_24px)]" />
+      <div className="fixed inset-x-0 top-0 z-10 h-1.5 animate-[stripe-move_1s_linear_infinite] bg-[repeating-linear-gradient(45deg,#f59e0b_0,#f59e0b_12px,#78350f_12px,#78350f_24px)]" />
 
-      {/* نور پس‌زمینه */}
-
+      {/* نورهای پس‌زمینه */}
+      <div className="pointer-events-none fixed inset-0 bg-[radial-gradient(circle_at_20%_10%,rgba(245,158,11,0.12),transparent_50%),radial-gradient(circle_at_80%_90%,rgba(239,68,68,0.1),transparent_50%)]" />
 
       <div className="relative mx-auto flex min-h-full w-full max-w-lg flex-col items-center justify-center gap-5 px-4 py-10">
         {/* آیکون قفل */}
-        <div className="relative grid h-20 w-20 place-items-center rounded-3xl border border-amber-500/30 bg-gradient-to-br from-amber-500/15 to-orange-500/10">
-          {timed ? (
-            <LockKeyhole className="h-9 w-9 text-amber-300" />
-          ) : (
-            <Wrench className="h-9 w-9 text-amber-300" />
-          )}
+        <div className="relative h-24 w-24">
+          <motion.span
+            animate={{ scale: [1, 1.5], opacity: [0.4, 0] }}
+            transition={{ duration: 1.4, repeat: Infinity }}
+            className="absolute inset-0 rounded-full bg-amber-500/30"
+          />
+          <div className="relative grid h-24 w-24 place-items-center rounded-3xl border-2 border-amber-500/50 bg-gradient-to-br from-amber-500/20 to-red-500/20 shadow-[0_0_60px_rgba(245,158,11,0.35)]">
+            {timed ? (
+              <LockKeyhole className="h-10 w-10 text-amber-300" />
+            ) : (
+              <Wrench className="h-10 w-10 text-amber-300" />
+            )}
+          </div>
         </div>
 
         <h1 className="text-center font-display text-2xl font-black text-white sm:text-3xl">
           NEXUS ARENA <span className="text-amber-400">موقتاً قفل است</span>
         </h1>
 
-        <p className="text-center text-sm leading-7 text-slate-400">
+        <p className="text-center text-sm text-slate-400">
           {timed
             ? 'سایت تا پایان شمارش معکوس در دسترس نخواهد بود.'
             : 'سایت به‌دلیل آپگرید و تغییرات فنی موقتاً بسته است.'}
@@ -186,8 +200,8 @@ export default function SiteLockdown() {
                 { v: cd.m, l: 'دقیقه' },
                 { v: cd.s, l: 'ثانیه' },
               ].map((x) => (
-                <div key={x.l} className="rounded-xl border border-amber-500/25 bg-amber-500/[0.07] py-3 text-center">
-                  <p className="font-display text-2xl font-black tabular-nums text-amber-200">
+                <div key={x.l} className="rounded-2xl border border-amber-500/30 bg-amber-500/10 py-3 text-center">
+                  <p className="font-display text-2xl font-black tabular-nums text-amber-300">
                     {toFa(pad(x.v))}
                   </p>
                   <p className="mt-1 text-[10px] text-slate-400">{x.l}</p>
@@ -200,7 +214,7 @@ export default function SiteLockdown() {
 
         {/* 🔧 حالت آپگرید بدون تاریخ */}
         {!timed && (
-          <div className="w-full rounded-2xl border border-amber-500/25 bg-amber-500/[0.07] p-4 text-center">
+          <div className="w-full rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 text-center">
             <p className="text-sm font-bold text-amber-200">در حال انجام تغییرات هستیم</p>
             <p className="mt-1 text-xs text-slate-400">زمان دقیق بازگشایی به‌زودی اعلام می‌شود.</p>
           </div>
@@ -208,13 +222,13 @@ export default function SiteLockdown() {
 
         {/* 📢 توضیحات اضافی ادمین */}
         {settings?.lock_message && (
-          <div className="w-full rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+          <div className="w-full rounded-2xl border border-white/10 bg-white/5 p-4">
             <p className="mb-1 text-[11px] font-bold text-cyan-300">📢 پیام مدیریت:</p>
             <p className="text-sm leading-6 text-slate-300">{settings.lock_message}</p>
           </div>
         )}
 
-        {/* 🕐 تاریخ و ساعت */}
+        {/* 🕐 تاریخ و ساعت (در هر دو حالت) */}
         <div className="w-full">
           <DateTimeBadge />
         </div>

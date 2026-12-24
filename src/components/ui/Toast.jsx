@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, useCallback } from 'react';
-import { CheckCircle2, XCircle, Info } from 'lucide-react';
+import { AnimatePresence, motion } from 'framer-motion';
 
 const ToastContext = createContext(null);
 
@@ -7,7 +7,7 @@ export function ToastProvider({ children }) {
   const [toasts, setToasts] = useState([]);
 
   const addToast = useCallback((message, type = 'success') => {
-    const id = Date.now() + Math.random();
+    const id = Date.now();
     setToasts((prev) => [...prev, { id, message, type }]);
     setTimeout(() => {
       setToasts((prev) => prev.filter((t) => t.id !== id));
@@ -17,25 +17,23 @@ export function ToastProvider({ children }) {
   return (
     <ToastContext.Provider value={{ addToast }}>
       {children}
-      <div className="pointer-events-none fixed bottom-6 right-6 z-[100] space-y-2">
-        {toasts.map((toast) => {
-          const Icon = toast.type === 'success' ? CheckCircle2 : toast.type === 'error' ? XCircle : Info;
-          const tone =
-            toast.type === 'success'
-              ? 'text-emerald-300'
-              : toast.type === 'error'
-                ? 'text-rose-300'
-                : 'text-cyan-300';
-          return (
-            <div
+      <div className="fixed bottom-6 right-6 z-[100] space-y-2">
+        <AnimatePresence>
+          {toasts.map((toast) => (
+            <motion.div
               key={toast.id}
-              className="nx-rise nx-surface pointer-events-auto flex items-center gap-3 px-4 py-3"
+              initial={{ opacity: 0, x: 100 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: 100 }}
+              className="glass-strong flex items-center gap-3 rounded-xl px-5 py-3 shadow-[0_10px_40px_rgba(0,0,0,0.4)]"
             >
-              <Icon size={17} className={tone} />
-              <p className="text-sm text-slate-100">{toast.message}</p>
-            </div>
-          );
-        })}
+              <span className="text-xl">
+                {toast.type === 'success' ? '✅' : toast.type === 'error' ? '❌' : 'ℹ️'}
+              </span>
+              <p className="text-sm text-white">{toast.message}</p>
+            </motion.div>
+          ))}
+        </AnimatePresence>
       </div>
     </ToastContext.Provider>
   );

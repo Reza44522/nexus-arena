@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { motion, AnimatePresence } from 'framer-motion';
 import { Search, UserPlus, UserX, Flag, Wifi, Users, Inbox, Send, Ban, Bell, BellOff, Plus, Crown } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
@@ -21,7 +22,7 @@ export default function Friends() {
   const {
     friends, requests, sentRequests, blocked, blockedBy, loading,
     sendRequest, respondRequest, removeFriend,
-    blockUser, unblockUser, searchUsers, getOnlineUsers
+    blockUser, unblockUser, searchUsers, getOnlineUsers,
   } = useFriends(user?.id);
   const groupsApi = useGroups(user?.id);
 
@@ -164,29 +165,62 @@ export default function Friends() {
 
   return (
     <div className="relative min-h-screen overflow-hidden px-4 pb-16 pt-24">
+      <style>{`
+        @keyframes gridFloor { to { background-position: 0 44px; } }
+        @keyframes blinkDot { 0%,100% { opacity: 1; } 50% { opacity: .2; } }
+        @keyframes scanY { 0% { top: -10%; } 100% { top: 110%; } }
+        @keyframes glitch {
+          0%, 91%, 100% { text-shadow: 0 0 26px rgba(34,211,238,.45); transform: none; }
+          92% { text-shadow: -2px 0 #e879f9, 2px 0 #22d3ee; transform: translateX(1px); }
+          94% { text-shadow: 2px 0 #e879f9, -2px 0 #22d3ee; transform: translateX(-1px); }
+          96% { text-shadow: 0 0 26px rgba(34,211,238,.45); transform: none; }
+        }
+      `}</style>
 
       {/* ─────────── صحنه ─────────── */}
+      <div className="pointer-events-none fixed inset-0">
+        <div
+          className="absolute inset-x-0 bottom-0 h-[42vh]"
+          style={{ maskImage: 'linear-gradient(to top, black 15%, transparent 92%)', WebkitMaskImage: 'linear-gradient(to top, black 15%, transparent 92%)' }}
+        >
+          <div
+            className="absolute inset-0 opacity-[0.16]"
+            style={{
+              backgroundImage: 'linear-gradient(rgba(34,211,238,.5) 1px, transparent 1px), linear-gradient(90deg, rgba(34,211,238,.5) 1px, transparent 1px)',
+              backgroundSize: '44px 44px',
+              transform: 'perspective(700px) rotateX(56deg) scale(1.25)',
+              transformOrigin: 'bottom',
+              animation: 'gridFloor 2.2s linear infinite',
+            }}
+          />
+        </div>
+        <div className="absolute -top-40 left-1/2 h-[380px] w-[760px] -translate-x-1/2 rounded-full bg-cyan-500/10 blur-[130px]" />
+      </div>
 
       {/* Toast */}
-      <>
+      <AnimatePresence>
         {notice && (
           <div className="pointer-events-none fixed left-0 right-0 top-24 z-[70] flex justify-center px-4">
-            <div
-              className={cn('border bg-slate-950/95 px-5 py-2.5 text-sm text-white shadow-[0_0_25px_rgba(34,211,238,0.3)]', CLIP_SM)} >
+            <motion.div
+              initial={{ opacity: 0, y: -20 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -20 }}
+              className={cn('border bg-slate-950/95 px-5 py-2.5 text-sm text-white shadow-[0_0_25px_rgba(34,211,238,0.3)]', CLIP_SM)}
+            >
               {notice}
-            </div>
+            </motion.div>
           </div>
         )}
-      </>
+      </AnimatePresence>
 
       <div className="relative mx-auto max-w-6xl">
         {/* ─────────── هدر HUD ─────────── */}
         <div className="mb-8 text-center">
           <p className="flex items-center justify-center gap-2 font-display text-[9px] uppercase tracking-[0.35em] text-cyan-400/70">
-            <span className="h-1.5 w-1.5 rounded-full bg-cyan-400 shadow-[0_0_8px_rgba(34,211,238,0.9)]" />
+            <span className="h-1.5 w-1.5 rounded-full bg-cyan-400 shadow-[0_0_8px_rgba(34,211,238,0.9)]" style={{ animation: 'blinkDot 1.6s infinite' }} />
             شبکه اجتماعی // مرکز ارتباط
           </p>
-          <h1 className="mt-2 font-display text-3xl font-black tracking-[0.1em] text-white md:text-5xl">
+          <h1 className="mt-2 font-display text-3xl font-black tracking-[0.1em] text-white md:text-5xl" style={{ animation: 'glitch 4s infinite' }}>
             شبکه‌ی <span className="text-gradient">تو</span>
           </h1>
           <p className="mt-3 text-sm text-slate-500">دوست پیدا کن، گروه بساز و خصوصی چت کن.</p>
@@ -196,7 +230,7 @@ export default function Friends() {
         <div className={cn('relative mb-8 border border-cyan-400/25 bg-[#070b18]/85 p-6 backdrop-blur-xl', CLIP)}>
           <span className="pointer-events-none absolute left-2 top-2 h-4 w-4 border-l-2 border-t-2 border-cyan-400/60" />
           <span className="pointer-events-none absolute bottom-2 right-2 h-4 w-4 border-b-2 border-r-2 border-fuchsia-400/60" />
-          <div className="pointer-events-none absolute left-0 right-0 h-px bg-gradient-to-r from-transparent via-cyan-400/40 to-transparent" />
+          <div className="pointer-events-none absolute left-0 right-0 h-px bg-gradient-to-r from-transparent via-cyan-400/40 to-transparent" style={{ animation: 'scanY 5s linear infinite' }} />
 
           <div className="mb-4 flex items-center gap-2 border-b border-white/10 pb-3">
             <Wifi className="h-5 w-5 text-cyan-300" />
@@ -227,9 +261,13 @@ export default function Friends() {
               {findList.map((u) => {
                 const isOnline = isOnlineNow(u);
                 return (
-                  <div
+                  <motion.div
                     key={u.id}
-                    className={cn('relative flex items-center gap-3 border border-white/5 bg-white/5 p-3 pr-4', CLIP_SM)} >
+                    initial={{ opacity: 0, x: -10 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    whileHover={{ x: -4 }}
+                    className={cn('relative flex items-center gap-3 border border-white/5 bg-white/5 p-3 pr-4', CLIP_SM)}
+                  >
                     <span className={cn('absolute right-0 top-0 h-full w-0.5', isOnline ? 'bg-emerald-400' : 'bg-slate-600')} />
                     <div className="relative">
                       <div className={cn('grid h-10 w-10 place-items-center bg-gradient-to-br from-cyan-400 to-fuchsia-500 text-sm font-bold text-slate-950', CLIP_SM)}>
@@ -244,7 +282,7 @@ export default function Friends() {
                       </p>
                     </div>
                     {renderActionButton(u)}
-                  </div>
+                  </motion.div>
                 );
               })}
             </div>
@@ -277,9 +315,9 @@ export default function Friends() {
         </div>
 
         {/* ─────────── محتوای تب‌ها ─────────── */}
-        <>
+        <AnimatePresence mode="wait">
           {activeTab === 'friends' && (
-            <div key="friends" >
+            <motion.div key="friends" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
               {loading ? (
                 <div className={cn('border border-white/10 bg-[#070b18]/80 p-8 text-center text-slate-400', CLIP)}>در حال بارگذاری دوستان...</div>
               ) : friends.length === 0 ? (
@@ -293,9 +331,13 @@ export default function Friends() {
                     const isOnline = isOnlineNow(fp);
                     const notifyOn = notifyIds.has(fp?.id);
                     return (
-                      <div
+                      <motion.div
                         key={f.id}
-                        className={cn('relative border border-white/10 bg-[#070b18]/80 p-5 backdrop-blur-xl transition-colors hover:border-cyan-400/40', CLIP)} >
+                        initial={{ opacity: 0, scale: 0.95 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        whileHover={{ y: -4 }}
+                        className={cn('relative border border-white/10 bg-[#070b18]/80 p-5 backdrop-blur-xl transition-colors hover:border-cyan-400/40', CLIP)}
+                      >
                         <span className="pointer-events-none absolute left-2 top-2 h-3 w-3 border-l-2 border-t-2 border-cyan-400/40" />
                         <div className="flex items-center gap-4">
                           <div className="relative">
@@ -333,17 +375,17 @@ export default function Friends() {
                           <NeonButton size="sm" variant="ghost" onClick={() => openReport(fp)} title="گزارش"><Flag size={14} /></NeonButton>
                           <NeonButton size="sm" variant="ghost" onClick={() => handleBlock({ id: fp?.id, username: fp?.username })} title="مسدود کردن"><UserX size={14} /></NeonButton>
                         </div>
-                      </div>
+                      </motion.div>
                     );
                   })}
                 </div>
               )}
-            </div>
+            </motion.div>
           )}
 
           {/* ─────────── تب گروه‌ها ─────────── */}
           {activeTab === 'groups' && (
-            <div key="groups" >
+            <motion.div key="groups" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
               <div className="mb-5 flex items-center justify-between">
                 <p className="text-sm text-slate-500">گروه‌هایی که عضوشان هستی</p>
                 <button
@@ -362,9 +404,13 @@ export default function Friends() {
               ) : (
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                   {groupsApi.groups.map((grp) => (
-                    <div
+                    <motion.div
                       key={grp.id}
-                      className={cn('relative border border-white/10 bg-[#070b18]/80 p-5 backdrop-blur-xl transition-colors hover:border-fuchsia-400/40', CLIP)} >
+                      initial={{ opacity: 0, scale: 0.95 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      whileHover={{ y: -4 }}
+                      className={cn('relative border border-white/10 bg-[#070b18]/80 p-5 backdrop-blur-xl transition-colors hover:border-fuchsia-400/40', CLIP)}
+                    >
                       <span className="pointer-events-none absolute left-2 top-2 h-3 w-3 border-l-2 border-t-2 border-fuchsia-400/40" />
                       <div className="flex items-center gap-4">
                         <div className={cn('grid h-14 w-14 place-items-center bg-gradient-to-br from-fuchsia-500 to-cyan-400 text-2xl', CLIP_SM)}>👥</div>
@@ -383,21 +429,21 @@ export default function Friends() {
                       >
                         باز کردن گروه
                       </button>
-                    </div>
+                    </motion.div>
                   ))}
                 </div>
               )}
-            </div>
+            </motion.div>
           )}
 
           {activeTab === 'incoming' && (
-            <div key="incoming" >
+            <motion.div key="incoming" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
               {requests.length === 0 ? (
                 <div className={cn('border border-white/10 bg-[#070b18]/80 p-8 text-center text-slate-400', CLIP)}>درخواست دوستی در انتظاری وجود ندارد</div>
               ) : (
                 <div className="space-y-3">
                   {requests.map((req) => (
-                    <div key={req.id} className={cn('flex items-center gap-4 border border-white/10 bg-[#070b18]/80 p-4', CLIP_SM)}>
+                    <motion.div key={req.id} initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} className={cn('flex items-center gap-4 border border-white/10 bg-[#070b18]/80 p-4', CLIP_SM)}>
                       <div className={cn('grid h-12 w-12 place-items-center bg-gradient-to-br from-fuchsia-500 to-purple-600 text-sm font-bold text-white', CLIP_SM)}>
                         {req.profile?.username?.slice(0, 2).toUpperCase() || '??'}
                       </div>
@@ -409,21 +455,21 @@ export default function Friends() {
                         <NeonButton size="sm" onClick={() => handleRespond(req.id, 'accept')}>پذیرفتن</NeonButton>
                         <NeonButton size="sm" variant="ghost" onClick={() => handleRespond(req.id, 'reject')}>رد کردن</NeonButton>
                       </div>
-                    </div>
+                    </motion.div>
                   ))}
                 </div>
               )}
-            </div>
+            </motion.div>
           )}
 
           {activeTab === 'sent' && (
-            <div key="sent" >
+            <motion.div key="sent" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
               {sentRequests.length === 0 ? (
                 <div className={cn('border border-white/10 bg-[#070b18]/80 p-8 text-center text-slate-400', CLIP)}>درخواست ارسالی وجود ندارد</div>
               ) : (
                 <div className="space-y-3">
                   {sentRequests.map((req) => (
-                    <div key={req.id} className={cn('flex items-center gap-4 border border-white/10 bg-[#070b18]/80 p-4', CLIP_SM)}>
+                    <motion.div key={req.id} initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} className={cn('flex items-center gap-4 border border-white/10 bg-[#070b18]/80 p-4', CLIP_SM)}>
                       <div className={cn('grid h-12 w-12 place-items-center bg-gradient-to-br from-cyan-400 to-blue-500 text-sm font-bold text-white', CLIP_SM)}>
                         {req.profile?.username?.slice(0, 2).toUpperCase() || '??'}
                       </div>
@@ -432,21 +478,21 @@ export default function Friends() {
                         <p className="text-xs text-slate-500">درخواست ارسال شد</p>
                       </div>
                       <NeonButton size="sm" variant="ghost" onClick={() => handleRemove(req.id, req.profile?.username)}>لغو</NeonButton>
-                    </div>
+                    </motion.div>
                   ))}
                 </div>
               )}
-            </div>
+            </motion.div>
           )}
 
           {activeTab === 'blocked' && (
-            <div key="blocked" >
+            <motion.div key="blocked" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
               {blocked.length === 0 ? (
                 <div className={cn('border border-white/10 bg-[#070b18]/80 p-8 text-center text-slate-400', CLIP)}>کاربر مسدودشده‌ای وجود ندارد</div>
               ) : (
                 <div className="space-y-3">
                   {blocked.map((b) => (
-                    <div key={b.id} className={cn('flex items-center gap-4 border border-red-500/20 bg-[#070b18]/80 p-4', CLIP_SM)}>
+                    <motion.div key={b.id} initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} className={cn('flex items-center gap-4 border border-red-500/20 bg-[#070b18]/80 p-4', CLIP_SM)}>
                       <div className={cn('grid h-12 w-12 place-items-center bg-gradient-to-br from-red-500 to-rose-600 text-sm font-bold text-white', CLIP_SM)}>
                         {b.blocked_profile?.username?.slice(0, 2).toUpperCase() || '??'}
                       </div>
@@ -457,16 +503,16 @@ export default function Friends() {
                       <NeonButton size="sm" variant="ghost" onClick={() => handleUnblock({ id: b.blocked_id, username: b.blocked_profile?.username })}>
                         رفع مسدودیت
                       </NeonButton>
-                    </div>
+                    </motion.div>
                   ))}
                 </div>
               )}
-            </div>
+            </motion.div>
           )}
-        </>
+        </AnimatePresence>
 
         {/* ─────────── مودال چت خصوصی ─────────── */}
-        <>
+        <AnimatePresence>
           {selectedFriend && (
             <PrivateChatModal
               friend={selectedFriend}
@@ -474,24 +520,32 @@ export default function Friends() {
               onReport={() => openReport(selectedFriend)}
             />
           )}
-        </>
+        </AnimatePresence>
 
         {/* ─────────── مودال چت گروهی ─────────── */}
-        <>
+        <AnimatePresence>
           {selectedGroup && (
             <GroupChatModal group={selectedGroup} onClose={() => setSelectedGroup(null)} />
           )}
-        </>
+        </AnimatePresence>
 
         {/* ─────────── مودال ساخت گروه ─────────── */}
-        <>
+        <AnimatePresence>
           {showCreateGroup && (
-            <div
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
               className="fixed inset-0 z-50 grid place-items-center bg-black/70 backdrop-blur-sm px-4"
-              onClick={() => setShowCreateGroup(false)} >
-              <div
+              onClick={() => setShowCreateGroup(false)}
+            >
+              <motion.div
+                initial={{ scale: 0.92, y: 16 }}
+                animate={{ scale: 1, y: 0 }}
+                exit={{ scale: 0.92, y: 16 }}
                 onClick={(e) => e.stopPropagation()}
-                className={cn('w-full max-w-md border border-cyan-400/40 bg-[#070b18]/95 p-6 backdrop-blur-2xl', CLIP)} >
+                className={cn('w-full max-w-md border border-cyan-400/40 bg-[#070b18]/95 p-6 backdrop-blur-2xl', CLIP)}
+              >
                 <span className="pointer-events-none absolute left-2 top-2 h-4 w-4 border-l-2 border-t-2 border-cyan-400/60" />
                 <p className="mb-4 flex items-center gap-2 font-display text-sm font-black text-white">
                   <Plus size={15} className="text-cyan-300" /> ساخت گروه جدید
@@ -549,20 +603,28 @@ export default function Friends() {
                     {creatingGroup ? '⏳ ...' : 'ساخت گروه'}
                   </button>
                 </div>
-              </div>
-            </div>
+              </motion.div>
+            </motion.div>
           )}
-        </>
+        </AnimatePresence>
 
         {/* ─────────── مودال گزارش ─────────── */}
-        <>
+        <AnimatePresence>
           {showReportModal && (
-            <div
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
               className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm"
-              onClick={() => setShowReportModal(false)} >
-              <div
+              onClick={() => setShowReportModal(false)}
+            >
+              <motion.div
+                initial={{ scale: 0.9, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                exit={{ scale: 0.9, opacity: 0 }}
                 className={cn('relative w-full max-w-md border border-red-400/30 bg-[#070b18]/95 p-6 backdrop-blur-xl', CLIP)}
-                onClick={(e) => e.stopPropagation()} >
+                onClick={(e) => e.stopPropagation()}
+              >
                 <span className="pointer-events-none absolute left-2 top-2 h-4 w-4 border-l-2 border-t-2 border-red-400/60" />
                 <span className="pointer-events-none absolute bottom-2 right-2 h-4 w-4 border-b-2 border-r-2 border-red-400/60" />
                 <h3 className="mb-4 font-display text-lg font-black text-white">
@@ -579,10 +641,10 @@ export default function Friends() {
                   <NeonButton size="sm" variant="ghost" className="flex-1" onClick={() => setShowReportModal(false)}>لغو</NeonButton>
                   <NeonButton size="sm" className="flex-1" onClick={handleReport}>ارسال گزارش</NeonButton>
                 </div>
-              </div>
-            </div>
+              </motion.div>
+            </motion.div>
           )}
-        </>
+        </AnimatePresence>
       </div>
     </div>
   );

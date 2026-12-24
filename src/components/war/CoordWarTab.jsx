@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
 import { Crosshair, X, Map as MapIcon } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { notifyEvent } from '../../lib/notify';
@@ -172,10 +173,10 @@ export default function CoordWarTab({ flash, pushLog }) {
       </div>
 
       {/* ─────────── مودال نبرد مختصاتی ─────────── */}
-      <>
+      <AnimatePresence>
         {open && (
-          <div className="fixed inset-0 z-[16000] grid place-items-center bg-black/85 px-4 backdrop-blur-[4px]" onClick={() => setOpen(null)}>
-            <div onClick={(e) => e.stopPropagation()} className={cn('max-h-[90vh] w-full max-w-xl overflow-y-auto border border-cyan-400/40 bg-[#0a0c08]/95 p-6', CLIP)}>
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[16000] grid place-items-center bg-black/85 px-4 backdrop-blur-[4px]" onClick={() => setOpen(null)}>
+            <motion.div initial={{ scale: 0.92, y: 20 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.92, y: 20 }} onClick={(e) => e.stopPropagation()} className={cn('max-h-[90vh] w-full max-w-xl overflow-y-auto border border-cyan-400/40 bg-[#0a0c08]/95 p-6', CLIP)}>
               <div className="mb-4 flex items-center justify-between border-b border-white/10 pb-3">
                 <p className="font-display text-sm font-black text-white">🗺 نبرد مختصاتی: {nameOf(open.attacker_country)} ⚔ {nameOf(open.defender_country)}</p>
                 <button onClick={() => setOpen(null)} className="grid h-7 w-7 place-items-center text-slate-500 hover:text-white"><X size={14} /></button>
@@ -237,10 +238,10 @@ export default function CoordWarTab({ flash, pushLog }) {
                   </div>
                 </div>
               )}
-            </div>
-          </div>
+            </motion.div>
+          </motion.div>
         )}
-      </>
+      </AnimatePresence>
     </div>
   );
 }

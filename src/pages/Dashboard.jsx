@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import { motion, AnimatePresence } from 'framer-motion';
 import {
-  Trophy, Target, Zap, Plus, Gamepad2, Clock, Swords, Flame, User, TrendingUp, Award
+  Trophy, Target, Zap, Plus, Gamepad2, Clock, Swords, Flame, User, TrendingUp, Award,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { supabase } from '../lib/supabase';
@@ -26,7 +27,7 @@ const GAME_OPTIONS = [
 const RESULT_COLORS = {
   win: 'text-cyan-300 border-cyan-400/50 bg-cyan-500/10 shadow-[0_0_16px_rgba(34,211,238,0.3)]',
   loss: 'text-red-400 border-red-400/50 bg-red-500/10 shadow-[0_0_16px_rgba(239,68,68,0.3)]',
-  draw: 'text-yellow-300 border-yellow-400/50 bg-yellow-500/10 shadow-[0_0_16px_rgba(234,179,8,0.3)]'
+  draw: 'text-yellow-300 border-yellow-400/50 bg-yellow-500/10 shadow-[0_0_16px_rgba(234,179,8,0.3)]',
 };
 const RESULT_BAR = { win: 'bg-cyan-400', loss: 'bg-red-500', draw: 'bg-yellow-400' };
 const RESULT_LABELS = { win: 'پیروزی', loss: 'شکست', draw: 'مساوی' };
@@ -78,7 +79,7 @@ export default function Dashboard() {
         wins: profile.wins ?? 0,
         losses: profile.losses ?? 0,
         draws: profile.draws ?? 0,
-        matches_played: profile.matches_played ?? 0
+        matches_played: profile.matches_played ?? 0,
       });
     }
     loadRecentMatches();
@@ -116,7 +117,7 @@ export default function Dashboard() {
         result: form.result,
         xp_gained: xp,
         duration_minutes: Number(form.duration_minutes) || 0,
-        notes: form.notes.trim()
+        notes: form.notes.trim(),
       });
       if (error) throw error;
       setSuccessMsg(`✅ ثبت شد! +${xp} XP دریافتی`);
@@ -125,7 +126,7 @@ export default function Dashboard() {
         setStats({
           xp: updatedProfile.xp, level: updatedProfile.level,
           wins: updatedProfile.wins, losses: updatedProfile.losses,
-          draws: updatedProfile.draws, matches_played: updatedProfile.matches_played
+          draws: updatedProfile.draws, matches_played: updatedProfile.matches_played,
         });
       }
       await loadRecentMatches();
@@ -147,15 +148,39 @@ export default function Dashboard() {
 
   return (
     <div className="relative min-h-screen overflow-hidden px-4 pb-16 pt-24">
+      <style>{`
+        @keyframes gridFloor { to { background-position: 0 44px; } }
+        @keyframes blinkDot { 0%,100% { opacity: 1; } 50% { opacity: .2; } }
+        @keyframes scanY { 0% { top: -10%; } 100% { top: 110%; } }
+        @keyframes shimmer { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+      `}</style>
 
       {/* ─────────── صحنه ─────────── */}
+      <div className="pointer-events-none fixed inset-0">
+        <div
+          className="absolute inset-x-0 bottom-0 h-[42vh]"
+          style={{ maskImage: 'linear-gradient(to top, black 15%, transparent 92%)', WebkitMaskImage: 'linear-gradient(to top, black 15%, transparent 92%)' }}
+        >
+          <div
+            className="absolute inset-0 opacity-[0.16]"
+            style={{
+              backgroundImage: 'linear-gradient(rgba(34,211,238,.5) 1px, transparent 1px), linear-gradient(90deg, rgba(34,211,238,.5) 1px, transparent 1px)',
+              backgroundSize: '44px 44px',
+              transform: 'perspective(700px) rotateX(56deg) scale(1.25)',
+              transformOrigin: 'bottom',
+              animation: 'gridFloor 2.2s linear infinite',
+            }}
+          />
+        </div>
+        <div className="absolute -top-40 left-1/2 h-[380px] w-[760px] -translate-x-1/2 rounded-full bg-cyan-500/10 blur-[130px]" />
+      </div>
 
       <div className="relative mx-auto max-w-6xl space-y-6">
         {/* ─────────── هدر HUD ─────────── */}
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="flex items-center gap-2 font-display text-[9px] uppercase tracking-[0.35em] text-cyan-400/70">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]" />
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]" style={{ animation: 'blinkDot 1.6s infinite' }} />
               Player Deck // {profile?.username || user.email}
             </p>
             <h1 className="mt-2 font-display text-3xl font-black tracking-[0.06em] text-white md:text-4xl" style={{ textShadow: '0 0 30px rgba(34,211,238,.4)' }}>
@@ -176,7 +201,7 @@ export default function Dashboard() {
           <div className={cn('relative border border-fuchsia-400/25 bg-[#070b18]/85 p-5 backdrop-blur-xl lg:col-span-2', CLIP)}>
             <span className="pointer-events-none absolute left-2 top-2 h-4 w-4 border-l-2 border-t-2 border-fuchsia-400/60" />
             <span className="pointer-events-none absolute bottom-2 right-2 h-4 w-4 border-b-2 border-r-2 border-cyan-400/60" />
-            <div className="pointer-events-none absolute left-0 right-0 h-px bg-gradient-to-r from-transparent via-fuchsia-400/40 to-transparent" />
+            <div className="pointer-events-none absolute left-0 right-0 h-px bg-gradient-to-r from-transparent via-fuchsia-400/40 to-transparent" style={{ animation: 'scanY 4.5s linear infinite' }} />
 
             <div className="flex flex-wrap items-center gap-4">
               <div className="relative">
@@ -227,10 +252,14 @@ export default function Dashboard() {
             <div className="relative h-32 w-32 shrink-0">
               <svg viewBox="0 0 120 120" className="h-32 w-32 -rotate-90 drop-shadow-[0_0_12px_rgba(34,211,238,0.45)]">
                 <circle cx="60" cy="60" r={R} fill="none" stroke="rgba(255,255,255,.08)" strokeWidth="8" />
-                <circle
+                <motion.circle
                   cx="60" cy="60" r={R} fill="none"
                   stroke="url(#nxGrad)" strokeWidth="8" strokeLinecap="round"
-                  strokeDasharray={C} />
+                  strokeDasharray={C}
+                  initial={{ strokeDashoffset: C }}
+                  animate={{ strokeDashoffset: C - (C * progressPercent) / 100 }}
+                  transition={{ duration: 1.2, ease: 'easeOut' }}
+                />
                 <defs>
                   <linearGradient id="nxGrad" x1="0" y1="0" x2="1" y2="1">
                     <stop offset="0%" stopColor="#22d3ee" />
@@ -266,24 +295,32 @@ export default function Dashboard() {
             { label: 'شکست‌ها', value: stats.losses, icon: Swords, c: 'text-red-400', g: 'rgba(248,113,113,.35)' },
             { label: 'مساوی', value: stats.draws, icon: Target, c: 'text-yellow-300', g: 'rgba(250,204,21,.35)' },
           ].map((item, i) => (
-            <div
+            <motion.div
               key={item.label}
-              className={cn('group relative border border-white/10 bg-[#070b18]/80 p-4 backdrop-blur-xl transition-colors hover:border-white/25', CLIP_SM)} >
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: i * 0.08 }}
+              whileHover={{ y: -4 }}
+              className={cn('group relative border border-white/10 bg-[#070b18]/80 p-4 backdrop-blur-xl transition-colors hover:border-white/25', CLIP_SM)}
+            >
               <div className="flex items-center justify-between">
                 <item.icon className={cn('h-5 w-5 drop-shadow-[0_0_8px_var(--tw-shadow-color)]', item.c)} style={{ ['--tw-shadow-color']: item.g }} />
                 <span className="text-[9px] uppercase tracking-wider text-slate-500">{item.label}</span>
               </div>
               <p className="mt-2 font-display text-2xl font-black text-white">{item.value}</p>
-            </div>
+            </motion.div>
           ))}
         </div>
 
         {/* ─────────── فرم + لاگ نبرد ─────────── */}
         <div className="grid gap-6 lg:grid-cols-2">
           {/* فرم ثبت مسابقه — MISSION LOG */}
-          <form
+          <motion.form
             onSubmit={handleSubmit}
-            className={cn('relative border border-fuchsia-400/25 bg-[#070b18]/85 p-6 backdrop-blur-xl', CLIP)} >
+            initial={{ opacity: 0, y: 24 }}
+            animate={{ opacity: 1, y: 0 }}
+            className={cn('relative border border-fuchsia-400/25 bg-[#070b18]/85 p-6 backdrop-blur-xl', CLIP)}
+          >
             <span className="pointer-events-none absolute left-2 top-2 h-4 w-4 border-l-2 border-t-2 border-fuchsia-400/60" />
             <div className="mb-5 flex items-center gap-2 border-b border-white/10 pb-3">
               <Flame className="h-5 w-5 text-fuchsia-400" />
@@ -345,29 +382,39 @@ export default function Dashboard() {
               className="w-full resize-none rounded-md border border-white/10 bg-black/40 px-3 py-2.5 text-sm text-white outline-none transition placeholder:text-slate-700 focus:border-fuchsia-400/50"
             />
 
-            <button
+            <motion.button
+              whileTap={{ scale: 0.97 }}
               type="submit"
               disabled={submitting}
               className={cn(
                 'mt-4 flex w-full items-center justify-center gap-2 bg-gradient-to-r from-fuchsia-500 to-cyan-400 py-3 font-display text-xs font-black uppercase tracking-[0.3em] text-slate-950 shadow-[0_0_26px_rgba(232,121,249,0.35)] transition-all hover:shadow-[0_0_40px_rgba(232,121,249,0.55)] disabled:opacity-50',
                 CLIP_SM
-              )} >
-              {submitting ? '⏳ در حال ثبت...' : (<><Plus className="h-4 w-4" /> ثبت مسابقه</>)}
-            </button>
-
-            <>
-              {successMsg && (
-                <p
-                  className="mt-3 text-center text-xs font-bold text-cyan-300" >
-                  {successMsg}
-                </p>
               )}
-            </>
-          </form>
+            >
+              {submitting ? '⏳ در حال ثبت...' : (<><Plus className="h-4 w-4" /> ثبت مسابقه</>)}
+            </motion.button>
+
+            <AnimatePresence>
+              {successMsg && (
+                <motion.p
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0 }}
+                  className="mt-3 text-center text-xs font-bold text-cyan-300"
+                >
+                  {successMsg}
+                </motion.p>
+              )}
+            </AnimatePresence>
+          </motion.form>
 
           {/* لیست مسابقات — BATTLE LOG */}
-          <div
-            className={cn('relative border border-cyan-400/25 bg-[#070b18]/85 p-6 backdrop-blur-xl', CLIP)} >
+          <motion.div
+            initial={{ opacity: 0, y: 24 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.1 }}
+            className={cn('relative border border-cyan-400/25 bg-[#070b18]/85 p-6 backdrop-blur-xl', CLIP)}
+          >
             <span className="pointer-events-none absolute right-2 top-2 h-4 w-4 border-r-2 border-t-2 border-cyan-400/60" />
             <div className="mb-5 flex items-center gap-2 border-b border-white/10 pb-3">
               <TrendingUp className="h-5 w-5 text-cyan-300" />
@@ -380,7 +427,7 @@ export default function Dashboard() {
                   <div key={i} className="relative h-16 overflow-hidden rounded-md bg-white/5">
                     <span
                       className="absolute inset-0"
-                      style={{ background: 'linear-gradient(90deg, transparent, rgba(34,211,238,.12), transparent)' }}
+                      style={{ animation: 'shimmer 1.4s infinite', background: 'linear-gradient(90deg, transparent, rgba(34,211,238,.12), transparent)' }}
                     />
                   </div>
                 ))}
@@ -395,9 +442,14 @@ export default function Dashboard() {
                 {recentMatches.map((m, i) => {
                   const game = GAME_OPTIONS.find((g) => g.id === m.game_name);
                   return (
-                    <div
+                    <motion.div
                       key={m.id}
-                      className={cn('relative flex items-center justify-between border border-white/10 bg-white/5 p-3 pr-4', CLIP_SM)} >
+                      initial={{ opacity: 0, x: -12 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={{ delay: i * 0.04 }}
+                      whileHover={{ x: -4 }}
+                      className={cn('relative flex items-center justify-between border border-white/10 bg-white/5 p-3 pr-4', CLIP_SM)}
+                    >
                       <span className={cn('absolute right-0 top-0 h-full w-0.5', RESULT_BAR[m.result])} />
                       <div className="flex items-center gap-3">
                         <span className="text-2xl">{game?.icon || '🎮'}</span>
@@ -414,12 +466,12 @@ export default function Dashboard() {
                         </p>
                         <p className="text-[10px] text-fuchsia-300">+{m.xp_gained} XP</p>
                       </div>
-                    </div>
+                    </motion.div>
                   );
                 })}
               </div>
             )}
-          </div>
+          </motion.div>
         </div>
       </div>
     </div>

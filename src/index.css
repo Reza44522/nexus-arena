@@ -2,204 +2,481 @@
 @tailwind components;
 @tailwind utilities;
 
-/* ═══════════════════════════════════════════════════════════════════════════
-   NEXUS ARENA — Design System v11 "ORBIT"
-   A calm, high-contrast, international-grade dark interface.
-   • Deep navy canvas, layered slate surfaces, crisp hairline borders
-   • Cyan → Indigo accent, amber for premium, emerald/rose for status
-   • Motion is short, transform/opacity based and fully optional
-   • Zero always-on heavy effects (no hue-rotating borders, no film grain,
-     no giant blur layers, no backdrop blur on touch devices)
-   ═══════════════════════════════════════════════════════════════════════════ */
-
+/* ═══════════ 🎛 NEXUS UI — Design Tokens v6 ═══════════ */
 :root {
-  /* Canvas & surfaces */
-  --nx-bg: #05070e;
-  --nx-bg-2: #080c17;
-  --nx-ink: #05070e;
-  --nx-surface: rgba(15, 23, 42, 0.72);
-  --nx-surface-2: rgba(12, 18, 33, 0.88);
-  --nx-panel: linear-gradient(180deg, rgba(20, 30, 54, 0.66), rgba(8, 12, 24, 0.9));
-  --nx-line: rgba(148, 177, 214, 0.14);
-  --nx-line-strong: rgba(148, 197, 255, 0.24);
-
-  /* Brand */
-  --nx-cyan: #38bdf8;
-  --nx-cyan-soft: rgba(56, 189, 248, 0.35);
-  --nx-indigo: #818cf8;
+  --nx-bg: #04060f;
+  --nx-bg-2: #070b18;
+  --nx-surface: rgba(10, 14, 30, 0.62);
+  --nx-surface-2: rgba(13, 18, 38, 0.78);
+  --nx-line: rgba(148, 197, 255, 0.14);
+  --nx-cyan: #22d3ee;
+  --nx-cyan-soft: rgba(34, 211, 238, 0.35);
   --nx-magenta: #e879f9;
   --nx-violet: #8b5cf6;
   --nx-amber: #fbbf24;
-  --nx-red: #fb7185;
+  --nx-red: #f87171;
   --nx-green: #34d399;
-
-  /* Text */
-  --nx-text: #e6edf7;
-  --nx-muted: #8b9bb4;
-  --nx-faint: #5b6a82;
-
-  /* Shape & depth */
+  --nx-text: #e2e8f0;
+  --nx-muted: #94a3b8;
   --nx-radius: 18px;
   --nx-radius-sm: 12px;
-  --nx-radius-xs: 10px;
-  --nx-shadow-sm: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 10px 28px -22px rgba(0, 0, 0, 0.85);
-  --nx-shadow: 0 1px 0 rgba(255, 255, 255, 0.045) inset, 0 22px 54px -34px rgba(0, 0, 0, 0.92);
-  --nx-glow-cyan: 0 14px 40px -22px rgba(56, 189, 248, 0.55);
-  --nx-glow-mag: 0 14px 40px -22px rgba(232, 121, 249, 0.45);
-  --nx-glow-strong: 0 0 0 1px rgba(56, 189, 248, 0.22), 0 18px 54px -26px rgba(56, 189, 248, 0.5);
-  --nx-ring: 0 0 0 3px rgba(56, 189, 248, 0.18);
-  --nx-ring-soft: 0 0 0 1px rgba(255, 255, 255, 0.06);
-  --nx-holo: linear-gradient(120deg, rgba(56, 189, 248, 0.8), rgba(129, 140, 248, 0.55) 45%, rgba(232, 121, 249, 0.65));
-
-  /* Blur (desktop only) */
-  --nx-blur: 12px;
-
-  /* Motion */
-  --nx-speed: 0.2s;
-  --nx-speed-slow: 0.32s;
+  --nx-blur: 18px;
+  --nx-speed: 0.28s;
   --nx-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --nx-glow-cyan: 0 0 24px rgba(34, 211, 238, 0.28);
+  --nx-glow-mag: 0 0 24px rgba(232, 121, 249, 0.25);
+  --nx-ring: 0 0 0 2px rgba(34, 211, 238, 0.35);
 }
 
 @layer base {
   html {
-    color-scheme: dark;
-    -webkit-text-size-adjust: 100%;
-    text-size-adjust: 100%;
+    scroll-behavior: smooth;
     -webkit-tap-highlight-color: transparent;
     overflow-x: clip;
-    scroll-behavior: smooth;
   }
-
   body {
-    margin: 0;
-    min-height: 100vh;
-    overflow-x: hidden;
-    background-color: var(--nx-bg);
-    background-image:
-      radial-gradient(1100px 560px at 50% -12%, rgba(56, 132, 248, 0.13), transparent 62%),
-      radial-gradient(820px 520px at 96% 8%, rgba(129, 140, 248, 0.09), transparent 60%),
-      radial-gradient(900px 620px at 4% 96%, rgba(34, 211, 238, 0.06), transparent 64%);
-    background-attachment: fixed;
-    color: var(--nx-text);
-    font-family: 'Vazirmatn', 'Segoe UI', Tahoma, ui-sans-serif, system-ui, sans-serif;
-    font-size: 14px;
-    line-height: 1.75;
+    @apply overflow-x-hidden bg-[#04060f] font-body text-slate-200 antialiased;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
-
-  h1, h2, h3, h4 {
-    font-family: 'Vazirmatn', 'Orbitron', ui-sans-serif, system-ui, sans-serif;
-    font-weight: 800;
-    letter-spacing: -0.005em;
-  }
-
   ::selection {
-    background: rgba(56, 189, 248, 0.32);
+    background: rgba(34, 211, 238, 0.35);
     color: #fff;
   }
-
-  :focus-visible {
-    outline: 2px solid rgba(125, 211, 252, 0.85);
-    outline-offset: 2px;
-    border-radius: 8px;
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
   }
-
-  ::-webkit-scrollbar { width: 9px; height: 9px; }
-  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-track {
+    background: #060612;
+  }
   ::-webkit-scrollbar-thumb {
-    background: rgba(100, 116, 139, 0.45);
+    background: linear-gradient(180deg, #0e7490, #86198f);
     border-radius: 999px;
-    border: 2px solid transparent;
-    background-clip: padding-box;
+    border: 2px solid #060612;
   }
-  ::-webkit-scrollbar-thumb:hover { background: rgba(125, 211, 252, 0.6); background-clip: padding-box; }
-  * { scrollbar-width: thin; scrollbar-color: rgba(100, 116, 139, 0.45) transparent; }
-
-  input[type='range'] { accent-color: #38bdf8; }
-  input[type='checkbox'], input[type='radio'] { accent-color: #38bdf8; }
-
-  img, video, canvas, svg { max-width: 100%; }
-  img, video { height: auto; }
-
-  hr {
-    border: 0;
-    height: 1px;
-    background: linear-gradient(90deg, transparent, var(--nx-line-strong), transparent);
+  input[type='range'] {
+    accent-color: #22d3ee;
   }
 }
 
-/* ═══════════════════════════════ Typography helpers ═══════════════════════ */
+@layer components {
+  .glass {
+    @apply border border-white/10 bg-white/[0.05] backdrop-blur-xl;
+  }
+  .glass-strong {
+    @apply border border-white/10 bg-[#0b0b1c]/85 backdrop-blur-2xl;
+  }
+  .glass-glow {
+    @apply glass;
+    box-shadow: var(--nx-glow-cyan);
+  }
+  .text-gradient {
+    @apply bg-gradient-to-r from-cyan-300 via-sky-400 to-fuchsia-400 bg-clip-text text-transparent;
+  }
+  .text-gradient-gold {
+    @apply bg-gradient-to-r from-amber-300 via-yellow-400 to-orange-400 bg-clip-text text-transparent;
+  }
+  .bg-grid {
+    background-image:
+      linear-gradient(rgba(56, 189, 248, 0.06) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(56, 189, 248, 0.06) 1px, transparent 1px);
+    background-size: 44px 44px;
+    mask-image: radial-gradient(ellipse at center, black 30%, transparent 78%);
+    -webkit-mask-image: radial-gradient(ellipse at center, black 30%, transparent 78%);
+  }
+  .scanlines {
+    background: repeating-linear-gradient(
+      0deg,
+      rgba(255, 255, 255, 0.5) 0px,
+      rgba(255, 255, 255, 0.5) 1px,
+      transparent 1px,
+      transparent 3px
+    );
+  }
+  .footer-name {
+    background-size: 200% auto;
+    animation: shine 5s linear infinite;
+  }
+  .chat-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(34, 211, 238, 0.35) transparent;
+  }
+  .card-hover {
+    transition: all 0.3s ease;
+  }
+  .card-hover:hover {
+    transform: translateY(-6px);
+    box-shadow: 0 20px 40px rgba(34, 211, 238, 0.2);
+  }
+}
 
+@keyframes shine {
+  to {
+    background-position: 200% center;
+  }
+}
+
+/* ═══════════  NEXUS UI v6 — پوسته سراسری ═══════════ */
+
+/* 🔤 تایپوگرافی */
+body {
+  font-family: 'Vazirmatn', 'Segoe UI', Tahoma, sans-serif !important;
+}
+.font-display, h1, h2, h3 {
+  font-family: 'Orbitron', 'Vazirmatn', sans-serif !important;
+}
 .font-display {
-  font-family: 'Orbitron', 'Vazirmatn', ui-sans-serif, sans-serif;
-  letter-spacing: 0.01em;
-  text-shadow: none;
+  text-shadow: 0 0 22px rgba(34, 211, 238, 0.38), 0 0 60px rgba(232, 121, 249, 0.2);
+  letter-spacing: 0.02em;
+}
+::selection {
+  background: rgba(34, 211, 238, 0.4);
+  color: #fff;
+}
+:focus-visible {
+  outline: 2px solid rgba(34, 211, 238, 0.55);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+hr {
+  border: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--nx-cyan-soft), transparent);
 }
 
-.text-gradient {
-  background-image: linear-gradient(100deg, #7dd3fc 0%, #a5b4fc 48%, #f0abfc 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  -webkit-text-fill-color: transparent;
+/* 🌈 اسکرول‌بار نئونی v6 */
+::-webkit-scrollbar { width: 9px; height: 9px; }
+::-webkit-scrollbar-track { background: var(--nx-bg-2); }
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, var(--nx-cyan), var(--nx-violet) 55%, var(--nx-amber));
+  border-radius: 999px;
+  border: 2px solid var(--nx-bg-2);
+  box-shadow: 0 0 12px rgba(34, 211, 238, 0.35);
+}
+::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, #67e8f9, #c084fc, #fbbf24);
+}
+* { scrollbar-width: thin; scrollbar-color: rgba(168, 85, 247, 0.6) var(--nx-bg-2); }
+
+/* 💫 خط نئونی متحرک بالای سایت */
+body::before {
+  content: '';
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  height: 3px;
+  z-index: 999;
+  background: linear-gradient(90deg, transparent, var(--nx-cyan) 18%, var(--nx-magenta) 50%, var(--nx-violet) 82%, transparent);
+  background-size: 200% 100%;
+  animation: top-line 5s linear infinite;
+  box-shadow: 0 0 18px rgba(34, 211, 238, 0.55), 0 0 42px rgba(232, 121, 249, 0.35);
+  pointer-events: none;
+}
+@keyframes top-line { to { background-position: 200% 0; } }
+
+/* 🕸 گرید سایبری محو سراسری */
+html::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -6;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(56, 189, 248, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(56, 189, 248, 0.05) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(ellipse at center, black 25%, transparent 78%);
+  -webkit-mask-image: radial-gradient(ellipse at center, black 25%, transparent 78%);
 }
 
-.text-gradient-gold {
-  background-image: linear-gradient(100deg, #fde68a 0%, #fbbf24 48%, #fb923c 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  -webkit-text-fill-color: transparent;
+/* 🌌 شفق قطبی زنده (تنفس + چرخش رنگ) */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -5;
+  pointer-events: none;
+  background:
+    radial-gradient(640px 340px at 85% 8%, rgba(232, 121, 249, 0.18), transparent 60%),
+    radial-gradient(560px 300px at 8% 28%, rgba(34, 211, 238, 0.16), transparent 60%),
+    radial-gradient(800px 400px at 50% 95%, rgba(139, 92, 246, 0.16), transparent 60%);
+  animation: aurora 10s ease-in-out infinite alternate, aurora-hue 18s linear infinite;
 }
-
-/* Plain h1 titles automatically get a crisp light gradient */
-main h1:not(:has(*)) {
-  background-image: linear-gradient(180deg, #ffffff 12%, #d7e9ff 58%, #8fd3fa 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  color: transparent;
-  letter-spacing: -0.015em;
+@keyframes aurora {
+  from { opacity: 0.55; transform: translateY(0) scale(1); }
+  to { opacity: 1; transform: translateY(-28px) scale(1.05); }
 }
+@keyframes aurora-hue { to { filter: hue-rotate(360deg); } }
 
-main h2 { letter-spacing: -0.01em; }
-main small, main .text-\[9px\], main .text-\[10px\] { letter-spacing: 0.02em; }
-
-/* ═══════════════════════════════ Surfaces ═════════════════════════════════ */
-
-/* Base glass — zero specificity so Tailwind utilities (bg-*, border-*) can
-   still customize individual cards. */
-:where(.glass, .glass-strong) {
+/* 💎 سطوح شیشه‌ای چندلایه v6 (بلور + اشباع + نویز + لبه طیفی) */
+.glass, .glass-strong {
   position: relative;
-  background-color: rgba(11, 17, 31, 0.82);
-  background-image: linear-gradient(180deg, rgba(22, 33, 58, 0.58), rgba(8, 12, 23, 0.86));
-  border: 1px solid var(--nx-line);
-  box-shadow: var(--nx-shadow);
-  backdrop-filter: blur(var(--nx-blur)) saturate(125%);
-  -webkit-backdrop-filter: blur(var(--nx-blur)) saturate(125%);
+  background:
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%25' height='100%25' filter='url(%23n)' opacity='0.5'/></svg>"),
+    linear-gradient(165deg, rgba(34, 211, 238, 0.09) 0%, rgba(9, 11, 28, 0.82) 45%, rgba(232, 121, 249, 0.08) 100%) !important;
+  background-blend-mode: overlay, normal;
+  backdrop-filter: blur(var(--nx-blur)) saturate(140%);
+  -webkit-backdrop-filter: blur(var(--nx-blur)) saturate(140%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 12px 40px rgba(2, 6, 23, 0.6);
 }
 
-:where(.glass-strong) {
-  background-color: rgba(8, 12, 23, 0.92);
-  background-image: linear-gradient(180deg, rgba(20, 30, 54, 0.72), rgba(7, 11, 21, 0.94));
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.05) inset, 0 26px 64px -36px rgba(0, 0, 0, 0.95);
+/* حاشیه گرادیانی زنده دور کارت‌ها */
+.glass::before, .glass-strong::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(135deg, rgba(34, 211, 238, 0.65), rgba(232, 121, 249, 0.25) 45%, rgba(139, 92, 246, 0.65));
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+  opacity: 0.55;
+  transition: opacity var(--nx-speed);
+  animation: border-hue 9s linear infinite;
+}
+@keyframes border-hue { to { filter: hue-rotate(360deg); } }
+.glass:hover::before, .glass-strong:hover::before { opacity: 1; }
+
+/* 🎯 گوشه‌های HUD سایبرپانک (پالس در هاور) */
+.glass-strong::after {
+  content: '';
+  position: absolute;
+  inset: 6px;
+  border-radius: inherit;
+  pointer-events: none;
+  background:
+    linear-gradient(var(--nx-cyan), var(--nx-cyan)) top left / 16px 2px,
+    linear-gradient(var(--nx-cyan), var(--nx-cyan)) top left / 2px 16px,
+    linear-gradient(var(--nx-magenta), var(--nx-magenta)) top right / 16px 2px,
+    linear-gradient(var(--nx-magenta), var(--nx-magenta)) top right / 2px 16px,
+    linear-gradient(var(--nx-magenta), var(--nx-magenta)) bottom left / 16px 2px,
+    linear-gradient(var(--nx-magenta), var(--nx-magenta)) bottom left / 2px 16px,
+    linear-gradient(var(--nx-cyan), var(--nx-cyan)) bottom right / 16px 2px,
+    linear-gradient(var(--nx-cyan), var(--nx-cyan)) bottom right / 2px 16px;
+  background-repeat: no-repeat;
+  opacity: 0.45;
+  transition: opacity 0.3s;
+}
+.glass-strong:hover::after {
+  opacity: 1;
+  animation: hud-pulse 1.6s ease-in-out infinite;
+}
+@keyframes hud-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
+
+@media (hover: hover) {
+  .glass, .glass-strong {
+    transition: transform 0.35s var(--nx-ease), box-shadow 0.35s;
+  }
+  .glass:hover, .glass-strong:hover {
+    transform: translateY(-4px);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1),
+      0 18px 52px -12px rgba(34, 211, 238, 0.32),
+      0 0 80px -20px rgba(232, 121, 249, 0.28);
+  }
 }
 
-.glass-glow { box-shadow: var(--nx-glow-strong), var(--nx-shadow) !important; }
+/* 🌈 متن گرادیانی زنده */
+.text-gradient, .text-gradient-gold {
+  background-size: 200% auto;
+  animation: shine 6s linear infinite;
+}
 
+/* 🧭 Navbar شیشه‌ای v6 */
+header {
+  backdrop-filter: blur(22px) saturate(150%);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  background: rgba(4, 6, 15, 0.7) !important;
+  border-bottom: 1px solid rgba(34, 211, 238, 0.2) !important;
+  box-shadow: 0 10px 34px -18px rgba(34, 211, 238, 0.25);
+}
+nav a { position: relative; }
+nav a::after {
+  content: '';
+  position: absolute;
+  bottom: -6px; right: 0; left: 0;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--nx-cyan), var(--nx-magenta));
+  box-shadow: 0 0 12px rgba(34, 211, 238, 0.6);
+  transform: scaleX(0);
+  transition: transform 0.3s;
+}
+nav a:hover::after { transform: scaleX(1); }
+
+/* 🔘 دکمه‌ها v6 — Hover / Press / Loading / Disabled */
+button {
+  position: relative;
+  overflow: hidden;
+  transition: box-shadow var(--nx-speed), transform var(--nx-speed),
+    background-color var(--nx-speed), color var(--nx-speed),
+    border-color var(--nx-speed), opacity var(--nx-speed);
+}
+button::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -150%;
+  width: 60%;
+  height: 100%;
+  background: linear-gradient(120deg, transparent, rgba(255, 255, 255, 0.25), transparent);
+  transform: skewX(-20deg);
+  transition: left 0.6s ease;
+  pointer-events: none;
+}
+button:hover::after { left: 150%; }
+button:hover:not(:disabled) {
+  box-shadow: var(--nx-glow-cyan), var(--nx-glow-mag);
+  transform: translateY(-1px);
+}
+button:active:not(:disabled) {
+  transform: translateY(1px) scale(0.98);
+}
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+/* 📥 اینپوت‌ها v6 — حلقه فوکوس گرادیانی */
+input:focus, textarea:focus, select:focus {
+  box-shadow: var(--nx-ring), 0 0 30px rgba(34, 211, 238, 0.22) !important;
+  border-color: rgba(34, 211, 238, 0.5) !important;
+}
+
+/* 📊 جدول‌ها v6 (پنل ادمین و لیدربورد) */
+tbody tr {
+  transition: background var(--nx-speed), box-shadow var(--nx-speed);
+}
+tbody tr:hover {
+  background: rgba(34, 211, 238, 0.05);
+  box-shadow: inset 3px 0 0 var(--nx-cyan);
+}
+
+/* 💀 Skeleton Loading حرفه‌ای */
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  background: rgba(148, 163, 184, 0.12);
+  border-radius: var(--nx-radius-sm);
+}
+.skeleton::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(34, 211, 238, 0.14), transparent);
+  animation: skeleton-wave 1.4s ease-in-out infinite;
+}
+@keyframes skeleton-wave {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(100%); }
+}
+
+/* 📈 Progress Bar نئونی */
+.progress-neon {
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.15);
+  overflow: hidden;
+}
+.progress-neon > div {
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--nx-cyan), var(--nx-magenta));
+  box-shadow: 0 0 16px rgba(34, 211, 238, 0.5);
+  transition: width 0.8s var(--nx-ease);
+}
+
+/* 🏆 کارت VIP طلایی */
+.card-vip { position: relative; overflow: hidden; }
+.card-vip::after {
+  content: '';
+  position: absolute;
+  inset: -60%;
+  background: conic-gradient(from 0deg, transparent 0deg, rgba(251, 191, 36, 0.3) 60deg, transparent 120deg);
+  animation: vip-spin 7s linear infinite;
+  pointer-events: none;
+}
+@keyframes vip-spin { to { transform: rotate(360deg); } }
+
+/* 📱 بهینه‌سازی موبایل + احترام به reduced-motion */
+@media (max-width: 768px), (prefers-reduced-motion: reduce) {
+  body::after { animation: none; }
+  html::before { display: none; }
+  .glass, .glass-strong { backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+  .glass::before, .glass-strong::before { animation: none; }
+  .glass-strong:hover::after { animation: none; }
+  .text-gradient, .text-gradient-gold { animation: none; }
+  button::after { display: none; }
+  .glass:hover, .glass-strong:hover { transform: none; }
+}
+/* ═══════════════════════════════════════════════════════════════
+   NEXUS UI v7 — لایه گرافیکی «هولوگرافیک پریمیوم»
+   افزودنی و سازگار با نسخه قبل؛ هیچ کلاس قبلی حذف نشده است.
+   ═══════════════════════════════════════════════════════════════ */
+
+:root {
+  --nx-glow-strong: 0 0 0 1px rgba(34, 211, 238, 0.22), 0 18px 60px -24px rgba(34, 211, 238, 0.55);
+  --nx-ink: #03040c;
+  --nx-panel: linear-gradient(160deg, rgba(13, 20, 44, 0.92), rgba(6, 9, 22, 0.94));
+  --nx-ring-soft: 0 0 0 1px rgba(255, 255, 255, 0.06);
+  --nx-holo: linear-gradient(115deg, #22d3ee, #818cf8 38%, #e879f9 68%, #fbbf24);
+}
+
+html {
+  color-scheme: dark;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background-color: var(--nx-ink);
+  background-image:
+    radial-gradient(1200px 600px at 15% -10%, rgba(34, 211, 238, 0.12), transparent 60%),
+    radial-gradient(900px 520px at 90% 0%, rgba(232, 121, 249, 0.1), transparent 55%),
+    radial-gradient(1000px 700px at 50% 110%, rgba(129, 140, 248, 0.12), transparent 62%);
+  background-attachment: fixed;
+}
+
+/* ── هاله نورانی متحرک پشت کل صفحه ── */
+html::after {
+  content: '';
+  position: fixed;
+  inset: -25%;
+  z-index: -7;
+  pointer-events: none;
+  opacity: 0.5;
+  background:
+    conic-gradient(from 0deg at 50% 50%,
+      rgba(34, 211, 238, 0.10),
+      transparent 22%,
+      rgba(232, 121, 249, 0.10) 40%,
+      transparent 62%,
+      rgba(251, 191, 36, 0.07) 78%,
+      transparent 100%);
+  filter: blur(80px);
+  animation: nxHaloSpin 46s linear infinite;
+}
+@keyframes nxHaloSpin { to { transform: rotate(360deg); } }
+
+/* ── سطوح شیشه‌ای نسل جدید ── */
 .nx-surface {
   position: relative;
-  border: 1px solid var(--nx-line);
+  border: 1px solid rgba(148, 197, 255, 0.14);
   border-radius: var(--nx-radius);
   background: var(--nx-panel);
-  box-shadow: var(--nx-shadow);
-  backdrop-filter: blur(var(--nx-blur)) saturate(125%);
-  -webkit-backdrop-filter: blur(var(--nx-blur)) saturate(125%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 24px 60px -32px rgba(2, 6, 23, 0.95);
+  backdrop-filter: blur(14px) saturate(135%);
+  -webkit-backdrop-filter: blur(14px) saturate(135%);
 }
 
-/* Static gradient hairline frame (no animation) */
-.nx-holo-border { position: relative; isolation: isolate; }
+.nx-holo-border {
+  position: relative;
+  isolation: isolate;
+}
 .nx-holo-border::before {
   content: '';
   position: absolute;
@@ -207,32 +484,26 @@ main small, main .text-\[9px\], main .text-\[10px\] { letter-spacing: 0.02em; }
   border-radius: inherit;
   padding: 1px;
   background: var(--nx-holo);
+  background-size: 220% 220%;
   -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
   -webkit-mask-composite: xor;
   mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
   mask-composite: exclude;
-  opacity: 0.45;
+  animation: nxHoloShift 8s linear infinite;
+  opacity: 0.6;
   pointer-events: none;
   z-index: 1;
 }
-
-/* Header rule that still works for GlassCard consumers */
-.nx-glass { position: relative; isolation: isolate; }
-.nx-glass::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  border-radius: inherit;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.035), transparent 32%);
+@keyframes nxHoloShift {
+  0% { background-position: 0% 50%; }
+  100% { background-position: 200% 50%; }
 }
-.nx-glass > * { position: relative; z-index: 1; }
-.nx-card-corner { display: none; }
-.nx-card-scan { display: none; }
 
-/* Cursor spotlight (hover devices only) */
-.nx-spot { position: relative; overflow: hidden; }
+/* ── کارت با نور دنبال‌کننده موس (اختیاری) ── */
+.nx-spot {
+  position: relative;
+  overflow: hidden;
+}
 .nx-spot::after {
   content: '';
   position: absolute;
@@ -240,67 +511,335 @@ main small, main .text-\[9px\], main .text-\[10px\] { letter-spacing: 0.02em; }
   border-radius: inherit;
   pointer-events: none;
   opacity: 0;
-  transition: opacity 0.3s ease;
-  background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 50%), rgba(125, 211, 252, 0.12), transparent 62%);
+  transition: opacity 0.35s ease;
+  background: radial-gradient(
+    420px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(34, 211, 238, 0.16),
+    rgba(232, 121, 249, 0.08) 40%,
+    transparent 70%
+  );
 }
-@media (hover: hover) and (pointer: fine) {
-  .nx-spot:hover::after { opacity: 1; }
-}
+.nx-spot:hover::after { opacity: 1; }
 
+/* ── بلندشدن نرم و درخشش در هاور ── */
 .nx-lift {
-  transition: transform var(--nx-speed-slow) var(--nx-ease), box-shadow var(--nx-speed-slow) var(--nx-ease), border-color var(--nx-speed-slow) ease;
+  transition: transform 0.45s var(--nx-ease), box-shadow 0.45s var(--nx-ease), border-color 0.35s ease;
+  will-change: transform;
 }
-@media (hover: hover) and (pointer: fine) {
+@media (hover: hover) {
   .nx-lift:hover {
-    transform: translateY(-3px);
-    border-color: rgba(125, 211, 252, 0.35);
-    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.05) inset, 0 26px 58px -34px rgba(0, 0, 0, 0.95), 0 18px 46px -28px rgba(56, 189, 248, 0.38);
+    transform: translateY(-6px) scale(1.008);
+    border-color: rgba(34, 211, 238, 0.45);
+    box-shadow: var(--nx-glow-strong);
   }
 }
 
-/* Legacy dark panels used across older pages → unified surface */
-[class*='bg-[#070b18]'],
-[class*='bg-[#0a0c08]'],
-[class*='bg-[#0b0b1c]'],
-[class*='bg-[#050810]'],
-[class*='bg-[#060a16]'],
-[class*='bg-[#05050e]'],
-[class*='bg-[#0b0714]'] {
-  background-color: rgba(9, 14, 26, 0.88);
-  background-image: linear-gradient(180deg, rgba(21, 32, 57, 0.56), rgba(8, 12, 23, 0.88));
-  border-color: rgba(148, 177, 214, 0.14);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 20px 50px -32px rgba(0, 0, 0, 0.9);
+/* ── نشان (chip) هولوگرافیک ── */
+.nx-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  border: 1px solid rgba(34, 211, 238, 0.25);
+  border-radius: 999px;
+  padding: 0.25rem 0.7rem;
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #a5f3fc;
+  background: linear-gradient(120deg, rgba(34, 211, 238, 0.14), rgba(232, 121, 249, 0.1));
+  backdrop-filter: blur(8px);
 }
 
-/* Legacy clipped-corner cards → modern rounded corners */
-[class*='clip-path:polygon'] {
-  clip-path: none !important;
-  border-radius: 16px;
+/* ── تیتر با درخشش و خط زیرین گرادیانی ── */
+.nx-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: 'Orbitron', 'Vazirmatn', sans-serif;
+  font-size: 9px;
+  letter-spacing: 0.42em;
+  text-transform: uppercase;
+  color: rgba(103, 232, 249, 0.85);
 }
-button[class*='clip-path:polygon'],
-a[class*='clip-path:polygon'] {
-  border-radius: 12px;
+.nx-kicker::before {
+  content: '';
+  width: 26px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #22d3ee);
+  box-shadow: 0 0 10px rgba(34, 211, 238, 0.8);
 }
 
-.bg-grid {
-  background-image:
-    linear-gradient(rgba(125, 211, 252, 0.06) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(125, 211, 252, 0.06) 1px, transparent 1px);
-  background-size: 44px 44px;
-  mask-image: radial-gradient(ellipse at center, black 30%, transparent 78%);
-  -webkit-mask-image: radial-gradient(ellipse at center, black 30%, transparent 78%);
+.nx-headline {
+  font-family: 'Orbitron', 'Vazirmatn', sans-serif;
+  font-weight: 900;
+  letter-spacing: -0.01em;
+  background: linear-gradient(180deg, #ffffff 10%, #c7f9ff 45%, #7dd3fc 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 6px 26px rgba(34, 211, 238, 0.25));
 }
-.scanlines { background: none; }
+
+/* ── ستون نور عمودی متحرک (اسکنر) ── */
+.nx-scanbeam {
+  position: absolute;
+  inset-inline: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(34, 211, 238, 0.55), transparent);
+  box-shadow: 0 0 18px rgba(34, 211, 238, 0.55);
+  animation: nxScanY 9s linear infinite;
+  pointer-events: none;
+}
+@keyframes nxScanY {
+  0% { top: -2%; opacity: 0; }
+  8% { opacity: 1; }
+  92% { opacity: 1; }
+  100% { top: 102%; opacity: 0; }
+}
+
+/* ── شبکه نقطه‌ای ظریف (به جای گرید سنگین) ── */
 .nx-dots {
-  background-image: radial-gradient(rgba(148, 177, 214, 0.16) 1px, transparent 1px);
+  background-image: radial-gradient(rgba(148, 197, 255, 0.18) 1px, transparent 1px);
   background-size: 22px 22px;
   mask-image: radial-gradient(ellipse at 50% 40%, black 20%, transparent 75%);
   -webkit-mask-image: radial-gradient(ellipse at 50% 40%, black 20%, transparent 75%);
 }
+
+/* ── شکل‌های شش‌گوشی تزئینی ── */
 .nx-hex {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='64' viewBox='0 0 56 64'%3E%3Cpath d='M28 0L56 16v32L28 64 0 48V16z' fill='none' stroke='%2338bdf8' stroke-opacity='0.12' stroke-width='1'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='64' viewBox='0 0 56 64'%3E%3Cpath d='M28 0L56 16v32L28 64 0 48V16z' fill='none' stroke='%2322d3ee' stroke-opacity='0.16' stroke-width='1'/%3E%3C/svg%3E");
   background-size: 56px 64px;
 }
+
+/* ── برجسته‌سازی اعداد و آمار ── */
+.nx-num {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+}
+
+/* ── جداکننده گرادیانی ── */
+.nx-divider {
+  height: 1px;
+  border: 0;
+  background: linear-gradient(90deg, transparent, rgba(34, 211, 238, 0.35), rgba(232, 121, 249, 0.3), transparent);
+}
+
+/* ── حاشیه فعال برای نوارها/تب‌ها ── */
+.nx-tab-active {
+  box-shadow: inset 0 -2px 0 0 #22d3ee, 0 12px 28px -16px rgba(34, 211, 238, 0.8);
+}
+
+/* ── نور پشت لوگو/آیکن ── */
+.nx-aura {
+  position: relative;
+}
+.nx-aura::before {
+  content: '';
+  position: absolute;
+  inset: -35%;
+  border-radius: 999px;
+  background: conic-gradient(from 0deg, rgba(34, 211, 238, 0.35), rgba(232, 121, 249, 0.28), rgba(251, 191, 36, 0.2), rgba(34, 211, 238, 0.35));
+  filter: blur(18px);
+  opacity: 0.55;
+  animation: nxHaloSpin 12s linear infinite;
+  pointer-events: none;
+}
+
+/* ── انیمیشن ورود کارت‌ها در اسکرول (اختیاری) ── */
+@keyframes nxRise {
+  from { opacity: 0; transform: translateY(22px) scale(0.985); }
+  to { opacity: 1; transform: none; }
+}
+.nx-rise { animation: nxRise 0.7s var(--nx-ease) both; }
+
+/* ── بهبود ظاهر جدول‌ها ── */
+thead tr {
+  background: linear-gradient(90deg, rgba(34, 211, 238, 0.08), rgba(232, 121, 249, 0.05));
+}
+th {
+  letter-spacing: 0.06em;
+}
+
+/* ── اسکرول‌بار باریک‌تر و درخشان ── */
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #22d3ee, #8b5cf6 60%, #e879f9);
+  box-shadow: 0 0 10px rgba(34, 211, 238, 0.45);
+}
+
+/* ── حالت تمرکز بهتر برای دسترس‌پذیری ── */
+:focus-visible {
+  outline: 2px solid rgba(34, 211, 238, 0.75);
+  outline-offset: 3px;
+}
+
+/* ── لینک‌های داخل محتوا ── */
+main a:not([class]) {
+  color: #67e8f9;
+  text-decoration-color: rgba(103, 232, 249, 0.35);
+  text-underline-offset: 3px;
+}
+
+/* ── تصاویر و مدیا ── */
+img, video, canvas { max-width: 100%; }
+
+/* ── احترام کامل به کاهش حرکت ── */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+  html::after { display: none; }
+}
+
+/* ── بهینه‌سازی موبایل ── */
+@media (max-width: 640px) {
+  html::after { display: none; }
+  .nx-surface { backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+  .nx-scanbeam { display: none; }
+  body { background-attachment: scroll; }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   NEXUS UI v8 — «IMPACT» · لایه ظاهری سراسری (روی همه صفحات)
+   ═══════════════════════════════════════════════════════════════ */
+
+/* FRAME — قاب سینمایی + براکت گوشه‌ها روی کل سایت */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 14px;
+  z-index: 55;
+  pointer-events: none;
+  border-radius: 20px;
+  border: 1px solid rgba(103, 232, 249, 0.10);
+  box-shadow: inset 0 0 90px rgba(34, 211, 238, 0.05);
+  animation: none !important;
+  background:
+    linear-gradient(#67e8f9, #67e8f9) left top / 26px 1px no-repeat,
+    linear-gradient(#67e8f9, #67e8f9) left top / 1px 26px no-repeat,
+    linear-gradient(#67e8f9, #67e8f9) right top / 26px 1px no-repeat,
+    linear-gradient(#67e8f9, #67e8f9) right top / 1px 26px no-repeat,
+    linear-gradient(#67e8f9, #67e8f9) left bottom / 26px 1px no-repeat,
+    linear-gradient(#67e8f9, #67e8f9) left bottom / 1px 26px no-repeat,
+    linear-gradient(#67e8f9, #67e8f9) right bottom / 26px 1px no-repeat,
+    linear-gradient(#67e8f9, #67e8f9) right bottom / 1px 26px no-repeat;
+  opacity: 0.7;
+}
+
+/* تیتر اصلی صفحات (بدون فرزند) گرادیانی */
+main h1:not(:has(*)) {
+  background-image: linear-gradient(180deg, #ffffff 8%, #d6fbff 46%, #67e8f9 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 10px 34px rgba(34, 211, 238, 0.28));
+  letter-spacing: -0.01em;
+}
+main h2 {
+  letter-spacing: -0.005em;
+  text-shadow: 0 0 32px rgba(34, 211, 238, 0.22);
+}
+
+/* INPUTS — یکدست‌سازی فرم‌ها در همه صفحات */
+main input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not([type='file']),
+main select,
+main textarea {
+  background-color: rgba(6, 10, 22, 0.72) !important;
+  border-color: rgba(125, 170, 255, 0.18) !important;
+  border-radius: 12px !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  transition: border-color 0.25s ease, box-shadow 0.25s ease, background-color 0.25s ease;
+}
+main input:focus,
+main select:focus,
+main textarea:focus {
+  outline: none !important;
+  border-color: rgba(34, 211, 238, 0.6) !important;
+  box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.12), 0 0 30px -8px rgba(34, 211, 238, 0.5) !important;
+  background-color: rgba(8, 14, 30, 0.9) !important;
+}
+main ::placeholder { color: rgba(148, 163, 184, 0.55); }
+
+/* TABLES */
+main table { border-collapse: separate; border-spacing: 0; }
+main thead th {
+  background-image: linear-gradient(180deg, rgba(34, 211, 238, 0.10), rgba(34, 211, 238, 0.015));
+  color: #a5f3fc;
+}
+main tbody tr { transition: background-color 0.2s ease; }
+main tbody tr:hover { background-color: rgba(34, 211, 238, 0.05); }
+
+/* BUTTONS */
+main button:not(:disabled) {
+  transition: transform 0.22s ease, box-shadow 0.28s ease, filter 0.22s ease,
+    background-color 0.22s ease, border-color 0.22s ease;
+}
+main button:not(:disabled):active { transform: scale(0.985); }
+
+/* قاب‌های سفید کمی آبی‌تر و تمیزتر */
+[class*='border-white/10'] { border-color: rgba(148, 197, 255, 0.15); }
+
+/* SELECTION & DETAILS */
+::selection { background: rgba(34, 211, 238, 0.3); color: #fff; }
+main hr { border-color: rgba(148, 197, 255, 0.12); }
+::-webkit-scrollbar-thumb:hover { filter: brightness(1.25); }
+
+@media (max-width: 640px) {
+  body::after { inset: 8px; border-radius: 14px; opacity: 0.45; }
+}
+
+/* ══════ v8b — کارت‌ها، دکمه‌ها، چیپ‌ها ══════ */
+
+/* شاین شیشه‌ای روی همه پنل‌های اصلی سایت */
+[class*='bg-[#070b18]'], [class*='bg-[#0a0c08]'] {
+  background-image: linear-gradient(155deg, rgba(255,255,255,0.06), rgba(255,255,255,0.012) 34%, transparent 62%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.06), 0 30px 70px -46px rgba(0,0,0,0.95);
+  transition: border-color 0.35s ease, box-shadow 0.35s ease, transform 0.35s ease;
+}
+@media (hover: hover) {
+  [class*='bg-[#070b18]']:hover, [class*='bg-[#0a0c08]']:hover {
+    border-color: rgba(34, 211, 238, 0.34);
+    box-shadow:
+      inset 0 1px 0 rgba(255,255,255,0.09),
+      0 0 0 1px rgba(34,211,238,0.10),
+      0 36px 80px -48px rgba(0,0,0,1),
+      0 0 46px -16px rgba(34,211,238,0.45);
+    transform: translateY(-2px);
+  }
+}
+
+/* دکمه گرادیانی — نفس نور */
+main [class*='bg-gradient-to-r'][class*='from-cyan-400'],
+main [class*='bg-gradient-to-r'][class*='from-purple-500'] {
+  background-size: 160% 160%;
+  animation: nxBtnBreath 7s ease-in-out infinite;
+}
+@keyframes nxBtnBreath {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+
+/* چیپ آمار زنده */
+.nx-stat-chip {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgba(148, 197, 255, 0.14);
+  border-radius: 14px;
+  background: linear-gradient(160deg, rgba(13, 20, 44, 0.72), rgba(6, 9, 22, 0.72));
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  padding: 0.75rem 1rem;
+  transition: border-color 0.3s ease, box-shadow 0.3s ease, transform 0.3s ease;
+}
+.nx-stat-chip:hover {
+  border-color: rgba(34, 211, 238, 0.35);
+  box-shadow: 0 0 34px -12px rgba(34, 211, 238, 0.5);
+  transform: translateY(-2px);
+}
+
+/* واترمارک تایپوگرافی */
 .nx-watermark {
   position: absolute;
   inset-inline: 0;
@@ -308,514 +847,270 @@ a[class*='clip-path:polygon'] {
   text-align: center;
   font-family: 'Orbitron', 'Vazirmatn', sans-serif;
   font-weight: 900;
-  font-size: clamp(4rem, 15vw, 13rem);
+  font-size: 17vw;
   line-height: 1;
   letter-spacing: -0.04em;
   color: transparent;
-  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.035), rgba(56, 189, 248, 0.008));
+  background-image: linear-gradient(180deg, rgba(255,255,255,0.045), rgba(34,211,238,0.012));
   -webkit-background-clip: text;
   background-clip: text;
   pointer-events: none;
   user-select: none;
 }
-.nx-bracket {
-  position: absolute;
-  width: 16px;
-  height: 16px;
-  pointer-events: none;
-  opacity: 0.55;
-}
-.nx-aura {
-  position: relative;
-  background: radial-gradient(circle at 50% 50%, rgba(56, 189, 248, 0.14), rgba(129, 140, 248, 0.06) 45%, transparent 70%);
-}
-.nx-aura::before { content: none; }
-.nx-scanbeam { display: none; }
 
-/* Chips, kickers, dividers */
-.nx-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  border: 1px solid rgba(125, 211, 252, 0.22);
-  border-radius: 999px;
-  padding: 0.3rem 0.75rem;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  color: #bae6fd;
-  background: rgba(56, 189, 248, 0.08);
+/* براکت گوشه رادار */
+.nx-bracket { position: absolute; width: 18px; height: 18px; pointer-events: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  [class*='bg-[#070b18]']:hover, [class*='bg-[#0a0c08]']:hover { transform: none; }
+  main [class*='bg-gradient-to-r'][class*='from-cyan-400'],
+  main [class*='bg-gradient-to-r'][class*='from-purple-500'] { animation: none; }
 }
-.nx-kicker {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.55rem;
-  font-family: 'Orbitron', 'Vazirmatn', sans-serif;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-  color: rgba(125, 211, 252, 0.9);
-}
-.nx-kicker::before {
-  content: '';
-  width: 22px;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, #38bdf8);
-}
-.nx-headline {
-  font-family: 'Vazirmatn', 'Orbitron', sans-serif;
-  font-weight: 900;
-  letter-spacing: -0.02em;
-  background: linear-gradient(180deg, #ffffff 8%, #d7ecff 55%, #7dd3fc 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  -webkit-text-fill-color: transparent;
-}
-.nx-num { font-variant-numeric: tabular-nums; letter-spacing: 0.01em; }
-.nx-divider {
-  height: 1px;
-  border: 0;
-  background: linear-gradient(90deg, transparent, rgba(125, 211, 252, 0.28), rgba(232, 121, 249, 0.2), transparent);
-}
-.nx-tab-active {
-  box-shadow: inset 0 -2px 0 0 #38bdf8, 0 10px 26px -18px rgba(56, 189, 248, 0.7);
-}
-.nx-stat-chip {
+
+/* ══════ v8c — درخشش دکمه‌ها + جزئیات پایانی ══════ */
+
+/* شاین نور روی دکمه‌های گرادیانی هنگام هاور */
+main a[class*='bg-gradient'],
+main button[class*='bg-gradient'] {
   position: relative;
   overflow: hidden;
-  border: 1px solid var(--nx-line);
-  border-radius: 16px;
-  background: linear-gradient(180deg, rgba(20, 30, 54, 0.62), rgba(8, 12, 24, 0.86));
-  box-shadow: var(--nx-shadow-sm);
-  padding: 0.85rem 1rem;
-  transition: border-color var(--nx-speed) ease, box-shadow var(--nx-speed) ease;
+  isolation: isolate;
 }
-@media (hover: hover) {
-  .nx-stat-chip:hover { border-color: rgba(125, 211, 252, 0.3); }
+main a[class*='bg-gradient']::after,
+main button[class*='bg-gradient']::after {
+  content: '';
+  position: absolute;
+  inset: -40% -10%;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(115deg, transparent 34%, rgba(255, 255, 255, 0.42) 50%, transparent 66%);
+  transform: translateX(-130%) skewX(-8deg);
+  transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+  mix-blend-mode: overlay;
+}
+main a[class*='bg-gradient']:hover::after,
+main button[class*='bg-gradient']:hover::after {
+  transform: translateX(130%) skewX(-8deg);
 }
 
-/* Navbar shell */
-.nx-nav-shell {
+/* فوکوس قابل‌دیدن برای دسترس‌پذیری */
+main :focus-visible {
+  outline: 2px solid rgba(103, 232, 249, 0.75);
+  outline-offset: 3px;
+  border-radius: 8px;
+}
+
+/* خط جداکننده بالای فوتر با درخشش */
+footer {
+  border-top-color: rgba(34, 211, 238, 0.22) !important;
+  box-shadow: 0 -1px 40px -18px rgba(34, 211, 238, 0.5);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  main a[class*='bg-gradient']::after,
+  main button[class*='bg-gradient']::after { transition: none; }
+}
+
+/* ══════ v9 — ورود کارت‌ها با اسکرول (MotionReveal) ══════ */
+@keyframes nxMotionIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 20px, 0) scale(0.985);
+    filter: blur(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    filter: blur(0);
+  }
+}
+.nx-motion-in {
+  animation: nxMotionIn 0.62s cubic-bezier(0.22, 1, 0.36, 1) var(--nx-delay, 0ms) backwards;
+  transform-origin: center bottom;
+  will-change: transform, opacity, filter;
+}
+
+/* ══════ v9b — نفس نرم پنل‌های ویژه + خط درخشان ══════ */
+@keyframes nxSoftPulse {
+  0%, 100% { box-shadow: 0 0 26px -16px rgba(34, 211, 238, 0.5), inset 0 1px 0 rgba(255,255,255,0.05); }
+  50% { box-shadow: 0 0 48px -12px rgba(34, 211, 238, 0.65), inset 0 1px 0 rgba(255,255,255,0.08); }
+}
+.nx-stat-chip { animation: nxSoftPulse 6s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .nx-motion-in { animation: none !important; }
+  .nx-stat-chip { animation: none !important; }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   NEXUS UI v10 — «عرشه فرماندهی ۲۰۸۶»
+   قاب‌های هولوگرافیک، گوشه‌های براکتی و اسکن نوری کارت‌ها.
+   تمام کلاس‌ها افزودنی‌اند و روی هیچ استایل قبلی بازنویسی نمی‌کنند.
+   ═══════════════════════════════════════════════════════════════ */
+
+/* ── قاب شیشه‌ای هولوگرافیک (GlassCard) ── */
+.nx-glass {
   position: relative;
-  background: linear-gradient(180deg, rgba(13, 20, 38, 0.94), rgba(6, 10, 20, 0.92));
-  backdrop-filter: blur(16px) saturate(130%);
-  -webkit-backdrop-filter: blur(16px) saturate(130%);
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.05) inset, 0 22px 54px -30px rgba(0, 0, 0, 0.95);
+  isolation: isolate;
+}
+.nx-glass::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.045), transparent 28%),
+    radial-gradient(120% 90% at 50% -20%, rgba(34, 211, 238, 0.08), transparent 60%);
+}
+
+/* ── گوشه‌های براکتی کارت ── */
+.nx-card-corner {
+  position: absolute;
+  z-index: 2;
+  width: 14px;
+  height: 14px;
+  pointer-events: none;
+  opacity: 0.75;
+  transition: opacity 0.3s ease, box-shadow 0.3s ease;
+  border-color: rgba(103, 232, 249, 0.75);
+}
+.nx-card-corner.tl { top: 7px; left: 7px; border-top: 1.5px solid; border-left: 1.5px solid; border-top-left-radius: 6px; }
+.nx-card-corner.tr { top: 7px; right: 7px; border-top: 1.5px solid; border-right: 1.5px solid; border-top-right-radius: 6px; }
+.nx-card-corner.bl { bottom: 7px; left: 7px; border-bottom: 1.5px solid; border-left: 1.5px solid; border-bottom-left-radius: 6px; }
+.nx-card-corner.br { bottom: 7px; right: 7px; border-bottom: 1.5px solid; border-right: 1.5px solid; border-bottom-right-radius: 6px; }
+.nx-glass:hover .nx-card-corner { opacity: 1; }
+
+/* ── خط اسکن عمودی که آرام روی کارت عبور می‌کند ── */
+@keyframes nxCardScan {
+  0% { transform: translateY(-120%); opacity: 0; }
+  10% { opacity: 0.55; }
+  90% { opacity: 0.35; }
+  100% { transform: translateY(560%); opacity: 0; }
+}
+.nx-card-scan {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  top: 8px;
+  z-index: 1;
+  height: 46px;
+  pointer-events: none;
+  border-radius: inherit;
+  background: linear-gradient(180deg, transparent, rgba(34, 211, 238, 0.06) 45%, rgba(34, 211, 238, 0.14) 50%, rgba(34, 211, 238, 0.06) 55%, transparent);
+  animation: nxCardScan 7.5s linear infinite;
+  animation-delay: var(--nx-scan-delay, 0ms);
+  opacity: 0;
+}
+
+/* ── پوسته نوار ناوبری: خط اسکن افقی + لبه طیفی ── */
+.nx-nav-shell {
+  background:
+    linear-gradient(180deg, rgba(10, 16, 34, 0.88), rgba(5, 8, 20, 0.82));
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  box-shadow:
+    0 0 0 1px rgba(34, 211, 238, 0.06),
+    0 20px 50px -30px rgba(0, 0, 0, 0.9),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 .nx-nav-shell::before {
   content: '';
   position: absolute;
-  left: 10%;
-  right: 10%;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  overflow: hidden;
+  background:
+    linear-gradient(90deg, transparent, rgba(34, 211, 238, 0.28) 22%, transparent 42%, transparent 58%, rgba(232, 121, 249, 0.22) 78%, transparent);
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 1px, #000 2px, transparent 3px);
+  mask-image: linear-gradient(180deg, transparent 0, #000 1px, #000 2px, transparent 3px);
+  opacity: 0.9;
+}
+.nx-nav-shell::after {
+  content: '';
+  position: absolute;
+  left: 8%;
+  right: 8%;
   bottom: -1px;
   height: 1px;
   pointer-events: none;
-  background: linear-gradient(90deg, transparent, rgba(125, 211, 252, 0.38), rgba(232, 121, 249, 0.22), transparent);
+  background: linear-gradient(90deg, transparent, rgba(34, 211, 238, 0.55), rgba(232, 121, 249, 0.4), transparent);
+  filter: blur(0.2px);
 }
 
-/* Page canvas */
-.nx-page { position: relative; }
-.nx-page::before { content: none; }
-
-/* Ambient backdrop — two static gradients, rendered once on a fixed layer */
-.nx-bg-ambient {
-  background:
-    radial-gradient(900px 520px at 80% -8%, rgba(56, 189, 248, 0.11), transparent 62%),
-    radial-gradient(760px 480px at 10% 16%, rgba(129, 140, 248, 0.08), transparent 64%);
-}
-.nx-bg-grid {
-  background-image:
-    linear-gradient(rgba(148, 177, 214, 0.045) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(148, 177, 214, 0.045) 1px, transparent 1px);
-  background-size: 56px 56px;
-  -webkit-mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.9), transparent 88%);
-  mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.9), transparent 88%);
-}
-
-/* Page enter — opacity + 6px translate only, disabled on mobile/reduced motion */
-@keyframes nxPageIn {
-  from { opacity: 0; transform: translate3d(0, 6px, 0); }
-  to { opacity: 1; transform: none; }
-}
-.nx-page-enter { animation: nxPageIn 0.26s var(--nx-ease) both; }
-
-/* Modal primitives */
-.nx-modal-backdrop {
-  background: rgba(3, 5, 11, 0.86);
-  display: grid;
-  place-items: center;
-  padding: 1rem;
-}
-.nx-modal-card {
+/* ── قاب صفحه: هاله‌های گوشه‌ای تله‌متری ── */
+.nx-page {
   position: relative;
-  width: 100%;
-  max-width: 28rem;
-  border-radius: var(--nx-radius);
-  border: 1px solid rgba(148, 177, 214, 0.2);
-  background: linear-gradient(180deg, rgba(20, 30, 54, 0.96), rgba(8, 12, 24, 0.98));
-  box-shadow: var(--nx-shadow);
 }
-
-/* Floating action button */
-.nx-fab {
-  display: grid;
-  place-items: center;
-  border-radius: 999px;
-  border: 1px solid rgba(56, 189, 248, 0.35);
-  background: rgba(11, 18, 32, 0.94);
-  color: #7dd3fc;
-  box-shadow: 0 10px 28px -12px rgba(0, 0, 0, 0.8);
-  transition: transform var(--nx-speed) var(--nx-ease), background-color var(--nx-speed) ease, color var(--nx-speed) ease, border-color var(--nx-speed) ease;
-}
-@media (hover: hover) and (pointer: fine) {
-  .nx-fab:hover {
-    background: rgba(56, 189, 248, 0.16);
-    color: #e0f2fe;
-    border-color: rgba(125, 211, 252, 0.55);
-  }
-}
-
-/* Reveal helpers — very light, opacity + 8px translate only */
-@keyframes nxRise {
-  from { opacity: 0; transform: translate3d(0, 8px, 0); }
-  to { opacity: 1; transform: none; }
-}
-@keyframes nxMotionIn {
-  from { opacity: 0; transform: translate3d(0, 8px, 0); }
-  to { opacity: 1; transform: none; }
-}
-.nx-rise { animation: nxRise 0.42s var(--nx-ease) both; }
-.nx-motion-in { animation: nxMotionIn 0.38s var(--nx-ease) var(--nx-delay, 0ms) backwards; }
-
-/* Tiny equalizer (only rendered while audio is playing) */
-@keyframes nxEq {
-  0%, 100% { height: 4px; }
-  50% { height: 14px; }
-}
-.nx-eq > span { height: 4px; animation: nxEq 0.9s ease-in-out infinite; }
-
-/* Misc components */
-.footer-name {
-  background-size: 100% auto;
-  animation: none;
-}
-.chat-scroll { scrollbar-width: thin; scrollbar-color: rgba(125, 211, 252, 0.3) transparent; }
-.card-hover {
-  transition: transform var(--nx-speed-slow) var(--nx-ease), box-shadow var(--nx-speed-slow) var(--nx-ease), border-color var(--nx-speed-slow) ease;
-}
-@media (hover: hover) {
-  .card-hover:hover {
-    transform: translateY(-2px);
-    border-color: rgba(125, 211, 252, 0.3);
-    box-shadow: 0 22px 50px -30px rgba(0, 0, 0, 0.9), 0 14px 40px -26px rgba(56, 189, 248, 0.3);
-  }
-}
-
-.skeleton {
-  position: relative;
-  overflow: hidden;
-  background: rgba(148, 163, 184, 0.1);
-  border-radius: var(--nx-radius-sm);
-}
-.skeleton::after {
+.nx-page::before {
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(90deg, transparent, rgba(125, 211, 252, 0.1), transparent);
-  animation: skeleton-wave 1.8s ease-in-out infinite;
-}
-@keyframes skeleton-wave {
-  from { transform: translateX(-100%); }
-  to { transform: translateX(100%); }
-}
-
-.progress-neon {
-  height: 8px;
-  border-radius: 999px;
-  background: rgba(148, 163, 184, 0.14);
-  overflow: hidden;
-}
-.progress-neon > div {
-  height: 100%;
-  border-radius: inherit;
-  background: linear-gradient(90deg, #38bdf8, #818cf8);
-  transition: width 0.7s var(--nx-ease);
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(52% 30% at 8% 0%, rgba(34, 211, 238, 0.055), transparent 70%),
+    radial-gradient(46% 26% at 96% 4%, rgba(232, 121, 249, 0.045), transparent 70%);
 }
 
-.card-vip {
-  position: relative;
-  box-shadow: 0 0 0 1px rgba(251, 191, 36, 0.22), 0 22px 54px -34px rgba(251, 191, 36, 0.35);
+@media (max-width: 768px), (prefers-reduced-motion: reduce) {
+  .nx-card-scan { animation: none; display: none; }
+  .nx-nav-shell { backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
 }
-.card-vip::after { content: none; }
-
-/* ═══════════════════════════════ Forms ════════════════════════════════════ */
-
-main input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not([type='file']):not([type='submit']):not([type='button']),
-main select,
-main textarea {
-  background-color: rgba(8, 12, 24, 0.72);
-  background-image: none;
-  border: 1px solid rgba(148, 177, 214, 0.18);
-  border-radius: 12px;
-  color: var(--nx-text);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
-  transition: border-color var(--nx-speed) ease, box-shadow var(--nx-speed) ease, background-color var(--nx-speed) ease;
-}
-main input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not([type='file']):focus,
-main select:focus,
-main textarea:focus {
-  outline: none !important;
-  border-color: rgba(56, 189, 248, 0.6) !important;
-  background-color: rgba(9, 14, 28, 0.92);
-  box-shadow: var(--nx-ring) !important;
-}
-main ::placeholder { color: rgba(139, 155, 180, 0.6); }
-main select option { background: #0b1220; color: #e6edf7; }
-
-/* keep tiny inline inputs usable */
-main input[type='checkbox'], main input[type='radio'] {
-  width: 1rem;
-  height: 1rem;
-  vertical-align: middle;
+@media (prefers-reduced-motion: reduce) {
+  .nx-page { animation: none !important; }
 }
 
-/* ═══════════════════════════════ Buttons ══════════════════════════════════ */
-
-button,
-a[role='button'],
-[type='button'],
-[type='submit'] {
-  transition: box-shadow var(--nx-speed) ease, transform var(--nx-speed) ease,
-    background-color var(--nx-speed) ease, border-color var(--nx-speed) ease,
-    color var(--nx-speed) ease, opacity var(--nx-speed) ease, filter var(--nx-speed) ease;
-}
-button:disabled { opacity: 0.5; cursor: not-allowed; }
-main button:not(:disabled):active,
-a[role='button']:active { transform: scale(0.985); }
-
-/* Legacy gradient buttons: keep them crisp, no sweep animation */
-main a[class*='bg-gradient']::after,
-main button[class*='bg-gradient']::after { content: none; }
-main [class*='bg-gradient-to-r'][class*='from-cyan-400'],
-main [class*='bg-gradient-to-r'][class*='from-purple-500'] { animation: none; }
-
-/* ═══════════════════════════════ Tables ═══════════════════════════════════ */
-
-main table { border-collapse: separate; border-spacing: 0; }
-main thead th {
-  background: rgba(125, 211, 252, 0.06);
-  color: #a5d8f8;
-  font-weight: 700;
-}
-main tbody tr { transition: background-color var(--nx-speed) ease; }
-main tbody tr:hover { background-color: rgba(125, 211, 252, 0.045); }
-
-/* ═══════════════════════════════ Season countdown ═════════════════════════ */
-
+/* ═══════════  شمارش معکوس آغاز سیزن (SeasonCountdown) ═══════════ */
 @keyframes nxcdSweep {
   0% { transform: translateX(-170%) skewX(-18deg); }
   55%, 100% { transform: translateX(380%) skewX(-18deg); }
 }
 .nxcd-sweep {
-  background: linear-gradient(90deg, transparent, rgba(251, 191, 36, 0.18), transparent);
-  animation: nxcdSweep 4.2s ease-in-out infinite;
+  background: linear-gradient(90deg, transparent, rgba(251, 191, 36, 0.24), transparent);
+  animation: nxcdSweep 3.8s ease-in-out infinite;
 }
+
 @keyframes nxcdShimmer {
   0% { background-position: 200% 0; }
   100% { background-position: -200% 0; }
 }
 .nxcd-shimmer {
-  background-image: linear-gradient(90deg, transparent, rgba(251, 191, 36, 0.85), rgba(232, 121, 249, 0.65), transparent);
+  background-image: linear-gradient(90deg, transparent, rgba(251, 191, 36, 0.9), rgba(232, 121, 249, 0.75), transparent);
   background-size: 200% 100%;
-  animation: nxcdShimmer 3.2s linear infinite;
+  animation: nxcdShimmer 2.6s linear infinite;
 }
-@keyframes nxcdStripe { to { background-position: 28px 0; } }
-.nxcd-stripe { animation: nxcdStripe 0.9s linear infinite; }
-@keyframes nxcdSpin { to { transform: rotate(360deg); } }
-.nxcd-orbit { animation: nxcdSpin 14s linear infinite; }
+
+@keyframes nxcdStripe {
+  to { background-position: 28px 0; }
+}
+.nxcd-stripe {
+  animation: nxcdStripe 0.9s linear infinite;
+}
+
+@keyframes nxcdSpin {
+  to { transform: rotate(360deg); }
+}
+.nxcd-orbit {
+  animation: nxcdSpin 11s linear infinite;
+}
+
 @keyframes nxcdBlink {
   0%, 100% { opacity: 1; transform: scale(1); }
-  50% { opacity: 0.3; transform: scale(0.72); }
+  50% { opacity: 0.25; transform: scale(0.7); }
 }
 .nxcd-colon > span { animation: nxcdBlink 1s ease-in-out infinite; }
 .nxcd-colon > span:last-child { animation-delay: 0.25s; }
 .nxcd-dot { animation: nxcdBlink 1.4s ease-in-out infinite; }
 
-/* ═══════════════════════════════ Leaflet skin ═════════════════════════════ */
-
-.leaflet-container {
-  background: #070b15 !important;
-  font-family: 'Vazirmatn', 'Segoe UI', Tahoma, sans-serif !important;
-}
-.leaflet-control-zoom a {
-  background: rgba(10, 16, 30, 0.92) !important;
-  color: #cbd5e1 !important;
-  border-color: rgba(148, 177, 214, 0.18) !important;
-}
-.leaflet-control-zoom a:hover { background: rgba(20, 32, 56, 0.95) !important; color: #fff !important; }
-.leaflet-popup-content-wrapper, .leaflet-popup-tip {
-  background: rgba(9, 14, 26, 0.96) !important;
-  color: #e6edf7 !important;
-  border: 1px solid rgba(148, 177, 214, 0.18);
-  box-shadow: 0 18px 40px -20px rgba(0, 0, 0, 0.9) !important;
-}
-
-/* ═══════════════════════════════ Mobile & touch ═══════════════════════════ */
-
-/* ═══════════════════════════ Legacy page language → ORBIT ═══════════════════════════ */
-
-/* 1) Performance guard: no backdrop blur anywhere, no legacy inline animation. */
-*, *::before, *::after {
-  -webkit-backdrop-filter: none !important;
-  backdrop-filter: none !important;
-}
-main [style*='animation'] { animation: none !important; }
-main .pointer-events-none.fixed.inset-0 { display: none !important; }
-main [class*='animate-']:not([class*='spin']) { animation: none !important; }
-main .mkt-glow, main .mkt-pulse, main .mkt-float, main .mkt-scan, main .mkt-shine, main .mkt-ticker { animation: none !important; }
-main [class*='bg-gradient-to-'] { background-attachment: scroll; }
-
-/* 2) HUD kicker → modern chip */
-main p[class*='tracking-[0.3em]'],
-main p[class*='tracking-[0.35em]'],
-main p[class*='tracking-[0.4em]'],
-main p[class*='tracking-[0.42em]'],
-main p[class*='tracking-[0.45em]'],
-main p[class*='tracking-[0.5em]'] {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  width: fit-content;
-  max-width: 100%;
-  padding: 0.3rem 0.8rem;
-  border-radius: 999px;
-  border: 1px solid rgba(125, 211, 252, 0.2);
-  background: rgba(56, 189, 248, 0.07);
-  font-family: 'Vazirmatn', 'Orbitron', sans-serif;
-  font-size: 10.5px !important;
-  font-weight: 700;
-  line-height: 1.7;
-  letter-spacing: 0.04em !important;
-  text-transform: none;
-  color: #bae6fd !important;
-  text-shadow: none !important;
-  box-shadow: none !important;
-}
-main div.text-center > p[class*='tracking-'], main div[class*='text-center'] > p[class*='tracking-'] { margin-inline: auto; }
-main p[class*='tracking-'] > span.rounded-full { width: 5px !important; height: 5px !important; box-shadow: none !important; flex: none; }
-
-/* 3) Big legacy headings → clean crisp type */
-main h1[class*='tracking-'] { letter-spacing: -0.015em !important; text-shadow: none !important; }
-main h1, main h2 { text-shadow: none !important; }
-main h1[class*='text-3xl'], main h1[class*='text-4xl'] { line-height: 1.35; }
-main h1 span[class*='text-gradient'], main h2 span[class*='text-gradient'] { text-shadow: none !important; }
-
-/* 4) Legacy neon corner brackets & scan beams → hidden */
-main span[class*='pointer-events-none'][class*='absolute'][class*='border-l-2'],
-main span[class*='pointer-events-none'][class*='absolute'][class*='border-r-2'],
-main span[class*='pointer-events-none'][class*='absolute'][class*='border-t-2'],
-main span[class*='pointer-events-none'][class*='absolute'][class*='border-b-2'],
-main div[class*='pointer-events-none'][class*='absolute'][class*='border-l-2'],
-main div[class*='pointer-events-none'][class*='absolute'][class*='border-t-2'] { display: none !important; }
-
-/* 5) Legacy glows → calmer ORBIT shadows */
-main [class*='shadow-[0_0_'] { box-shadow: 0 18px 44px -28px rgba(0, 0, 0, 0.9) !important; }
-main [class*='drop-shadow-[0_0_'] { filter: none !important; }
-main [class*='blur-[']:not([class*='backdrop-blur']) { display: none !important; }
-
-/* 6) Legacy Market float blob */
-main .mkt-float { display: none !important; }
-
-/* 7) WarLiveMap 3D plane (desktop only) */
-.nx-live-plane {
-  transform: perspective(1400px) rotateX(calc(9deg + var(--rx, 0deg))) rotateY(var(--ry, 0deg)) scale(0.96);
-  transform-style: preserve-3d;
-  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
-}
-.nx-live-wrap:fullscreen { background: #04060f; overflow: auto; padding: 1rem; }
-.nx-live-wrap:fullscreen .nx-live-stage { min-height: calc(100vh - 250px); }
-@media (max-width: 768px), (prefers-reduced-motion: reduce) {
-  .nx-live-plane { transform: none !important; }
-}
-
-/* 8) Print helper */
-@media print { .no-print { display: none !important; } }
-
-@media (max-width: 768px) {
-  body {
-    background-attachment: scroll;
-    background-image:
-      radial-gradient(680px 380px at 50% -8%, rgba(56, 132, 248, 0.14), transparent 62%),
-      radial-gradient(520px 340px at 100% 22%, rgba(129, 140, 248, 0.07), transparent 62%);
-  }
-
-  /* Backdrop blur is the #1 scroll-jank source on phones — drop it entirely. */
-  *,
-  *::before,
-  *::after {
-    -webkit-backdrop-filter: none !important;
-    backdrop-filter: none !important;
-  }
-  :where(.glass, .glass-strong),
-  .nx-surface,
-  [class*='bg-[#070b18]'],
-  [class*='bg-[#0a0c08]'],
-  [class*='bg-[#0b0b1c]'],
-  [class*='bg-[#050810]'],
-  [class*='bg-[#060a16]'],
-  [class*='bg-[#0b0714]'] {
-    background-color: rgba(11, 17, 31, 0.96);
-    background-image: linear-gradient(180deg, rgba(19, 29, 52, 0.85), rgba(8, 12, 23, 0.97));
-  }
-
-  /* Decorative full-screen scene layers duplicated on many pages — off. */
-  main .pointer-events-none.fixed.inset-0 { display: none !important; }
-  .nx-page-enter { animation: none; }
-
-  /* Decorative looping animations are not worth the battery on phones. */
-  [class*='animate-']:not([class*='spin']) { animation: none !important; }
-  .nx-spot::after { display: none; }
-  .nx-scanbeam, .nx-card-scan, .nx-watermark { display: none; }
-  .skeleton::after { animation: none; }
-  .nxcd-sweep, .nxcd-shimmer, .nxcd-stripe, .nxcd-orbit, .nxcd-colon > span, .nxcd-dot { animation: none !important; }
-
-  /* Align wide legacy grids & long labels better inside phones */
-  main { font-size: 13.5px; }
-  main h1 { letter-spacing: -0.01em; }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
-  *, *::before, *::after {
-    animation-duration: 0.001ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.001ms !important;
-  }
-  .nx-page-enter { animation: none; }
-  .nx-spot::after { display: none; }
+  .nxcd-sweep,
+  .nxcd-shimmer,
+  .nxcd-stripe,
+  .nxcd-orbit,
+  .nxcd-colon > span,
+  .nxcd-dot { animation: none !important; }
 }
 
-/* Utility for optical RTL digits */
-.ltr { direction: ltr; unicode-bidi: isolate; }
-
-/* Leaflet surfaces */
-.leaflet-container { background: #05070f !important; font-family: inherit; }
-.hwm-tip {
-  background: rgba(6, 11, 21, 0.96) !important;
-  color: #fff !important;
-  border: 1px solid rgba(251, 191, 36, 0.35) !important;
-  border-radius: 10px !important;
-  box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.85) !important;
-  padding: 6px 10px !important;
-}
-.hwm-tip::before { display: none; }
-.leaflet-bar a, .leaflet-bar a:hover {
-  background-color: #0b1223 !important;
-  color: #e2e8f0 !important;
-  border-color: rgba(255, 255, 255, 0.08) !important;
-}
-.leaflet-bar a:hover { background-color: #142038 !important; }
-.leaflet-control-attribution { background: rgba(5, 7, 14, 0.7) !important; color: #64748b !important; }
-.leaflet-control-attribution a { color: #94a3b8 !important; }

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
 import { ScrollText, Image as ImageIcon, X, Trash2, Stamp, Landmark } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { notifyEvent } from '../lib/notify';
@@ -68,7 +69,7 @@ export default function Statements() {
     const { data, error } = await supabase.rpc('send_statement', {
       p_photo_url: photoUrl,
       p_title: title.trim(),
-      p_body: body.trim()
+      p_body: body.trim(),
     });
     setBusy(false);
     if (error) return flash('❌ ' + error.message);
@@ -104,29 +105,57 @@ export default function Statements() {
 
   return (
     <div className="relative min-h-screen overflow-hidden px-4 pb-16 pt-24">
+      <style>{`
+        @keyframes gridFloor { to { background-position: 0 44px; } }
+        @keyframes blinkDot { 0%,100% { opacity: 1; } 50% { opacity: .2; } }
+        @keyframes glitch {
+          0%, 91%, 100% { text-shadow: 0 0 26px rgba(34,211,238,.45); transform: none; }
+          92% { text-shadow: -2px 0 #e879f9, 2px 0 #22d3ee; transform: translateX(1px); }
+          94% { text-shadow: 2px 0 #e879f9, -2px 0 #22d3ee; transform: translateX(-1px); }
+          96% { text-shadow: 0 0 26px rgba(34,211,238,.45); transform: none; }
+        }
+      `}</style>
 
       {/* صحنه */}
+      <div className="pointer-events-none fixed inset-0">
+        <div
+          className="absolute inset-x-0 bottom-0 h-[42vh]"
+          style={{ maskImage: 'linear-gradient(to top, black 15%, transparent 92%)', WebkitMaskImage: 'linear-gradient(to top, black 15%, transparent 92%)' }}
+        >
+          <div
+            className="absolute inset-0 opacity-[0.16]"
+            style={{
+              backgroundImage: 'linear-gradient(rgba(34,211,238,.5) 1px, transparent 1px), linear-gradient(90deg, rgba(34,211,238,.5) 1px, transparent 1px)',
+              backgroundSize: '44px 44px',
+              transform: 'perspective(700px) rotateX(56deg) scale(1.25)',
+              transformOrigin: 'bottom',
+              animation: 'gridFloor 2.2s linear infinite',
+            }}
+          />
+        </div>
+        <div className="absolute -top-40 left-1/2 h-[380px] w-[760px] -translate-x-1/2 rounded-full bg-amber-500/10 blur-[130px]" />
+      </div>
 
       {/* Toast */}
-      <>
+      <AnimatePresence>
         {notice && (
           <div className="pointer-events-none fixed left-0 right-0 top-24 z-[70] flex justify-center px-4">
-            <div className={cn('border bg-slate-950/95 px-5 py-2.5 text-sm text-white shadow-[0_0_25px_rgba(34,211,238,0.3)]', CLIP_SM)}>
+            <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }} className={cn('border bg-slate-950/95 px-5 py-2.5 text-sm text-white shadow-[0_0_25px_rgba(34,211,238,0.3)]', CLIP_SM)}>
               {notice}
-            </div>
+            </motion.div>
           </div>
         )}
-      </>
+      </AnimatePresence>
 
       <div className="relative mx-auto max-w-5xl">
         {/* هدر HUD */}
         <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="flex items-center gap-2 font-display text-[9px] uppercase tracking-[0.35em] text-amber-400/70">
-              <span className="h-1.5 w-1.5 rounded-full bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.9)]" />
+              <span className="h-1.5 w-1.5 rounded-full bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.9)]" style={{ animation: 'blinkDot 1.6s infinite' }} />
               UN Assembly // Official Statements
             </p>
-            <h1 className="mt-2 font-display text-3xl font-black tracking-[0.1em] text-white md:text-5xl">
+            <h1 className="mt-2 font-display text-3xl font-black tracking-[0.1em] text-white md:text-5xl" style={{ animation: 'glitch 4s infinite' }}>
               بیانیه‌های <span className="text-gradient">رسمی</span>
             </h1>
             <p className="mt-3 text-sm text-slate-500">فقط بیانیه رسمی با فرمت ثابت — اینجا چت و گفتگو نیست. 📜</p>
@@ -154,9 +183,13 @@ export default function Statements() {
         ) : (
           <div className="space-y-6">
             {statements.map((s, i) => (
-              <article
+              <motion.article
                 key={s.id}
-                className={cn('group relative border border-amber-400/25 bg-[#070b18]/90 p-6 backdrop-blur-xl transition-colors hover:border-amber-400/45', CLIP)} >
+                initial={{ opacity: 0, y: 24 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: i * 0.05 }}
+                className={cn('group relative border border-amber-400/25 bg-[#070b18]/90 p-6 backdrop-blur-xl transition-colors hover:border-amber-400/45', CLIP)}
+              >
                 <span className="pointer-events-none absolute left-2 top-2 h-4 w-4 border-l-2 border-t-2 border-amber-400/50" />
                 <span className="pointer-events-none absolute bottom-2 right-2 h-4 w-4 border-b-2 border-r-2 border-amber-400/50" />
 
@@ -197,22 +230,31 @@ export default function Statements() {
                     <Landmark size={11} /> Official // Nexus Arena
                   </span>
                 </div>
-              </article>
+              </motion.article>
             ))}
           </div>
         )}
       </div>
 
       {/* ─────────── مودال صدور بیانیه ─────────── */}
-      <>
+      <AnimatePresence>
         {showForm && (
-          <div
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
             className="fixed inset-0 z-[15000] grid place-items-center bg-black/60 px-4 backdrop-blur-[3px]"
-            onClick={() => setShowForm(false)} >
-            <div
+            onClick={() => setShowForm(false)}
+          >
+            <motion.div
+              initial={{ opacity: 0, rotateX: -70, scale: 0.9, y: 30 }}
+              animate={{ opacity: 1, rotateX: 0, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.92, y: 20 }}
+              transition={{ type: 'spring', stiffness: 240, damping: 22 }}
               style={{ transformPerspective: 1200, transformOrigin: 'top center' }}
               onClick={(e) => e.stopPropagation()}
-              className={cn('relative max-h-[90vh] w-full max-w-lg overflow-y-auto border border-amber-400/40 bg-[#070b18]/95 p-6 backdrop-blur-2xl', CLIP)} >
+              className={cn('relative max-h-[90vh] w-full max-w-lg overflow-y-auto border border-amber-400/40 bg-[#070b18]/95 p-6 backdrop-blur-2xl', CLIP)}
+            >
               <span className="pointer-events-none absolute left-2 top-2 h-4 w-4 border-l-2 border-t-2 border-amber-400/60" />
               <div className="flex items-center justify-between border-b border-white/10 pb-3">
                 <p className="flex items-center gap-2 font-display text-[10px] uppercase tracking-[0.3em] text-amber-300">
@@ -265,10 +307,10 @@ export default function Statements() {
               >
                 {busy ? '⏳ در حال انتشار...' : (<><Stamp size={14} /> انتشار بیانیه رسمی</>)}
               </button>
-            </div>
-          </div>
+            </motion.div>
+          </motion.div>
         )}
-      </>
+      </AnimatePresence>
     </div>
   );
 }

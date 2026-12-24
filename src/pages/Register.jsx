@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { motion } from 'framer-motion';
 import {
   User, Mail, Lock, KeyRound, Eye, EyeOff, ShieldCheck, ScrollText,
-  HeartHandshake, UserX, Scale, Swords, LockKeyhole, ShieldAlert
+  HeartHandshake, UserX, Scale, Swords, LockKeyhole, ShieldAlert,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useSeason } from '../context/SeasonContext';
@@ -28,8 +29,11 @@ const RULES = [
 ];
 
 const Spinner = () => (
-  <span
-    className="inline-block h-4 w-4 rounded-full border-2 border-slate-950 border-t-transparent" />
+  <motion.span
+    animate={{ rotate: 360 }}
+    transition={{ repeat: Infinity, duration: 0.8, ease: 'linear' }}
+    className="inline-block h-4 w-4 rounded-full border-2 border-slate-950 border-t-transparent"
+  />
 );
 
 /* ─────────── Register v7 — Holographic Gate + Mission Briefing ─────────── */
@@ -79,15 +83,54 @@ export default function Register() {
 
   return (
     <div className="relative min-h-screen overflow-hidden px-4 py-16">
+      <style>{`
+        @keyframes gridFloor { to { background-position: 0 44px; } }
+        @keyframes blinkDot { 0%,100% { opacity: 1; } 50% { opacity: .2; } }
+        @keyframes scanY { 0% { top: -10%; } 100% { top: 110%; } }
+        @keyframes glitch {
+          0%, 91%, 100% { text-shadow: 0 0 26px rgba(232,121,249,.45); transform: none; }
+          92% { text-shadow: -2px 0 #22d3ee, 2px 0 #e879f9; transform: translateX(1px); }
+          94% { text-shadow: 2px 0 #22d3ee, -2px 0 #e879f9; transform: translateX(-1px); }
+          96% { text-shadow: 0 0 26px rgba(232,121,249,.45); transform: none; }
+        }
+      `}</style>
 
       {/* ─────────── صحنه: کف گرید سه‌بعدی + هاله‌ها ─────────── */}
+      <div className="pointer-events-none fixed inset-0">
+        <div
+          className="absolute inset-x-0 bottom-0 h-[46vh]"
+          style={{
+            maskImage: 'linear-gradient(to top, black 15%, transparent 92%)',
+            WebkitMaskImage: 'linear-gradient(to top, black 15%, transparent 92%)',
+          }}
+        >
+          <div
+            className="absolute inset-0 opacity-20"
+            style={{
+              backgroundImage:
+                'linear-gradient(rgba(232,121,249,.5) 1px, transparent 1px), linear-gradient(90deg, rgba(34,211,238,.5) 1px, transparent 1px)',
+              backgroundSize: '44px 44px',
+              transform: 'perspective(700px) rotateX(56deg) scale(1.25)',
+              transformOrigin: 'bottom',
+              animation: 'gridFloor 2.2s linear infinite',
+            }}
+          />
+          <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-fuchsia-400/15 to-transparent" />
+        </div>
+        <div className="absolute -top-40 left-1/2 h-[420px] w-[820px] -translate-x-1/2 rounded-full bg-fuchsia-600/10 blur-[130px]" />
+        <div className="absolute bottom-10 left-10 h-64 w-64 rounded-full bg-cyan-500/10 blur-[100px]" />
+      </div>
 
       <div className="relative mx-auto grid w-full max-w-5xl items-start gap-8 lg:grid-cols-2">
         {/* ─────────── دروازه ثبت‌نام ─────────── */}
-        <div
-          className={cn('relative border border-fuchsia-400/25 bg-[#070b18]/85 p-8 backdrop-blur-2xl', CLIP)} >
+        <motion.div
+          initial={{ opacity: 0, y: 34 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+          className={cn('relative border border-fuchsia-400/25 bg-[#070b18]/85 p-8 backdrop-blur-2xl', CLIP)}
+        >
           {/* خط اسکن */}
-          <div className="pointer-events-none absolute left-0 right-0 h-px bg-gradient-to-r from-transparent via-fuchsia-400/50 to-transparent" />
+          <div className="pointer-events-none absolute left-0 right-0 h-px bg-gradient-to-r from-transparent via-fuchsia-400/50 to-transparent" style={{ animation: 'scanY 4s linear infinite' }} />
           {/* براکت‌های گوشه */}
           <span className="pointer-events-none absolute left-2 top-2 h-4 w-4 border-l-2 border-t-2 border-fuchsia-400/60" />
           <span className="pointer-events-none absolute bottom-2 right-2 h-4 w-4 border-b-2 border-r-2 border-cyan-400/60" />
@@ -95,7 +138,7 @@ export default function Register() {
           {/* نوار وضعیت */}
           <div className="mb-7 flex items-center justify-between border-b border-white/10 pb-3 font-display text-[9px] uppercase tracking-[0.3em] text-slate-500">
             <span className="flex items-center gap-2">
-              <span className="h-1.5 w-1.5 rounded-full bg-fuchsia-400 shadow-[0_0_8px_rgba(232,121,249,0.9)]" />
+              <span className="h-1.5 w-1.5 rounded-full bg-fuchsia-400 shadow-[0_0_8px_rgba(232,121,249,0.9)]" style={{ animation: 'blinkDot 1.6s infinite' }} />
               کانال پذیرش
             </span>
             <span>شناسه نکسوس // جدید</span>
@@ -103,21 +146,24 @@ export default function Register() {
 
           {/* عنوان گلیچ */}
           <div className="mb-7 text-center">
-            <h1 className="font-display text-3xl font-black tracking-[0.12em] text-white">
+            <h1 className="font-display text-3xl font-black tracking-[0.12em] text-white" style={{ animation: 'glitch 4s infinite' }}>
               عضویت در <span className="text-gradient">آرنا</span>
             </h1>
             <p className="mt-2 text-xs text-slate-500">به ۲.۴ میلیون بازیکن آرنا بپیوند!</p>
           </div>
 
           {/* خطا با shake */}
-          <div
-            key={shakeKey} >
+          <motion.div
+            key={shakeKey}
+            animate={error ? { x: [0, -12, 12, -8, 8, 0] } : { x: 0 }}
+            transition={{ duration: 0.4 }}
+          >
             {error && (
               <div className={cn('mb-4 border border-rose-500/40 bg-rose-500/10 px-4 py-2.5 text-xs text-rose-300', CLIP_SM)}>
                 ⚠ {error}
               </div>
             )}
-          </div>
+          </motion.div>
 
           {registrationClosed ? (
             <div className="space-y-4 py-2 text-center">
@@ -211,7 +257,7 @@ export default function Register() {
 
             {/* نوار قدرت رمز — نئونی */}
             {form.password && (
-              <div className="space-y-1.5">
+              <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} className="space-y-1.5">
                 <div className="flex gap-1.5">
                   {Array.from({ length: 5 }).map((_, i) => (
                     <div
@@ -226,7 +272,7 @@ export default function Register() {
                 <p className="text-[11px] text-slate-500">
                   قدرت رمز: <span className={cn('font-bold', strengthText[score])}>{strengthLabels[score]}</span>
                 </p>
-              </div>
+              </motion.div>
             )}
 
             <div>
@@ -263,16 +309,18 @@ export default function Register() {
               قوانین آرنا و سیاست Fair-Play رو می‌پذیرم.
             </label>
 
-            <button
+            <motion.button
+              whileTap={{ scale: 0.97 }}
               type="submit"
               disabled={loading}
               className={cn(
                 'flex w-full items-center justify-center gap-2 bg-gradient-to-r from-fuchsia-500 to-cyan-400 py-3.5 font-display text-xs font-black uppercase tracking-[0.3em] text-slate-950 shadow-[0_0_30px_rgba(232,121,249,0.35)] transition-all hover:shadow-[0_0_45px_rgba(232,121,249,0.55)] disabled:opacity-50',
                 CLIP_SM
-              )} >
+              )}
+            >
               {loading ? <Spinner /> : <ShieldCheck size={15} />}
               {loading ? 'در حال ساخت حساب…' : 'همین حالا عضو شو'}
-            </button>
+            </motion.button>
           </form>
 
           <p className="mt-5 text-center text-xs text-slate-500">
@@ -283,11 +331,15 @@ export default function Register() {
           </p>
           </>
           )}
-        </div>
+        </motion.div>
 
         {/* ─────────── پنل بریفینگ قوانین ─────────── */}
-        <div
-          className={cn('relative border border-cyan-400/25 bg-[#070b18]/85 p-7 backdrop-blur-2xl', CLIP)} >
+        <motion.div
+          initial={{ opacity: 0, y: 34 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.6, delay: 0.15 }}
+          className={cn('relative border border-cyan-400/25 bg-[#070b18]/85 p-7 backdrop-blur-2xl', CLIP)}
+        >
           <span className="pointer-events-none absolute right-2 top-2 h-4 w-4 border-r-2 border-t-2 border-cyan-400/60" />
           <span className="pointer-events-none absolute bottom-2 left-2 h-4 w-4 border-b-2 border-l-2 border-fuchsia-400/60" />
 
@@ -303,10 +355,16 @@ export default function Register() {
 
           <div className="space-y-3">
             {RULES.map((r, i) => (
-              <div
+              <motion.div
                 key={r.title}
+                initial={{ opacity: 0, x: 20 }}
+                whileInView={{ opacity: 1, x: 0 }}
+                viewport={{ once: true }}
+                transition={{ delay: i * 0.08 }}
+                whileHover={{ x: -4 }}
                 className="group relative flex items-center gap-4 overflow-hidden border border-white/5 bg-white/5 p-4 transition-colors hover:border-cyan-400/30 hover:bg-white/10"
-                style={{ clipPath: 'polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px))' }} >
+                style={{ clipPath: 'polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px))' }}
+              >
                 <span className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-cyan-400/70 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
                 <span className="font-display text-[10px] font-black text-cyan-400 drop-shadow-[0_0_8px_rgba(34,211,238,0.6)]">
                   ۰{i + 1}
@@ -318,14 +376,14 @@ export default function Register() {
                   <p className="text-sm font-bold text-white">{r.title}</p>
                   <p className="mt-0.5 text-[11px] leading-5 text-slate-400">{r.desc}</p>
                 </div>
-              </div>
+              </motion.div>
             ))}
           </div>
 
           <div className={cn('mt-6 border border-amber-400/25 bg-amber-400/5 p-3 text-center text-[10px] text-amber-300/80', CLIP_SM)}>
             ⚡ ثبت‌نام به‌معنی پذیرش همه‌ی قوانین بالاست
           </div>
-        </div>
+        </motion.div>
       </div>
     </div>
   );

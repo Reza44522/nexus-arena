@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { motion } from 'framer-motion';
 import { Clock, LockKeyhole, LogOut, ShieldAlert, Hourglass } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useSeason } from '../context/SeasonContext';
@@ -31,15 +32,17 @@ export default function SeasonAccessGate() {
   const waiting = status === 'waiting';
   const tone = waiting
     ? {
-        border: 'border-amber-500/30',
-        bg: 'from-amber-500/15 to-orange-500/5',
+        border: 'border-amber-500/40',
+        bg: 'from-amber-500/20 to-orange-500/10',
         text: 'text-amber-200',
+        glow: 'rgba(245,158,11,0.35)',
         bar: 'bg-[repeating-linear-gradient(45deg,#f59e0b_0,#f59e0b_12px,#78350f_12px,#78350f_24px)]',
       }
     : {
-        border: 'border-rose-500/30',
-        bg: 'from-rose-500/15 to-fuchsia-500/5',
+        border: 'border-rose-500/40',
+        bg: 'from-rose-500/20 to-fuchsia-500/10',
         text: 'text-rose-200',
+        glow: 'rgba(244,63,94,0.35)',
         bar: 'bg-[repeating-linear-gradient(45deg,#f43f5e_0,#f43f5e_12px,#7f1d1d_12px,#7f1d1d_24px)]',
       };
 
@@ -52,16 +55,24 @@ export default function SeasonAccessGate() {
         : 'ورود بازیکنان در حال حاضر بسته است';
 
   return (
-    <div className="fixed inset-0 z-[19000] overflow-y-auto bg-[#05070e]">
-      <div className={cn('fixed inset-x-0 top-0 z-10 h-1.5', tone.bar)} />
-
+    <div className="fixed inset-0 z-[19000] overflow-y-auto bg-[#050510]">
+      <style>{`@keyframes season-stripe { to { background-position: 24px 0; } }`}</style>
+      <div className={cn('fixed inset-x-0 top-0 z-10 h-1.5 animate-[season-stripe_1s_linear_infinite]', tone.bar)} />
+      <div className="pointer-events-none fixed inset-0 bg-[radial-gradient(circle_at_20%_10%,rgba(34,211,238,0.10),transparent_50%),radial-gradient(circle_at_80%_90%,rgba(232,121,249,0.10),transparent_50%)]" />
 
       <div className={cn('relative mx-auto flex min-h-full w-full flex-col items-center justify-center gap-5 px-4 py-10', waiting ? 'max-w-3xl' : 'max-w-lg')}>
-        <div className={cn('grid h-20 w-20 place-items-center rounded-3xl border bg-gradient-to-br', tone.border, tone.bg)}>
-          {waiting ? <Hourglass className={cn('h-9 w-9', tone.text)} /> : status === 'ended' ? <Clock className={cn('h-9 w-9', tone.text)} /> : <LockKeyhole className={cn('h-9 w-9', tone.text)} />}
+        <div className="relative h-24 w-24">
+          <motion.span
+            animate={{ scale: [1, 1.5], opacity: [0.4, 0] }}
+            transition={{ duration: 1.6, repeat: Infinity }}
+            className={cn('absolute inset-0 rounded-full', waiting ? 'bg-amber-500/30' : 'bg-rose-500/30')}
+          />
+          <div className={cn('relative grid h-24 w-24 place-items-center rounded-3xl border-2 bg-gradient-to-br', tone.border, tone.bg)} style={{ boxShadow: `0 0 60px ${tone.glow}` }}>
+            {waiting ? <Hourglass className={cn('h-10 w-10', tone.text)} /> : status === 'ended' ? <Clock className={cn('h-10 w-10', tone.text)} /> : <LockKeyhole className={cn('h-10 w-10', tone.text)} />}
+          </div>
         </div>
 
-        <div className="flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-[10px] font-bold text-slate-300">
+        <div className="flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-[10px] font-bold text-slate-300">
           <ShieldAlert size={12} className={tone.text} />
           وضعیت سیزن: <span className={tone.text}>{statusLabel}</span>
         </div>
@@ -71,7 +82,7 @@ export default function SeasonAccessGate() {
         {waiting ? (
           <>
             <SeasonCountdown variant="hero" showHeader={false} />
-            <div className="w-full rounded-2xl border border-white/10 bg-white/[0.03] p-4 text-center text-xs leading-6 text-slate-300">
+            <div className="w-full rounded-2xl border border-white/10 bg-white/5 p-4 text-center text-xs leading-6 text-slate-300">
               ثبت‌نام: <b className={registrationAllowed ? 'text-emerald-300' : 'text-rose-300'}>{registrationAllowed ? 'باز' : 'بسته'}</b>
               {' • '}
               ورود: <b className={loginAllowed ? 'text-emerald-300' : 'text-rose-300'}>{loginAllowed ? 'باز' : 'بسته'}</b>
@@ -81,7 +92,7 @@ export default function SeasonAccessGate() {
           </>
         ) : (
           <>
-            <div className="w-full rounded-2xl border border-white/10 bg-white/[0.03] p-4 text-center">
+            <div className="w-full rounded-2xl border border-white/10 bg-white/5 p-4 text-center">
               <p className={cn('text-sm font-bold leading-7', tone.text)}>{closedMessage}</p>
               {status === 'ended' && season.ends_at && (
                 <p className="mt-2 text-[11px] text-slate-400">⏹ پایان سیزن: {formatJalali(season.ends_at)}</p>
@@ -95,7 +106,7 @@ export default function SeasonAccessGate() {
 
         <button
           onClick={logout}
-          className="flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.04] px-4 py-2 text-[11px] font-bold text-slate-400 transition hover:border-rose-400/35 hover:bg-rose-500/10 hover:text-rose-300"
+          className="flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-[11px] font-bold text-slate-400 transition hover:border-rose-400/40 hover:bg-rose-500/10 hover:text-rose-300"
         >
           <LogOut size={13} />
           خروج از حساب
@@ -107,9 +118,12 @@ export default function SeasonAccessGate() {
 
 function Splash() {
   return (
-    <div className="fixed inset-0 z-[19000] grid place-items-center bg-[#05070e]">
-      <div className="grid h-16 w-16 place-items-center rounded-2xl bg-gradient-to-br from-cyan-400 to-indigo-500 font-display text-2xl font-black text-slate-950">
-        N
+    <div className="fixed inset-0 z-[19000] grid place-items-center bg-[#050510]">
+      <div className="relative">
+        <span className="absolute inset-0 animate-ping rounded-2xl bg-cyan-400/20" />
+        <div className="relative grid h-16 w-16 place-items-center rounded-2xl bg-gradient-to-br from-cyan-400 to-fuchsia-500 font-display text-2xl font-black text-slate-950 shadow-[0_0_60px_rgba(34,211,238,0.5)]">
+          N
+        </div>
       </div>
     </div>
   );

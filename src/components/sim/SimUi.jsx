@@ -1,12 +1,14 @@
 /* اجزای رابط کاربری مشترک شبیه‌ساز کشور — هم‌سبک با طراحی نئونی NEXUS ARENA */
+import { motion } from 'framer-motion';
 import { cn } from '../../utils/cn';
 
 export const CLIP = '[clip-path:polygon(0_0,calc(100%-22px)_0,100%_22px,100%_100%,22px_100%,0_calc(100%-22px))]';
 export const CLIP_SM = '[clip-path:polygon(0_0,calc(100%-12px)_0,100%_12px,100%_100%,12px_100%,0_calc(100%-12px))]';
 export const SHIMMER = {
   backgroundImage: 'linear-gradient(110deg, rgba(255,255,255,0) 35%, rgba(255,255,255,.28) 50%, rgba(255,255,255,0) 65%)',
-  backgroundSize: '200% 100%'
-  };
+  backgroundSize: '200% 100%',
+  animation: 'simShimmer 2.6s linear infinite',
+};
 
 export const ACCENTS = {
   amber: { border: 'border-amber-400/30', text: 'text-amber-300', soft: 'bg-amber-400/10', bar: 'from-amber-400 to-orange-500', glow: 'shadow-[0_0_24px_rgba(251,191,36,0.16)]' },
@@ -15,7 +17,7 @@ export const ACCENTS = {
   red: { border: 'border-red-400/30', text: 'text-red-300', soft: 'bg-red-400/10', bar: 'from-red-500 to-rose-400', glow: 'shadow-[0_0_24px_rgba(248,113,113,0.16)]' },
   blue: { border: 'border-blue-400/30', text: 'text-blue-300', soft: 'bg-blue-400/10', bar: 'from-blue-500 to-cyan-400', glow: 'shadow-[0_0_24px_rgba(59,130,246,0.16)]' },
   fuchsia: { border: 'border-fuchsia-400/30', text: 'text-fuchsia-300', soft: 'bg-fuchsia-400/10', bar: 'from-fuchsia-500 to-purple-500', glow: 'shadow-[0_0_24px_rgba(232,121,249,0.16)]' },
-  slate: { border: 'border-white/10', text: 'text-slate-300', soft: 'bg-white/5', bar: 'from-slate-400 to-slate-500', glow: '' }
+  slate: { border: 'border-white/10', text: 'text-slate-300', soft: 'bg-white/5', bar: 'from-slate-400 to-slate-500', glow: '' },
 };
 
 const BTN = {
@@ -25,14 +27,17 @@ const BTN = {
   red: 'bg-gradient-to-r from-red-500 to-rose-500 text-white',
   blue: 'bg-gradient-to-r from-blue-500 to-cyan-400 text-slate-950',
   fuchsia: 'bg-gradient-to-r from-fuchsia-500 to-purple-500 text-white',
-  ghost: 'border border-white/15 bg-white/5 text-slate-200 hover:bg-white/10'
+  ghost: 'border border-white/15 bg-white/5 text-slate-200 hover:bg-white/10',
 };
 
 export function SimCard({ title, icon: Icon, accent = 'amber', right, className, bodyClass, children }) {
   const a = ACCENTS[accent] || ACCENTS.amber;
   return (
-    <section
-      className={cn('relative border bg-[#0a0c08]/85 p-4 backdrop-blur-xl sm:p-5', a.border, CLIP, className)} >
+    <motion.section
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      className={cn('relative border bg-[#0a0c08]/85 p-4 backdrop-blur-xl sm:p-5', a.border, CLIP, className)}
+    >
       {(title || right) && (
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           {title ? (
@@ -44,7 +49,7 @@ export function SimCard({ title, icon: Icon, accent = 'amber', right, className,
         </div>
       )}
       <div className={bodyClass}>{children}</div>
-    </section>
+    </motion.section>
   );
 }
 

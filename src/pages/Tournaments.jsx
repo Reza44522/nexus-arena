@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { motion, AnimatePresence } from 'framer-motion';
 import { Trophy, Users, Coins, Swords, CalendarClock, Radio, UserPlus, X, CheckCircle2, LogIn } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
@@ -24,7 +25,7 @@ const BRACKETS = { single: 'تک‌حذفی', double: 'دوحذفی', groups: '�
 const STATUS_META = {
   upcoming: { label: 'پیش‌رو', cls: 'border-cyan-400/40 bg-cyan-400/10 text-cyan-300' },
   live: { label: 'زنده', cls: 'border-red-400/40 bg-red-400/10 text-red-300' },
-  completed: { label: 'پایان‌یافته', cls: 'border-emerald-400/40 bg-emerald-400/10 text-emerald-300' }
+  completed: { label: 'پایان‌یافته', cls: 'border-emerald-400/40 bg-emerald-400/10 text-emerald-300' },
 };
 
 const FILTERS = [
@@ -92,7 +93,7 @@ export default function Tournaments() {
     setBusy(true);
     const { data, error } = await supabase.rpc('register_for_tournament', {
       p_tournament_id: modal.id,
-      p_team_name: teamName.trim()
+      p_team_name: teamName.trim(),
     });
     setBusy(false);
     if (error) return flash('err', '❌ ' + error.message);
@@ -124,35 +125,69 @@ export default function Tournaments() {
       d: Math.floor(diff / 86400000),
       h: Math.floor((diff % 86400000) / 3600000),
       m: Math.floor((diff % 3600000) / 60000),
-      s: Math.floor((diff % 60000) / 1000)
+      s: Math.floor((diff % 60000) / 1000),
     };
   };
 
   return (
     <div className="relative min-h-screen overflow-hidden px-4 pb-16 pt-24">
+      <style>{`
+        @keyframes gridFloor { to { background-position: 0 44px; } }
+        @keyframes blinkDot { 0%,100% { opacity: 1; } 50% { opacity: .2; } }
+        @keyframes scanY { 0% { top: -10%; } 100% { top: 110%; } }
+        @keyframes shimmer { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+        @keyframes glitch {
+          0%, 91%, 100% { text-shadow: 0 0 26px rgba(34,211,238,.45); transform: none; }
+          92% { text-shadow: -2px 0 #e879f9, 2px 0 #22d3ee; transform: translateX(1px); }
+          94% { text-shadow: 2px 0 #e879f9, -2px 0 #22d3ee; transform: translateX(-1px); }
+          96% { text-shadow: 0 0 26px rgba(34,211,238,.45); transform: none; }
+        }
+      `}</style>
 
       {/* ─────────── صحنه ─────────── */}
+      <div className="pointer-events-none fixed inset-0">
+        <div
+          className="absolute inset-x-0 bottom-0 h-[42vh]"
+          style={{ maskImage: 'linear-gradient(to top, black 15%, transparent 92%)', WebkitMaskImage: 'linear-gradient(to top, black 15%, transparent 92%)' }}
+        >
+          <div
+            className="absolute inset-0 opacity-[0.16]"
+            style={{
+              backgroundImage: 'linear-gradient(rgba(251,191,36,.35) 1px, transparent 1px), linear-gradient(90deg, rgba(34,211,238,.5) 1px, transparent 1px)',
+              backgroundSize: '44px 44px',
+              transform: 'perspective(700px) rotateX(56deg) scale(1.25)',
+              transformOrigin: 'bottom',
+              animation: 'gridFloor 2.2s linear infinite',
+            }}
+          />
+        </div>
+        <div className="absolute -top-40 left-1/2 h-[380px] w-[760px] -translate-x-1/2 rounded-full bg-amber-500/10 blur-[130px]" />
+      </div>
 
       {/* Toast */}
-      <>
+      <AnimatePresence>
         {notice && (
           <div className="pointer-events-none fixed left-0 right-0 top-24 z-[70] flex justify-center px-4">
-            <div
-              className={cn('border bg-slate-950/95 px-5 py-2.5 text-sm text-white shadow-[0_0_25px_rgba(34,211,238,0.3)]', CLIP_SM, notice.t === 'ok' ? 'border-emerald-400/40' : 'border-red-400/40')} >
+            <motion.div
+              initial={{ opacity: 0, y: -20 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -20 }}
+              className={cn('border bg-slate-950/95 px-5 py-2.5 text-sm text-white shadow-[0_0_25px_rgba(34,211,238,0.3)]', CLIP_SM, notice.t === 'ok' ? 'border-emerald-400/40' : 'border-red-400/40')}
+            >
               {notice.m}
-            </div>
+            </motion.div>
           </div>
         )}
-      </>
+      </AnimatePresence>
 
       <div className="relative mx-auto max-w-7xl">
         {/* ─────────── هدر HUD ─────────── */}
         <div className="mb-8 text-center">
           <p className="flex items-center justify-center gap-2 font-display text-[9px] uppercase tracking-[0.35em] text-amber-400/80">
-            <span className="h-1.5 w-1.5 rounded-full bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.9)]" />
+            <span className="h-1.5 w-1.5 rounded-full bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.9)]" style={{ animation: 'blinkDot 1.6s infinite' }} />
             تورنمنت‌ها // آرنا
           </p>
-          <h1 className="mt-2 font-display text-3xl font-black tracking-[0.1em] text-white md:text-5xl">
+          <h1 className="mt-2 font-display text-3xl font-black tracking-[0.1em] text-white md:text-5xl" style={{ animation: 'glitch 4s infinite' }}>
             آرنای <span className="text-gradient-gold">تورنمنت‌ها</span>
           </h1>
           <p className="mt-3 text-sm text-slate-500">ثبت‌نام کن، بجنگ و جام قهرمانی را ببر — ظرفیت‌ها زنده پر می‌شوند!</p>
@@ -182,7 +217,7 @@ export default function Tournaments() {
           <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
             {[1, 2, 3].map((i) => (
               <div key={i} className="relative h-64 overflow-hidden rounded-md bg-white/5">
-                <span className="absolute inset-0" style={{ background: 'linear-gradient(90deg, transparent, rgba(34,211,238,.12), transparent)' }} />
+                <span className="absolute inset-0" style={{ animation: 'shimmer 1.4s infinite', background: 'linear-gradient(90deg, transparent, rgba(34,211,238,.12), transparent)' }} />
               </div>
             ))}
           </div>
@@ -202,12 +237,17 @@ export default function Tournaments() {
               const full = reg >= cap;
               const mine = myRegs[t.id];
               return (
-                <div
+                <motion.div
                   key={t.id}
-                  className={cn('group relative border border-white/10 bg-[#070b18]/85 p-5 backdrop-blur-xl transition-colors hover:border-amber-400/40 hover:shadow-[0_0_40px_rgba(251,191,36,0.15)]', CLIP)} >
+                  initial={{ opacity: 0, y: 24 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: i * 0.06 }}
+                  whileHover={{ y: -6 }}
+                  className={cn('group relative border border-white/10 bg-[#070b18]/85 p-5 backdrop-blur-xl transition-colors hover:border-amber-400/40 hover:shadow-[0_0_40px_rgba(251,191,36,0.15)]', CLIP)}
+                >
                   <span className="pointer-events-none absolute left-2 top-2 h-4 w-4 border-l-2 border-t-2 border-amber-400/40 opacity-0 transition-opacity group-hover:opacity-100" />
                   <span className="pointer-events-none absolute bottom-2 right-2 h-4 w-4 border-b-2 border-r-2 border-cyan-400/40 opacity-0 transition-opacity group-hover:opacity-100" />
-                  <div className="pointer-events-none absolute left-0 right-0 h-px bg-gradient-to-r from-transparent via-amber-400/40 to-transparent" />
+                  <div className="pointer-events-none absolute left-0 right-0 h-px bg-gradient-to-r from-transparent via-amber-400/40 to-transparent" style={{ animation: 'scanY 5s linear infinite' }} />
 
                   {/* سر کارت */}
                   <div className="flex items-start justify-between gap-3">
@@ -298,7 +338,7 @@ export default function Tournaments() {
                       </button>
                     )}
                   </div>
-                </div>
+                </motion.div>
               );
             })}
           </div>
@@ -306,21 +346,30 @@ export default function Tournaments() {
       </div>
 
       {/* ─────────── مودال ثبت‌نام سینمایی ─────────── */}
-      <>
+      <AnimatePresence>
         {modal && (
-          <div
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
             className="fixed inset-0 z-[15000] grid place-items-center bg-black/55 px-4 backdrop-blur-[3px]"
-            onClick={() => setModal(null)} >
-            <div
+            onClick={() => setModal(null)}
+          >
+            <motion.div
+              initial={{ opacity: 0, rotateX: -80, scale: 0.85, y: 34 }}
+              animate={{ opacity: 1, rotateX: 0, scale: 1, y: 0 }}
+              exit={{ opacity: 0, rotateX: -70, scale: 0.9 }}
+              transition={{ type: 'spring', stiffness: 240, damping: 20 }}
               style={{ transformPerspective: 1200, transformOrigin: 'top center' }}
               onClick={(e) => e.stopPropagation()}
-              className={cn('relative w-full max-w-md border border-amber-400/40 bg-[#070b18]/95 p-6 shadow-[0_0_70px_rgba(251,191,36,0.3)] backdrop-blur-2xl', CLIP)} >
+              className={cn('relative w-full max-w-md border border-amber-400/40 bg-[#070b18]/95 p-6 shadow-[0_0_70px_rgba(251,191,36,0.3)] backdrop-blur-2xl', CLIP)}
+            >
               <span className="pointer-events-none absolute left-2 top-2 h-4 w-4 border-l-2 border-t-2 border-amber-400/60" />
               <span className="pointer-events-none absolute bottom-2 right-2 h-4 w-4 border-b-2 border-r-2 border-cyan-400/60" />
 
               <div className="flex items-center justify-between border-b border-white/10 pb-3">
                 <p className="flex items-center gap-2 font-display text-[9px] uppercase tracking-[0.3em] text-amber-300">
-                  <span className="h-1.5 w-1.5 rounded-full bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.9)]" />
+                  <span className="h-1.5 w-1.5 rounded-full bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.9)]" style={{ animation: 'blinkDot 1.2s infinite' }} />
                   Enlist // Tournament
                 </p>
                 <button onClick={() => setModal(null)} className="grid h-7 w-7 place-items-center rounded-md text-slate-500 transition hover:bg-white/10 hover:text-white">
@@ -355,10 +404,10 @@ export default function Tournaments() {
               >
                 {busy ? '⏳ در حال ثبت...' : (<><Trophy size={14} /> رزرو جایگاه</>)}
               </button>
-            </div>
-          </div>
+            </motion.div>
+          </motion.div>
         )}
-      </>
+      </AnimatePresence>
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
+import { motion } from 'framer-motion';
 import { Banknote, ShoppingBag, Backpack, Check, Target } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
@@ -11,7 +12,7 @@ const TYPE_LABEL = {
   frame: { label: 'قاب آواتار', cls: 'border-cyan-400/40 bg-cyan-400/10 text-cyan-300' },
   title: { label: 'تایتل', cls: 'border-fuchsia-400/40 bg-fuchsia-400/10 text-fuchsia-300' },
   badge: { label: 'بج', cls: 'border-amber-400/40 bg-amber-400/10 text-amber-300' },
-  theme: { label: 'تم چت', cls: 'border-emerald-400/40 bg-emerald-400/10 text-emerald-300' }
+  theme: { label: 'تم چت', cls: 'border-emerald-400/40 bg-emerald-400/10 text-emerald-300' },
 };
 
 /* ✅ قیمت WD آیتم (از DB یا تبدیل خودکار) */
@@ -78,15 +79,22 @@ export default function Store() {
 
   return (
     <div className="relative min-h-screen overflow-hidden px-4 pb-16 pt-24">
+      <style>{`@keyframes gridFloor { to { background-position: 0 44px; } } @keyframes blinkDot { 0%,100% { opacity: 1; } 50% { opacity: .2; } } @keyframes scanY { 0% { top: -10%; } 100% { top: 110%; } } @keyframes shimmer { from { transform: translateX(-100%); } to { transform: translateX(100%); } } @keyframes glitch { 0%, 91%, 100% { text-shadow: 0 0 26px rgba(52,211,153,.45); transform: none; } 92% { text-shadow: -2px 0 #22d3ee, 2px 0 #34d399; transform: translateX(1px); } 94% { text-shadow: 2px 0 #22d3ee, -2px 0 #34d399; transform: translateX(-1px); } 96% { text-shadow: 0 0 26px rgba(52,211,153,.45); transform: none; } }`}</style>
 
       {/* صحنه */}
+      <div className="pointer-events-none fixed inset-0">
+        <div className="absolute inset-x-0 bottom-0 h-[42vh]" style={{ maskImage: 'linear-gradient(to top, black 15%, transparent 92%)', WebkitMaskImage: 'linear-gradient(to top, black 15%, transparent 92%)' }}>
+          <div className="absolute inset-0 opacity-[0.16]" style={{ backgroundImage: 'linear-gradient(rgba(52,211,153,.35) 1px, transparent 1px), linear-gradient(90deg, rgba(34,211,238,.5) 1px, transparent 1px)', backgroundSize: '44px 44px', transform: 'perspective(700px) rotateX(56deg) scale(1.25)', transformOrigin: 'bottom', animation: 'gridFloor 2.2s linear infinite' }} />
+        </div>
+        <div className="absolute -top-40 left-1/2 h-[380px] w-[760px] -translate-x-1/2 rounded-full bg-emerald-500/10 blur-[130px]" />
+      </div>
 
       {/* Toast */}
       {notice && (
         <div className="pointer-events-none fixed left-0 right-0 top-24 z-[70] flex justify-center px-4">
-          <div className={cn('border bg-slate-950/95 px-5 py-2.5 text-sm text-white shadow-[0_0_25px_rgba(52,211,153,0.3)]', CLIP_SM)}>
+          <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} className={cn('border bg-slate-950/95 px-5 py-2.5 text-sm text-white shadow-[0_0_25px_rgba(52,211,153,0.3)]', CLIP_SM)}>
             {notice}
-          </div>
+          </motion.div>
         </div>
       )}
 
@@ -94,20 +102,20 @@ export default function Store() {
         {/* هدر HUD */}
         <div className="mb-8 text-center">
           <p className="flex items-center justify-center gap-2 font-display text-[9px] uppercase tracking-[0.35em] text-emerald-400/80">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]" />
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]" style={{ animation: 'blinkDot 1.6s infinite' }} />
             فروشگاه // اقتصاد جنگ
           </p>
-          <h1 className="mt-2 font-display text-3xl font-black tracking-[0.1em] text-white md:text-5xl">
+          <h1 className="mt-2 font-display text-3xl font-black tracking-[0.1em] text-white md:text-5xl" style={{ animation: 'glitch 4s infinite' }}>
             زرادخانه <span className="text-gradient">نکسوس</span>
           </h1>
           <p className="mt-3 text-sm text-slate-500">همه خریدها فقط با دلار جنگ (WD) — از مالیات، بازار، ماموریت و جنگ WD دربیار!</p>
         </div>
 
         {/* موجودی WD */}
-        <div className={cn('relative mb-8 flex flex-wrap items-center gap-4 border border-emerald-400/30 bg-[#070b18]/85 p-5 backdrop-blur-xl', CLIP)}>
+        <motion.div initial={{ opacity: 0, y: -12 }} animate={{ opacity: 1, y: 0 }} className={cn('relative mb-8 flex flex-wrap items-center gap-4 border border-emerald-400/30 bg-[#070b18]/85 p-5 backdrop-blur-xl', CLIP)}>
           <span className="pointer-events-none absolute left-2 top-2 h-4 w-4 border-l-2 border-t-2 border-emerald-400/60" />
           <span className="pointer-events-none absolute bottom-2 right-2 h-4 w-4 border-b-2 border-r-2 border-cyan-400/60" />
-          <div className="pointer-events-none absolute left-0 right-0 h-px bg-gradient-to-r from-transparent via-emerald-400/50 to-transparent" />
+          <div className="pointer-events-none absolute left-0 right-0 h-px bg-gradient-to-r from-transparent via-emerald-400/50 to-transparent" style={{ animation: 'scanY 5s linear infinite' }} />
           <div className="relative">
             <span className="absolute inset-0 rounded-xl bg-emerald-400/30 blur-[10px]" />
             <div className={cn('relative grid h-14 w-14 place-items-center bg-gradient-to-br from-emerald-300 to-cyan-600 text-2xl shadow-lg', CLIP_SM)}>💵</div>
@@ -119,7 +127,7 @@ export default function Store() {
           <button onClick={() => (window.location.href = '/missions')} className={cn('flex items-center gap-2 border border-cyan-400/40 bg-cyan-400/10 px-4 py-2.5 text-xs font-bold text-cyan-300 transition hover:bg-cyan-400/20 hover:shadow-[0_0_18px_rgba(34,211,238,0.35)]', CLIP_SM)}>
             <Target size={14} /> برو WD دربیار!
           </button>
-        </div>
+        </motion.div>
 
         {/* تب‌ها */}
         <div className="mb-8 flex flex-wrap gap-2">
@@ -136,7 +144,7 @@ export default function Store() {
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {[1, 2, 3, 4].map((i) => (
               <div key={i} className="relative h-56 overflow-hidden rounded-md bg-white/5">
-                <span className="absolute inset-0" style={{ background: 'linear-gradient(90deg, transparent, rgba(34,211,238,.12), transparent)' }} />
+                <span className="absolute inset-0" style={{ animation: 'shimmer 1.4s infinite', background: 'linear-gradient(90deg, transparent, rgba(34,211,238,.12), transparent)' }} />
               </div>
             ))}
           </div>
@@ -148,7 +156,7 @@ export default function Store() {
               const canBuy = wd >= price;
               const t = TYPE_LABEL[item.type] || TYPE_LABEL.badge;
               return (
-                <div key={item.id} className={cn('group relative flex flex-col border border-white/10 bg-[#070b18]/85 p-5 text-center backdrop-blur-xl transition-colors hover:border-emerald-400/40 hover:shadow-[0_0_35px_rgba(52,211,153,0.15)]', CLIP)}>
+                <motion.div key={item.id} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }} whileHover={{ y: -5 }} className={cn('group relative flex flex-col border border-white/10 bg-[#070b18]/85 p-5 text-center backdrop-blur-xl transition-colors hover:border-emerald-400/40 hover:shadow-[0_0_35px_rgba(52,211,153,0.15)]', CLIP)}>
                   <span className="pointer-events-none absolute left-2 top-2 h-3 w-3 border-l-2 border-t-2 border-emerald-400/40 opacity-0 transition-opacity group-hover:opacity-100" />
                   <span className="pointer-events-none absolute bottom-2 right-2 h-3 w-3 border-b-2 border-r-2 border-cyan-400/40 opacity-0 transition-opacity group-hover:opacity-100" />
                   <div className="relative mx-auto">
@@ -170,7 +178,7 @@ export default function Store() {
                       </button>
                     )}
                   </div>
-                </div>
+                </motion.div>
               );
             })}
           </div>
@@ -183,7 +191,7 @@ export default function Store() {
               if (!item) return null;
               const t = TYPE_LABEL[item.type] || TYPE_LABEL.badge;
               return (
-                <div key={v.id} className={cn('relative flex flex-col border bg-[#070b18]/85 p-5 text-center backdrop-blur-xl', CLIP, v.is_equipped ? 'border-emerald-400/50 shadow-[0_0_35px_rgba(74,222,128,0.2)]' : 'border-white/10')}>
+                <motion.div key={v.id} initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: i * 0.05 }} whileHover={{ y: -5 }} className={cn('relative flex flex-col border bg-[#070b18]/85 p-5 text-center backdrop-blur-xl', CLIP, v.is_equipped ? 'border-emerald-400/50 shadow-[0_0_35px_rgba(74,222,128,0.2)]' : 'border-white/10')}>
                   {v.is_equipped && <span className="pointer-events-none absolute left-0 right-0 top-0 h-px bg-gradient-to-r from-transparent via-emerald-400/70 to-transparent" />}
                   <div className={cn('mx-auto grid h-16 w-16 place-items-center bg-gradient-to-br text-3xl shadow-lg', item.accent, CLIP_SM)}>{item.icon}</div>
                   <p className="mt-3 font-display text-sm font-bold text-white">{item.name}</p>
@@ -199,7 +207,7 @@ export default function Store() {
                       </button>
                     )}
                   </div>
-                </div>
+                </motion.div>
               );
             })}
           </div>

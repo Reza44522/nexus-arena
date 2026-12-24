@@ -1,4 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
 import { Flag, CheckCircle, XCircle, AlertTriangle } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import GlassCard from '../ui/GlassCard';
@@ -101,9 +102,12 @@ export default function ReportsTab() {
       ) : (
         <div className="space-y-3">
           {reports.map((r) => (
-            <div
+            <motion.div
               key={r.id}
-              className="rounded-xl border border-white/10 bg-white/5 p-4" >
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="rounded-xl border border-white/10 bg-white/5 p-4"
+            >
               <div className="flex flex-wrap items-center gap-3">
                 <Flag size={16} className="text-red-400" />
                 <p className="text-sm text-white">
@@ -140,20 +144,28 @@ export default function ReportsTab() {
                   </NeonButton>
                 </div>
               )}
-            </div>
+            </motion.div>
           ))}
         </div>
       )}
 
       {/* مودال اخطار */}
-      <>
+      <AnimatePresence>
         {warnTarget && (
-          <div
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
             className="fixed inset-0 z-[110] grid place-items-center bg-black/80 p-4 backdrop-blur-sm"
-            onClick={() => setWarnTarget(null)} >
-            <div
+            onClick={() => setWarnTarget(null)}
+          >
+            <motion.div
+              initial={{ scale: 0.9, y: 20 }}
+              animate={{ scale: 1, y: 0 }}
+              exit={{ scale: 0.9, y: 20 }}
               className="glass-strong w-full max-w-md rounded-2xl p-6"
-              onClick={(e) => e.stopPropagation()} >
+              onClick={(e) => e.stopPropagation()}
+            >
               <h3 className="font-display text-lg font-bold text-white">
                 ⚠️ ارسال اخطار به: {warnTarget.reported?.username}
               </h3>
@@ -171,10 +183,10 @@ export default function ReportsTab() {
                 <NeonButton className="flex-1" onClick={sendWarn}>ارسال اخطار</NeonButton>
                 <NeonButton variant="ghost" className="flex-1" onClick={() => setWarnTarget(null)}>انصراف</NeonButton>
               </div>
-            </div>
-          </div>
+            </motion.div>
+          </motion.div>
         )}
-      </>
+      </AnimatePresence>
     </GlassCard>
   );
 }

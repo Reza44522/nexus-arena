@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { motion } from 'framer-motion';
 import { FlaskConical, Lock, Zap, Banknote, Eye } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
@@ -10,7 +11,7 @@ const CLIP_SM = '[clip-path:polygon(0_0,calc(100%-12px)_0,100%_12px,100%_100%,12
 const BRANCH_STYLE = {
   military: { border: 'border-red-400/30', text: 'text-red-300', bg: 'bg-red-400/10', grad: 'from-red-500 to-amber-500' },
   economy: { border: 'border-emerald-400/30', text: 'text-emerald-300', bg: 'bg-emerald-400/10', grad: 'from-emerald-400 to-cyan-500' },
-  intel: { border: 'border-purple-400/30', text: 'text-purple-300', bg: 'bg-purple-400/10', grad: 'from-purple-500 to-fuchsia-500' }
+  intel: { border: 'border-purple-400/30', text: 'text-purple-300', bg: 'bg-purple-400/10', grad: 'from-purple-500 to-fuchsia-500' },
 };
 const BRANCHES = [
   { id: 'military', label: 'شاخه نظامی', icon: Zap },
@@ -60,10 +61,20 @@ export default function TechTree() {
 
   return (
     <div className="relative min-h-screen overflow-hidden px-4 pb-16 pt-24">
+      <style>{`
+        @keyframes ttScan { 0% { top: -10%; } 100% { top: 110%; } }
+        @keyframes glitch { 0%,91%,100% { text-shadow: 0 0 26px rgba(168,85,247,.5); transform: none; } 92% { text-shadow: -3px 0 #22d3ee, 3px 0 #e879f9; transform: translateX(2px); } 94% { text-shadow: 3px 0 #22d3ee, -3px 0 #e879f9; transform: translateX(-2px); } 96% { text-shadow: 0 0 26px rgba(168,85,247,.5); transform: none; } }
+      `}</style>
+      <div className="pointer-events-none fixed inset-0">
+        <div className="absolute -top-32 left-1/4 h-[360px] w-[520px] rounded-full bg-fuchsia-600/10 blur-[130px]" />
+        <div className="absolute top-10 right-1/4 h-[300px] w-[440px] rounded-full bg-cyan-500/10 blur-[120px]" />
+        <div className="absolute inset-0 opacity-[0.04]" style={{ backgroundImage: 'url("data:image/svg+xml,%3Csvg width=\'56\' height=\'64\' viewBox=\'0 0 56 64\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cpath d=\'M28 0L56 16v32L28 64 0 48V16z\' fill=\'none\' stroke=\'%23a855f7\' stroke-width=\'1\'/%3E%3C/svg%3E")', backgroundSize: '56px 64px' }} />
+        <div className="absolute left-0 right-0 h-px bg-gradient-to-r from-transparent via-fuchsia-400/30 to-transparent" style={{ animation: 'ttScan 7s linear infinite' }} />
+      </div>
 
       {notice && (
         <div className="pointer-events-none fixed left-0 right-0 top-24 z-[70] flex justify-center px-4">
-          <div className={cn('border border-fuchsia-400/40 bg-slate-950/95 px-5 py-2.5 text-sm text-white shadow-[0_0_25px_rgba(168,85,247,0.3)]', CLIP_SM)}>{notice}</div>
+          <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} className={cn('border border-fuchsia-400/40 bg-slate-950/95 px-5 py-2.5 text-sm text-white shadow-[0_0_25px_rgba(168,85,247,0.3)]', CLIP_SM)}>{notice}</motion.div>
         </div>
       )}
 
@@ -72,7 +83,7 @@ export default function TechTree() {
           <p className="mb-2 flex items-center justify-center gap-2 font-mono text-[10px] tracking-[0.4em] text-fuchsia-400">
             <FlaskConical size={12} /> IMPERIAL RESEARCH LAB // LIVE
           </p>
-          <h1 className="font-display text-3xl font-black text-white md:text-5xl">
+          <h1 className="font-display text-3xl font-black text-white md:text-5xl" style={{ animation: 'glitch 4s infinite' }}>
             درخت <span className="text-gradient">فناوری</span>
           </h1>
           <p className="mx-auto mt-3 max-w-md text-xs leading-6 text-slate-400">
@@ -89,7 +100,7 @@ export default function TechTree() {
             const st = BRANCH_STYLE[b.id];
             const list = techs.filter((t) => t.branch === b.id);
             return (
-              <div key={b.id} className={cn('border bg-[#0a0c08]/85 p-4 backdrop-blur-xl', CLIP, st.border)}>
+              <motion.div key={b.id} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className={cn('border bg-[#0a0c08]/85 p-4 backdrop-blur-xl', CLIP, st.border)}>
                 <p className={cn('mb-4 flex items-center gap-2 border-b border-white/5 pb-3 font-display text-[10px] uppercase tracking-[0.3em]', st.text)}>
                   <b.icon size={13} /> {b.label}
                 </p>
@@ -100,7 +111,7 @@ export default function TechTree() {
                   const costWd = t.cost_wd * (lvl + 1);
                   const can = reqOk && !maxed && wd >= costWd;
                   return (
-                    <div key={t.id} className={cn('relative mb-4 border p-3', CLIP_SM, lvl > 0 ? cn(st.border, st.bg) : 'border-white/10 bg-white/5', !reqOk && 'opacity-50')}>
+                    <motion.div key={t.id} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.07 }} whileHover={{ y: -3 }} className={cn('relative mb-4 border p-3', CLIP_SM, lvl > 0 ? cn(st.border, st.bg) : 'border-white/10 bg-white/5', !reqOk && 'opacity-50')}>
                       {i > 0 && <span className="absolute -top-4 left-1/2 h-4 w-px bg-white/20" />}
                       <div className="flex items-center gap-2">
                         <span className="text-xl drop-shadow-[0_0_8px_rgba(255,255,255,0.25)]">{t.icon}</span>
@@ -124,10 +135,10 @@ export default function TechTree() {
                       <button onClick={() => research(t)} disabled={busy === t.id || !can} className={cn('mt-2 w-full py-2 font-display text-[9px] font-black uppercase tracking-widest text-slate-950 transition disabled:opacity-40', CLIP_SM, 'bg-gradient-to-r ' + st.grad)}>
                         {busy === t.id ? '⏳ ...' : maxed ? '✅ حداکثر سطح' : lvl > 0 ? `⬆ ارتقا به سطح ${toFa(lvl + 1)}` : '🧬 شروع تحقیق'}
                       </button>
-                    </div>
+                    </motion.div>
                   );
                 })}
-              </div>
+              </motion.div>
             );
           })}
         </div>

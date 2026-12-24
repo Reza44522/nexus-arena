@@ -1,3 +1,4 @@
+import { motion } from 'framer-motion';
 import { MessageCircle, UserPlus, Flag, Ban } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import NeonButton from '../ui/NeonButton';
@@ -7,8 +8,11 @@ export default function UserCard({ user, onChat, onAdd, onReport, onBlock, relat
   const isMe = user.id === me?.id;
 
   return (
-    <div
-      className="glass flex items-center gap-4 rounded-2xl p-4" >
+    <motion.div
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      className="glass flex items-center gap-4 rounded-2xl p-4"
+    >
       <div className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-gradient-to-br from-cyan-400 to-fuchsia-500 font-bold text-slate-950">
         {user.username.slice(0, 2).toUpperCase()}
       </div>
@@ -77,6 +81,6 @@ export default function UserCard({ user, onChat, onAdd, onReport, onBlock, relat
           </div>
         )}
       </div>
-    </div>
+    </motion.div>
   );
 }

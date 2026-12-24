@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
 import { Send, Inbox, ChevronDown, HelpCircle, Headphones, Lock } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useTickets } from '../hooks/useTickets';
@@ -11,7 +12,7 @@ const CLIP_SM = '[clip-path:polygon(0_0,calc(100%-12px)_0,100%_12px,100%_100%,12
 const statusMap = {
   open: { label: 'باز', cls: 'border-amber-400/40 bg-amber-400/10 text-amber-300' },
   admin_replied: { label: 'پاسخ داده شد', cls: 'border-cyan-400/40 bg-cyan-400/10 text-cyan-300' },
-  closed: { label: 'بسته شده', cls: 'border-white/10 bg-white/5 text-slate-500' }
+  closed: { label: 'بسته شده', cls: 'border-white/10 bg-white/5 text-slate-500' },
 };
 
 const categories = [
@@ -67,17 +68,47 @@ export default function Support() {
 
   return (
     <div className="relative min-h-screen overflow-hidden px-4 pb-16 pt-24">
+      <style>{`
+        @keyframes gridFloor { to { background-position: 0 44px; } }
+        @keyframes blinkDot { 0%,100% { opacity: 1; } 50% { opacity: .2; } }
+        @keyframes scanY { 0% { top: -10%; } 100% { top: 110%; } }
+        @keyframes shimmer { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+        @keyframes glitch {
+          0%, 91%, 100% { text-shadow: 0 0 26px rgba(34,211,238,.45); transform: none; }
+          92% { text-shadow: -2px 0 #e879f9, 2px 0 #22d3ee; transform: translateX(1px); }
+          94% { text-shadow: 2px 0 #e879f9, -2px 0 #22d3ee; transform: translateX(-1px); }
+          96% { text-shadow: 0 0 26px rgba(34,211,238,.45); transform: none; }
+        }
+      `}</style>
 
       {/* ─────────── صحنه ─────────── */}
+      <div className="pointer-events-none fixed inset-0">
+        <div
+          className="absolute inset-x-0 bottom-0 h-[42vh]"
+          style={{ maskImage: 'linear-gradient(to top, black 15%, transparent 92%)', WebkitMaskImage: 'linear-gradient(to top, black 15%, transparent 92%)' }}
+        >
+          <div
+            className="absolute inset-0 opacity-[0.16]"
+            style={{
+              backgroundImage: 'linear-gradient(rgba(34,211,238,.5) 1px, transparent 1px), linear-gradient(90deg, rgba(34,211,238,.5) 1px, transparent 1px)',
+              backgroundSize: '44px 44px',
+              transform: 'perspective(700px) rotateX(56deg) scale(1.25)',
+              transformOrigin: 'bottom',
+              animation: 'gridFloor 2.2s linear infinite',
+            }}
+          />
+        </div>
+        <div className="absolute -top-40 left-1/2 h-[380px] w-[760px] -translate-x-1/2 rounded-full bg-cyan-500/10 blur-[130px]" />
+      </div>
 
       <div className="relative mx-auto max-w-6xl">
         {/* ─────────── هدر HUD ─────────── */}
         <div className="mb-10 text-center">
           <p className="flex items-center justify-center gap-2 font-display text-[9px] uppercase tracking-[0.35em] text-cyan-400/70">
-            <span className="h-1.5 w-1.5 rounded-full bg-cyan-400 shadow-[0_0_8px_rgba(34,211,238,0.9)]" />
+            <span className="h-1.5 w-1.5 rounded-full bg-cyan-400 shadow-[0_0_8px_rgba(34,211,238,0.9)]" style={{ animation: 'blinkDot 1.6s infinite' }} />
             پشتیبانی // پایانه
           </p>
-          <h1 className="mt-2 font-display text-3xl font-black tracking-[0.1em] text-white md:text-5xl">
+          <h1 className="mt-2 font-display text-3xl font-black tracking-[0.1em] text-white md:text-5xl" style={{ animation: 'glitch 4s infinite' }}>
             مرکز <span className="text-gradient">پشتیبانی</span>
           </h1>
           <p className="mt-3 text-sm text-slate-500">سوال یا مشکلی داری؟ تیکت بفرست تا ادمین‌ها بررسی کنند.</p>
@@ -85,12 +116,15 @@ export default function Support() {
 
         <div className="grid gap-6 lg:grid-cols-5">
           {/* ─────────── فرم ثبت تیکت ─────────── */}
-          <div
-            className="lg:col-span-2" >
+          <motion.div
+            initial={{ opacity: 0, x: -20 }}
+            animate={{ opacity: 1, x: 0 }}
+            className="lg:col-span-2"
+          >
             <div className={cn('relative border border-fuchsia-400/25 bg-[#070b18]/85 p-6 backdrop-blur-xl lg:sticky lg:top-24', CLIP)}>
               <span className="pointer-events-none absolute left-2 top-2 h-4 w-4 border-l-2 border-t-2 border-fuchsia-400/60" />
               <span className="pointer-events-none absolute bottom-2 right-2 h-4 w-4 border-b-2 border-r-2 border-cyan-400/60" />
-              <div className="pointer-events-none absolute left-0 right-0 h-px bg-gradient-to-r from-transparent via-fuchsia-400/40 to-transparent" />
+              <div className="pointer-events-none absolute left-0 right-0 h-px bg-gradient-to-r from-transparent via-fuchsia-400/40 to-transparent" style={{ animation: 'scanY 5s linear infinite' }} />
 
               <div className="mb-5 flex items-center gap-2 border-b border-white/10 pb-3">
                 <HelpCircle className="h-5 w-5 text-fuchsia-400" />
@@ -132,21 +166,28 @@ export default function Support() {
                 >
                   {busy ? '⏳ در حال ارسال...' : (<><Send size={14} /> ارسال تیکت</>)}
                 </button>
-                <>
+                <AnimatePresence>
                   {msg && (
-                    <p
-                      className={cn('text-center text-xs font-bold', msg.startsWith('✅') ? 'text-emerald-400' : 'text-red-400')} >
+                    <motion.p
+                      initial={{ opacity: 0, y: -5 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0 }}
+                      className={cn('text-center text-xs font-bold', msg.startsWith('✅') ? 'text-emerald-400' : 'text-red-400')}
+                    >
                       {msg}
-                    </p>
+                    </motion.p>
                   )}
-                </>
+                </AnimatePresence>
               </form>
             </div>
-          </div>
+          </motion.div>
 
           {/* ─────────── لیست تیکت‌ها ─────────── */}
-          <div
-            className="lg:col-span-3" >
+          <motion.div
+            initial={{ opacity: 0, x: 20 }}
+            animate={{ opacity: 1, x: 0 }}
+            className="lg:col-span-3"
+          >
             <div className={cn('relative border border-cyan-400/25 bg-[#070b18]/85 p-6 backdrop-blur-xl', CLIP)}>
               <span className="pointer-events-none absolute right-2 top-2 h-4 w-4 border-r-2 border-t-2 border-cyan-400/60" />
 
@@ -163,7 +204,7 @@ export default function Support() {
                 <div className="space-y-3">
                   {[1, 2, 3].map((i) => (
                     <div key={i} className="relative h-16 overflow-hidden rounded-md bg-white/5">
-                      <span className="absolute inset-0" style={{ background: 'linear-gradient(90deg, transparent, rgba(34,211,238,.12), transparent)' }} />
+                      <span className="absolute inset-0" style={{ animation: 'shimmer 1.4s infinite', background: 'linear-gradient(90deg, transparent, rgba(34,211,238,.12), transparent)' }} />
                     </div>
                   ))}
                 </div>
@@ -179,9 +220,12 @@ export default function Support() {
                     const replies = [...(t.replies || [])].sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
                     const st = statusMap[t.status] || statusMap.open;
                     return (
-                      <div
+                      <motion.div
                         key={t.id}
-                        className={cn('relative border bg-white/5 transition-all', CLIP_SM, isOpen ? 'border-cyan-400/40' : 'border-white/10')} >
+                        initial={{ opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        className={cn('relative border bg-white/5 transition-all', CLIP_SM, isOpen ? 'border-cyan-400/40' : 'border-white/10')}
+                      >
                         <button
                           onClick={() => setSelected(isOpen ? null : t)}
                           className="flex w-full flex-wrap items-center gap-3 p-4 text-right"
@@ -194,10 +238,14 @@ export default function Support() {
                           <ChevronDown size={16} className={cn('text-slate-400 transition-transform', isOpen && 'rotate-180')} />
                         </button>
 
-                        <>
+                        <AnimatePresence>
                           {isOpen && (
-                            <div
-                              className="overflow-hidden border-t border-white/10" >
+                            <motion.div
+                              initial={{ height: 0, opacity: 0 }}
+                              animate={{ height: 'auto', opacity: 1 }}
+                              exit={{ height: 0, opacity: 0 }}
+                              className="overflow-hidden border-t border-white/10"
+                            >
                               <div className="p-4">
                                 {/* پیام اصلی */}
                                 <div className="rounded-md border border-white/10 bg-black/30 p-3 text-sm text-slate-200 whitespace-pre-wrap">
@@ -208,22 +256,25 @@ export default function Support() {
                                 {/* گفتگو */}
                                 <div className="chat-scroll mt-4 max-h-60 space-y-2 overflow-y-auto">
                                   {replies.map((r) => (
-                                    <div
+                                    <motion.div
                                       key={r.id}
+                                      initial={{ opacity: 0, x: r.is_admin ? 10 : -10 }}
+                                      animate={{ opacity: 1, x: 0 }}
                                       className={cn(
                                         'rounded-md p-3 text-sm',
                                         CLIP_SM,
                                         r.is_admin
                                           ? 'mr-4 border border-fuchsia-400/25 bg-fuchsia-500/10 text-fuchsia-100'
                                           : 'ml-4 border border-cyan-400/20 bg-cyan-400/5 text-slate-200'
-                                      )} >
+                                      )}
+                                    >
                                       <p className="mb-1 flex items-center gap-1 text-[10px] opacity-70">
                                         {r.is_admin ? (<><Headphones size={10} /> پشتیبانی</>) : '🎮 شما'}
                                         {' • '}
                                         {new Date(r.created_at).toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit' })}
                                       </p>
                                       <p className="whitespace-pre-wrap">{r.message}</p>
-                                    </div>
+                                    </motion.div>
                                   ))}
                                 </div>
 
@@ -251,16 +302,16 @@ export default function Support() {
                                   </div>
                                 )}
                               </div>
-                            </div>
+                            </motion.div>
                           )}
-                        </>
-                      </div>
+                        </AnimatePresence>
+                      </motion.div>
                     );
                   })}
                 </div>
               )}
             </div>
-          </div>
+          </motion.div>
         </div>
       </div>
     </div>

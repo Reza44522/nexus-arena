@@ -1,3 +1,4 @@
+import { motion } from 'framer-motion';
 import Badge from '../ui/Badge';
 import NeonButton from '../ui/NeonButton';
 import { formatNumber } from '../../utils/format';
@@ -8,8 +9,14 @@ const statusLabels = { LIVE: 'زنده', BETA: 'بتا', SOON: 'به‌زودی'
 
 export default function GameCard({ game, index }) {
   return (
-    <article
-      className="glass group relative overflow-hidden rounded-2xl" >
+    <motion.article
+      initial={{ opacity: 0, y: 30 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, margin: '-60px' }}
+      transition={{ duration: 0.55, delay: (index % 3) * 0.1 }}
+      whileHover={{ y: -8 }}
+      className="glass group relative overflow-hidden rounded-2xl"
+    >
       <div className={cn('relative flex h-44 items-center justify-center overflow-hidden bg-gradient-to-br', game.gradient)}>
         <span className="text-7xl drop-shadow-lg transition-transform duration-500 group-hover:scale-125">{game.icon}</span>
         <div className="absolute inset-0 bg-gradient-to-t from-[#05050e]/80 via-transparent to-transparent" />
@@ -35,6 +42,6 @@ export default function GameCard({ game, index }) {
           <NeonButton size="sm" variant="ghost">اطلاعات</NeonButton>
         </div>
       </div>
-    </article>
+    </motion.article>
   );
 }

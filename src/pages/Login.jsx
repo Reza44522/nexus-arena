@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { motion } from 'framer-motion';
 import { Mail, Lock, LogIn, Eye, EyeOff, Zap, Users, Shield, Activity, Server, Gamepad2, LockKeyhole, ShieldAlert } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useSeason } from '../context/SeasonContext';
@@ -13,8 +14,11 @@ const CLIP = '[clip-path:polygon(0_0,calc(100%-22px)_0,100%_22px,100%_100%,22px_
 const CLIP_SM = '[clip-path:polygon(0_0,calc(100%-12px)_0,100%_12px,100%_100%,12px_100%,0_calc(100%-12px))]';
 
 const Spinner = () => (
-  <span
-    className="inline-block h-4 w-4 rounded-full border-2 border-slate-950 border-t-transparent" />
+  <motion.span
+    animate={{ rotate: 360 }}
+    transition={{ repeat: Infinity, duration: 0.8, ease: 'linear' }}
+    className="inline-block h-4 w-4 rounded-full border-2 border-slate-950 border-t-transparent"
+  />
 );
 
 /* ─────────── Login v7 — Holographic Gate ─────────── */
@@ -55,8 +59,12 @@ export default function Login() {
           <div className="absolute bottom-10 right-10 h-64 w-64 rounded-full bg-fuchsia-600/10 blur-[100px]" />
         </div>
 
-        <div
-          className={cn('relative w-full max-w-md border border-rose-400/25 bg-[#070b18]/85 p-8 backdrop-blur-2xl', CLIP)} >
+        <motion.div
+          initial={{ opacity: 0, y: 34 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+          className={cn('relative w-full max-w-md border border-rose-400/25 bg-[#070b18]/85 p-8 backdrop-blur-2xl', CLIP)}
+        >
           <span className="pointer-events-none absolute left-2 top-2 h-4 w-4 border-l-2 border-t-2 border-rose-400/60" />
           <span className="pointer-events-none absolute bottom-2 right-2 h-4 w-4 border-b-2 border-r-2 border-fuchsia-400/60" />
 
@@ -128,13 +136,24 @@ export default function Login() {
               </>
             )}
           </p>
-        </div>
+        </motion.div>
       </div>
     );
   }
 
   return (
     <div className="relative flex min-h-screen items-center justify-center overflow-hidden px-4 py-16">
+      <style>{`
+        @keyframes gridFloor { to { background-position: 0 44px; } }
+        @keyframes blinkDot { 0%,100% { opacity: 1; } 50% { opacity: .2; } }
+        @keyframes scanY { 0% { top: -10%; } 100% { top: 110%; } }
+        @keyframes glitch {
+          0%, 91%, 100% { text-shadow: 0 0 26px rgba(34,211,238,.45); transform: none; }
+          92% { text-shadow: -2px 0 #e879f9, 2px 0 #22d3ee; transform: translateX(1px); }
+          94% { text-shadow: 2px 0 #e879f9, -2px 0 #22d3ee; transform: translateX(-1px); }
+          96% { text-shadow: 0 0 26px rgba(34,211,238,.45); transform: none; }
+        }
+      `}</style>
 
       {/* ─────────── صحنه: کف گرید سه‌بعدی + هاله‌ها ─────────── */}
       <div className="pointer-events-none absolute inset-0">
@@ -142,7 +161,7 @@ export default function Login() {
           className="absolute inset-x-0 bottom-0 h-[46vh]"
           style={{
             maskImage: 'linear-gradient(to top, black 15%, transparent 92%)',
-            WebkitMaskImage: 'linear-gradient(to top, black 15%, transparent 92%)'
+            WebkitMaskImage: 'linear-gradient(to top, black 15%, transparent 92%)',
           }}
         >
           <div
@@ -152,8 +171,9 @@ export default function Login() {
                 'linear-gradient(rgba(34,211,238,.5) 1px, transparent 1px), linear-gradient(90deg, rgba(34,211,238,.5) 1px, transparent 1px)',
               backgroundSize: '44px 44px',
               transform: 'perspective(700px) rotateX(56deg) scale(1.25)',
-              transformOrigin: 'bottom'
-                          }}
+              transformOrigin: 'bottom',
+              animation: 'gridFloor 2.2s linear infinite',
+            }}
           />
           <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-cyan-400/20 to-transparent" />
         </div>
@@ -168,9 +188,13 @@ export default function Login() {
           { icon: Server, label: 'سرورها', value: 'آنلاین', color: 'text-cyan-300' },
           { icon: Users, label: 'بازیکنان', value: '۲.۴ میلیون', color: 'text-fuchsia-300' },
         ].map((s, i) => (
-          <div
+          <motion.div
             key={s.label}
-            className="flex items-center gap-3" >
+            initial={{ opacity: 0, x: 20 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ delay: 0.4 + i * 0.12 }}
+            className="flex items-center gap-3"
+          >
             <div className="grid h-9 w-9 place-items-center rounded-lg border border-white/10 bg-white/5">
               <s.icon size={14} className={s.color} />
             </div>
@@ -178,15 +202,19 @@ export default function Login() {
               <p className="font-display text-[9px] uppercase tracking-[0.3em] text-slate-500">{s.label}</p>
               <p className={cn('font-display text-sm font-bold', s.color)}>{s.value}</p>
             </div>
-          </div>
+          </motion.div>
         ))}
       </div>
 
       {/* ─────────── دروازه ورود ─────────── */}
-      <div
-        className={cn('relative w-full max-w-md border border-cyan-400/25 bg-[#070b18]/85 p-8 backdrop-blur-2xl', CLIP)} >
+      <motion.div
+        initial={{ opacity: 0, y: 34 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+        className={cn('relative w-full max-w-md border border-cyan-400/25 bg-[#070b18]/85 p-8 backdrop-blur-2xl', CLIP)}
+      >
         {/* خط اسکن */}
-        <div className="pointer-events-none absolute left-0 right-0 h-px bg-gradient-to-r from-transparent via-cyan-400/50 to-transparent" />
+        <div className="pointer-events-none absolute left-0 right-0 h-px bg-gradient-to-r from-transparent via-cyan-400/50 to-transparent" style={{ animation: 'scanY 4s linear infinite' }} />
         {/* براکت‌های گوشه */}
         <span className="pointer-events-none absolute left-2 top-2 h-4 w-4 border-l-2 border-t-2 border-cyan-400/60" />
         <span className="pointer-events-none absolute bottom-2 right-2 h-4 w-4 border-b-2 border-r-2 border-fuchsia-400/60" />
@@ -194,7 +222,7 @@ export default function Login() {
         {/* نوار وضعیت */}
         <div className="mb-7 flex items-center justify-between border-b border-white/10 pb-3 font-display text-[9px] uppercase tracking-[0.3em] text-slate-500">
           <span className="flex items-center gap-2">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]" />
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]" style={{ animation: 'blinkDot 1.6s infinite' }} />
             اتصال امن
           </span>
           <span>شناسه نکسوس // ۰۷</span>
@@ -210,6 +238,7 @@ export default function Login() {
           </div>
           <h1
             className="font-display text-3xl font-black tracking-[0.12em] text-white"
+            style={{ animation: 'glitch 4s infinite' }}
           >
             ورود<span className="text-gradient"> به آرنا</span>
           </h1>
@@ -217,14 +246,17 @@ export default function Login() {
         </div>
 
         {/* خطا با shake */}
-        <div
-          key={shakeKey} >
+        <motion.div
+          key={shakeKey}
+          animate={error ? { x: [0, -12, 12, -8, 8, 0] } : { x: 0 }}
+          transition={{ duration: 0.4 }}
+        >
           {error && (
             <div className={cn('mb-4 border border-rose-500/40 bg-rose-500/10 px-4 py-2.5 text-xs text-rose-300', CLIP_SM)}>
               ⚠ {error}
             </div>
           )}
-        </div>
+        </motion.div>
 
         {/* فرم */}
         <form onSubmit={handleSubmit} className="space-y-4">
@@ -278,16 +310,18 @@ export default function Login() {
             </button>
           </div>
 
-          <button
+          <motion.button
+            whileTap={{ scale: 0.97 }}
             type="submit"
             disabled={loading}
             className={cn(
               'flex w-full items-center justify-center gap-2 bg-gradient-to-r from-cyan-400 to-fuchsia-500 py-3.5 font-display text-xs font-black uppercase tracking-[0.3em] text-slate-950 shadow-[0_0_30px_rgba(34,211,238,0.35)] transition-all hover:shadow-[0_0_45px_rgba(34,211,238,0.55)] disabled:opacity-50',
               CLIP_SM
-            )} >
+            )}
+          >
             {loading ? <Spinner /> : <LogIn size={15} />}
             {loading ? 'در حال ورود…' : 'ورود به میدان'}
-          </button>
+          </motion.button>
         </form>
 
         <p className="mt-5 text-center text-xs text-slate-500">
@@ -310,7 +344,7 @@ export default function Login() {
             <span className="font-bold text-slate-300">+۲.۴ میلیون</span> بازیکن در آرنا
           </p>
         </div>
-      </div>
+      </motion.div>
     </div>
   );
 }

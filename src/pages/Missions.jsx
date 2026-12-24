@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { motion } from 'framer-motion';
 import { Target, CheckCircle2, Gift } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
@@ -52,20 +53,30 @@ export default function Missions() {
 
   return (
     <div className="relative min-h-screen overflow-hidden px-4 pb-16 pt-24">
+      <style>{`
+        @keyframes gridFloor { to { background-position: 0 44px; } }
+        @keyframes blinkDot { 0%,100% { opacity: 1; } 50% { opacity: .2; } }
+        @keyframes glitch { 0%,91%,100% { text-shadow: 0 0 26px rgba(34,211,238,.45); transform: none; } 92% { text-shadow: -2px 0 #e879f9, 2px 0 #22d3ee; transform: translateX(1px); } 94% { text-shadow: 2px 0 #e879f9, -2px 0 #22d3ee; transform: translateX(-1px); } 96% { text-shadow: 0 0 26px rgba(34,211,238,.45); transform: none; } }
+      `}</style>
+      <div className="pointer-events-none fixed inset-0">
+        <div className="absolute inset-x-0 bottom-0 h-[42vh]" style={{ maskImage: 'linear-gradient(to top, black 15%, transparent 92%)', WebkitMaskImage: 'linear-gradient(to top, black 15%, transparent 92%)' }}>
+          <div className="absolute inset-0 opacity-[0.15]" style={{ backgroundImage: 'linear-gradient(rgba(34,211,238,.5) 1px, transparent 1px), linear-gradient(90deg, rgba(34,211,238,.5) 1px, transparent 1px)', backgroundSize: '44px 44px', transform: 'perspective(700px) rotateX(56deg) scale(1.25)', transformOrigin: 'bottom', animation: 'gridFloor 2.2s linear infinite' }} />
+        </div>
+      </div>
 
       {notice && (
         <div className="pointer-events-none fixed left-0 right-0 top-24 z-[70] flex justify-center px-4">
-          <div className={cn('border bg-slate-950/95 px-5 py-2.5 text-sm text-white shadow-[0_0_25px_rgba(34,211,238,0.3)]', CLIP_SM)}>{notice}</div>
+          <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} className={cn('border bg-slate-950/95 px-5 py-2.5 text-sm text-white shadow-[0_0_25px_rgba(34,211,238,0.3)]', CLIP_SM)}>{notice}</motion.div>
         </div>
       )}
 
       <div className="relative mx-auto max-w-5xl">
         <div className="mb-8 text-center">
           <p className="flex items-center justify-center gap-2 font-display text-[9px] uppercase tracking-[0.35em] text-cyan-400/70">
-            <span className="h-1.5 w-1.5 rounded-full bg-cyan-400 shadow-[0_0_8px_rgba(34,211,238,0.9)]" />
+            <span className="h-1.5 w-1.5 rounded-full bg-cyan-400 shadow-[0_0_8px_rgba(34,211,238,0.9)]" style={{ animation: 'blinkDot 1.6s infinite' }} />
             Operations // Daily Missions
           </p>
-          <h1 className="mt-2 font-display text-3xl font-black tracking-[0.1em] text-white md:text-5xl">
+          <h1 className="mt-2 font-display text-3xl font-black tracking-[0.1em] text-white md:text-5xl" style={{ animation: 'glitch 4s infinite' }}>
             ماموریت‌های <span className="text-gradient">روزانه</span>
           </h1>
           <p className={cn('mx-auto mt-3 w-fit border border-cyan-400/40 bg-cyan-400/10 px-4 py-1.5 text-xs font-black text-cyan-300', CLIP_SM)}>
@@ -77,9 +88,14 @@ export default function Missions() {
           {MISSIONS.map((m, i) => {
             const claimed = isClaimed(m);
             return (
-              <div
+              <motion.div
                 key={m.key}
-                className={cn('relative border p-5 backdrop-blur-xl transition-colors', CLIP, claimed ? 'border-emerald-400/40 bg-emerald-400/5' : 'border-white/10 bg-[#0a0c08]/85 hover:border-cyan-400/40')} >
+                initial={{ opacity: 0, y: 16 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: i * 0.05 }}
+                whileHover={{ y: -4 }}
+                className={cn('relative border p-5 backdrop-blur-xl transition-colors', CLIP, claimed ? 'border-emerald-400/40 bg-emerald-400/5' : 'border-white/10 bg-[#0a0c08]/85 hover:border-cyan-400/40')}
+              >
                 <span className="pointer-events-none absolute left-2 top-2 h-3 w-3 border-l-2 border-t-2 border-cyan-400/40" />
                 <div className="flex items-center gap-3">
                   <div className={cn('grid h-12 w-12 place-items-center bg-gradient-to-br from-cyan-400/20 to-fuchsia-500/20 text-2xl', CLIP_SM)}>{m.icon}</div>
@@ -105,7 +121,7 @@ export default function Missions() {
                     </button>
                   )}
                 </div>
-              </div>
+              </motion.div>
             );
           })}
         </div>

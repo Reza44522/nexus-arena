@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { motion } from 'framer-motion';
 import { Shield, Zap, Map as MapIcon, Trophy, Swords } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { notifyEvent } from '../../lib/notify';
@@ -136,7 +137,7 @@ export default function AllianceWarTab({ flash, pushLog }) {
           <div className={cn('border border-white/10 bg-[#0a0c08]/85 p-10 text-center text-slate-500', CLIP)}>هیچ جنگ اتحادی فعالی نیست — اولین اعلام‌کننده باش!</div>
         ) : (
           active.map((w) => (
-            <div key={w.id} className={cn('relative border border-fuchsia-400/40 bg-fuchsia-400/5 p-5', CLIP)}>
+            <motion.div key={w.id} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className={cn('relative border border-fuchsia-400/40 bg-fuchsia-400/5 p-5', CLIP)}>
               <span className="pointer-events-none absolute left-2 top-2 h-3 w-3 border-l-2 border-t-2 border-fuchsia-400/60" />
               <p className="mb-3 flex flex-wrap items-center gap-2 text-[9px]">
                 <span className={cn('border border-fuchsia-400/40 bg-fuchsia-400/10 px-2 py-0.5 font-black text-fuchsia-300', CLIP_SM)}>{FORMATS.find((f) => f.id === w.format)?.title || w.format}</span>
@@ -148,7 +149,7 @@ export default function AllianceWarTab({ flash, pushLog }) {
                 <p className="text-sm font-black text-white">{nameOf(w.defender_alliance)}</p>
               </div>
               <p className="mt-3 text-center text-[9px] text-slate-500">اعضای دو اتحاد با دوئل‌ها و نبردهای مختصاتی، خودکار امتیاز جمع می‌کنند</p>
-            </div>
+            </motion.div>
           ))
         )}
         {/* تاریخچه */}

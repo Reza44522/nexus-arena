@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { motion } from 'framer-motion';
 import { Newspaper, Printer, Flame, Eye, Snowflake, Trophy, Users, HeartHandshake, TrendingUp, Skull } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { toFa, fmtNum } from '../data/countries';
@@ -69,11 +70,20 @@ export default function NexusTimes() {
 
   return (
     <div className="relative min-h-screen overflow-hidden px-4 pb-20 pt-24">
+      <style>{`
+        @keyframes ntFlicker { 0%,100% { opacity: 1; } 92% { opacity: .85; } 94% { opacity: 1; } 96% { opacity: .9; } }
+        @keyframes ntTick { from { transform: translateX(100%); } to { transform: translateX(-100%); } }
+        @media print { .no-print { display: none !important; } }
+      `}</style>
 
+      <div className="pointer-events-none fixed inset-0">
+        <div className="absolute -top-32 left-1/3 h-[360px] w-[520px] rounded-full bg-amber-500/10 blur-[130px]" />
+        <div className="absolute inset-0" style={{ background: 'radial-gradient(ellipse at center, transparent 60%, rgba(0,0,0,.6) 100%)' }} />
+      </div>
 
       <div className="relative mx-auto max-w-6xl">
         {/* ─────────── سردر روزنامه ─────────── */}
-        <div className={cn('border-2 border-amber-400/40 bg-[#0a0c08]/95 p-6', CLIP)}>
+        <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} className={cn('border-2 border-amber-400/40 bg-[#0a0c08]/95 p-6', CLIP)} style={{ animation: 'ntFlicker 6s infinite' }}>
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-amber-400/30 pb-4">
             <p className="text-[9px] uppercase tracking-[0.3em] text-slate-500">نسخه {toFa(edition)} • {today}</p>
             <p className="flex items-center gap-2 font-display text-lg font-black text-amber-300"><Newspaper size={18} /> NEXUS TIMES // نکسوس تایمز</p>
@@ -81,7 +91,7 @@ export default function NexusTimes() {
           </div>
           {/* نوار خبر فوری */}
           <div className="relative mt-3 overflow-hidden border-y border-red-400/30 bg-red-400/5 py-1.5">
-            <p className="whitespace-nowrap font-display text-[10px] tracking-widest text-red-300">
+            <p className="whitespace-nowrap font-display text-[10px] tracking-widest text-red-300" style={{ animation: 'ntTick 30s linear infinite' }}>
               🚨 فوری: {declared.length ? declared.slice(0, 4).map((m) => `اعلام جنگ ${nameOf(m.attacker_country)} ⚔ ${nameOf(m.defender_country)}`).join('  ◆  ') : 'جبهه‌ها آرام هستند — فعلاً!'}
             </p>
           </div>
@@ -106,48 +116,48 @@ export default function NexusTimes() {
             <div className={cn('border border-amber-400/30 bg-amber-400/5 p-4', CLIP)}>
               <p className="mb-3 flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.3em] text-amber-300"><TrendingUp size={12} /> آمار روز</p>
               {[{ l: 'نبرد پایان‌یافته', v: finished.length, i: '⚔️' }, { l: 'اعلام جنگ جدید', v: declared.length, i: '🚨' }, { l: 'عملیات جاسوسی', v: spies.length, i: '🕵️' }, { l: 'تحریم اعمال‌شده', v: sanctions.length, i: '🥶' }, { l: 'فرمانده تازه‌وارد', v: newUsers.length, i: '👥' }, { l: 'WD پرداختی جوایز', v: wdPaid, i: '💵' }].map((s, i) => (
-                <p key={i} className="mb-2 flex items-center justify-between border-b border-white/5 pb-2 text-[11px] text-slate-300">
+                <motion.p key={i} initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.3 + i * 0.08 }} className="mb-2 flex items-center justify-between border-b border-white/5 pb-2 text-[11px] text-slate-300">
                   <span>{s.i} {s.l}</span>
                   <b className="font-display text-amber-300">{toFa(s.v)}</b>
-                </p>
+                </motion.p>
               ))}
             </div>
           </div>
-        </div>
+        </motion.div>
 
         {/* ─────────── ستون‌های خبری ─────────── */}
         <div className="mt-6 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
           {/* جاسوسی */}
-          <div className={cn('border border-purple-400/30 bg-[#0a0c08]/90 p-5', CLIP)}>
+          <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} className={cn('border border-purple-400/30 bg-[#0a0c08]/90 p-5', CLIP)}>
             <p className="mb-3 flex items-center gap-2 border-b border-purple-400/20 pb-2 text-[10px] font-black uppercase tracking-[0.3em] text-purple-300"><Eye size={12} /> صفحه اطلاعات</p>
             {spies.length === 0 ? <p className="text-xs text-slate-600">امروز هیچ جاسوسی لو نرفت — روزنامه فردا جذاب‌تر خواهد بود.</p> : spies.slice(0, 5).map((s, i) => (
               <p key={s.id} className="mb-2 text-[11px] leading-5 text-slate-300">🕵️ <b>{nameOf(s.spy_country)}</b> مخفیانه از <b>{nameOf(s.target_country)}</b> نقشه‌برداری کرد. منابع امنیتی می‌گویند پرونده کامل (ذخایر + تجهیزات) لو رفته است.</p>
             ))}
-          </div>
+          </motion.div>
           {/* تحریم */}
-          <div className={cn('border border-cyan-400/30 bg-[#0a0c08]/90 p-5', CLIP)}>
+          <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: 0.1 }} className={cn('border border-cyan-400/30 bg-[#0a0c08]/90 p-5', CLIP)}>
             <p className="mb-3 flex items-center gap-2 border-b border-cyan-400/20 pb-2 text-[10px] font-black uppercase tracking-[0.3em] text-cyan-300"><Snowflake size={12} /> صفحه تحریم</p>
             {sanctions.length === 0 ? <p className="text-xs text-slate-600">بازارهای جهانی امروز بدون تحریم نفس کشیدند.</p> : sanctions.slice(0, 5).map((s) => (
               <p key={s.id} className="mb-2 text-[11px] leading-5 text-slate-300">🥶 اقتصاد <b>{nameOf(s.defender_country)}</b> با تحریم «{s.type}» هدف قرار گرفت. تحلیلگران: قیمت‌ها در بازار فردا جابه‌جا می‌شود.</p>
             ))}
-          </div>
+          </motion.div>
           {/* ورزش جنگ */}
-          <div className={cn('border border-amber-400/30 bg-[#0a0c08]/90 p-5', CLIP)}>
+          <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: 0.2 }} className={cn('border border-amber-400/30 bg-[#0a0c08]/90 p-5', CLIP)}>
             <p className="mb-3 flex items-center gap-2 border-b border-amber-400/20 pb-2 text-[10px] font-black uppercase tracking-[0.3em] text-amber-300"><Trophy size={12} /> ورزش جنگ</p>
             {tours.length === 0 ? <p className="text-xs text-slate-600">جام فعالی نیست؛ هواداران منتظر سوت آغاز داور (ادمین) هستند.</p> : tours.map((t) => (
               <p key={t.id} className="mb-2 text-[11px] leading-5 text-slate-300">🏆 «{t.title}» در حال برگزاری است — جوایز WD برای سه نفر برتر.</p>
             ))}
             {topToday && <p className="mt-3 border-t border-white/5 pt-2 text-[11px] text-amber-200">👑 مرد روز میدان: <b>{topToday.name}</b> با {toFa(topToday.w)} پیروزی.</p>}
-          </div>
+          </motion.div>
           {/* دیپلماسی */}
-          <div className={cn('border border-fuchsia-400/30 bg-[#0a0c08]/90 p-5', CLIP)}>
+          <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} className={cn('border border-fuchsia-400/30 bg-[#0a0c08]/90 p-5', CLIP)}>
             <p className="mb-3 flex items-center gap-2 border-b border-fuchsia-400/20 pb-2 text-[10px] font-black uppercase tracking-[0.3em] text-fuchsia-300"><HeartHandshake size={12} /> صفحه دیپلماسی</p>
             {allWars.length === 0 ? <p className="text-xs text-slate-600">اتحادها امروز چای می‌نوشند و نقشه می‌کشند — جنگ اتحادی فعال نیست.</p> : allWars.map((w) => (
               <p key={w.id} className="mb-2 text-[11px] leading-5 text-slate-300">🛡 جبهه اتحادها شعله‌ور است؛ نتیجه لحظه‌ای: {toFa(w.att_score)} - {toFa(w.def_score)}.</p>
             ))}
-          </div>
+          </motion.div>
           {/* مهاجرت */}
-          <div className={cn('border border-emerald-400/30 bg-[#0a0c08]/90 p-5', CLIP)}>
+          <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: 0.1 }} className={cn('border border-emerald-400/30 bg-[#0a0c08]/90 p-5', CLIP)}>
             <p className="mb-3 flex items-center gap-2 border-b border-emerald-400/20 pb-2 text-[10px] font-black uppercase tracking-[0.3em] text-emerald-300"><Users size={12} /> مهاجرت و ثبت‌نام</p>
             {newUsers.length === 0 ? <p className="text-xs text-slate-600">امروز فرمانده جدیدی وارد آرنا نشد.</p> : (
               <>
@@ -157,16 +167,16 @@ export default function NexusTimes() {
                 </div>
               </>
             )}
-          </div>
+          </motion.div>
           {/* طنز روز */}
-          <div className={cn('border border-red-400/30 bg-[#0a0c08]/90 p-5', CLIP)}>
+          <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: 0.2 }} className={cn('border border-red-400/30 bg-[#0a0c08]/90 p-5', CLIP)}>
             <p className="mb-3 flex items-center gap-2 border-b border-red-400/20 pb-2 text-[10px] font-black uppercase tracking-[0.3em] text-red-300"><Skull size={12} /> طنز روز</p>
             <p className="text-[11px] leading-6 text-slate-300">{joke}</p>
             <div className="mt-4 flex items-end gap-0.5 opacity-60">
               {Array.from({ length: 30 }).map((_, i) => (<span key={i} className="w-0.5 bg-white" style={{ height: 6 + ((i * 7) % 14) }} />))}
               <span className="ml-2 font-mono text-[8px] text-slate-500">NX-{toFa(edition)}</span>
             </div>
-          </div>
+          </motion.div>
         </div>
 
         {/* ─────────── خبرگزاری جهانی نکسوس ─────────── */}

@@ -1,9 +1,12 @@
 import { useCallback, useRef } from 'react';
 import { cn } from '../../utils/cn';
 
-/* ─────────── GlassCard — NEXUS ORBIT v11 ───────────
-   کارت پایه با سطوح لایه‌ای؛ نور دنبال‌کننده موس فقط روی دسکتاپ.
-──────────────────────────────────────────────────── */
+/* ─────────── GlassCard — NEXUS UI v7 ───────────
+   • سطح شیشه‌ای چندلایه با لبه طیفی و نویز سینمایی
+   • propهای اختیاری: glow (هاله نئونی) • vip (حاشیه طلایی)
+   • spot: نور دنبال‌کننده موس (پیش‌فرض خاموش تا چیدمان‌ها نشکند)
+   ─────────────────────────────────────────────── */
+
 export default function GlassCard({ className, children, glow = false, vip = false, spot = false, ...rest }) {
   const ref = useRef(null);
 
@@ -30,6 +33,11 @@ export default function GlassCard({ className, children, glow = false, vip = fal
       )}
       {...rest}
     >
+      <span aria-hidden="true" className="nx-card-corner tl" />
+      <span aria-hidden="true" className="nx-card-corner tr" />
+      <span aria-hidden="true" className="nx-card-corner bl" />
+      <span aria-hidden="true" className="nx-card-corner br" />
+      <span aria-hidden="true" className="nx-card-scan" />
       {children}
     </div>
   );

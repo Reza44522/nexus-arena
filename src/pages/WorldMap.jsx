@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { motion } from 'framer-motion';
 import { Globe, Swords, Snowflake, Shield, Eye, Zap, Users, X, Crosshair } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
@@ -41,7 +42,7 @@ const COORDS = {
   'morocco': [32, -6], 'مراکش': [32, -6], 'indonesia': [-2, 118], 'اندونزی': [-2, 118], 'malaysia': [4, 109], 'مالزی': [4, 109],
   'vietnam': [16, 106], 'ویتنام': [16, 106], 'thailand': [15.5, 101], 'تایلند': [15.5, 101], 'philippines': [12.5, 122.5], 'فیلیپین': [12.5, 122.5],
   'kazakhstan': [48, 68], 'قزاقستان': [48, 68], 'turkmenistan': [39, 59.5], 'ترکمنستان': [39, 59.5], 'azerbaijan': [40.3, 47.8], 'آذربایجان': [40.3, 47.8],
-  'armenia': [40.2, 44.5], 'ارمنستان': [40.2, 44.5], 'georgia': [42.2, 43.5], 'گرجستان': [42.2, 43.5], 'netherlands': [52, 5], 'هلند': [52, 5]
+  'armenia': [40.2, 44.5], 'ارمنستان': [40.2, 44.5], 'georgia': [42.2, 43.5], 'گرجستان': [42.2, 43.5], 'netherlands': [52, 5], 'هلند': [52, 5],
 };
 const hashPos = (id) => { let h = 0; for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) % 997; return { x: 8 + (h % 84), y: 14 + ((h * 7) % 62) }; };
 const posOf = (c) => {
@@ -109,16 +110,28 @@ export default function WorldMap() {
 
   return (
     <div className="relative min-h-screen overflow-hidden px-4 pb-16 pt-24">
+      <style>{`
+        @keyframes dashMove { to { stroke-dashoffset: -20; } }
+        @keyframes scanX { 0% { left: -10%; } 100% { left: 110%; } }
+        @keyframes blinkDot { 0%,100% { opacity: 1; } 50% { opacity: .2; } }
+        @keyframes oceanPulse { 0%,100% { opacity: .5; } 50% { opacity: .9; } }
+        @keyframes glitch { 0%,91%,100% { text-shadow: 0 0 26px rgba(34,211,238,.5); transform: none; } 92% { text-shadow: -3px 0 #22d3ee, 3px 0 #e879f9; transform: translateX(2px); } 94% { text-shadow: 3px 0 #22d3ee, -3px 0 #e879f9; transform: translateX(-2px); } 96% { text-shadow: 0 0 26px rgba(34,211,238,.5); transform: none; } }
+      `}</style>
 
+      <div className="pointer-events-none fixed inset-0">
+        <div className="absolute -top-32 left-1/4 h-[360px] w-[500px] rounded-full bg-cyan-500/10 blur-[130px]" />
+        <div className="absolute top-10 right-1/4 h-[300px] w-[440px] rounded-full bg-fuchsia-600/10 blur-[120px]" />
+        <div className="absolute inset-0" style={{ background: 'radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,.65) 100%)' }} />
+      </div>
 
       <div className="relative mx-auto max-w-7xl">
         {/* هدر */}
         <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
           <div>
             <p className="mb-1 flex items-center gap-2 font-mono text-[10px] tracking-[0.4em] text-cyan-400">
-              <span className="h-1.5 w-1.5 rounded-full bg-cyan-400" /> GLOBAL THEATER // LIVE
+              <span className="h-1.5 w-1.5 rounded-full bg-cyan-400" style={{ animation: 'blinkDot 1.6s infinite' }} /> GLOBAL THEATER // LIVE
             </p>
-            <h1 className="font-display text-3xl font-black text-white md:text-5xl">
+            <h1 className="font-display text-3xl font-black text-white md:text-5xl" style={{ animation: 'glitch 4s infinite' }}>
               نقشه <span className="text-gradient">جهان</span>
             </h1>
           </div>
@@ -133,7 +146,7 @@ export default function WorldMap() {
         {/* ─────────── نقشه ─────────── */}
         <div className={cn('relative w-full overflow-hidden border border-cyan-400/30 bg-[#03101d]/95', CLIP)} style={{ aspectRatio: '2 / 1' }}>
           {/* اقیانوس */}
-          <div className="absolute inset-0" style={{ background: 'radial-gradient(ellipse at 50% 40%, rgba(14,60,90,.5), rgba(3,16,29,.9) 75%)' }} />
+          <div className="absolute inset-0" style={{ background: 'radial-gradient(ellipse at 50% 40%, rgba(14,60,90,.5), rgba(3,16,29,.9) 75%)', animation: 'oceanPulse 6s infinite' }} />
           {/* قاره‌های هولوگرافیک + خطوط مختصات + جنگ‌ها */}
           <svg className="absolute inset-0 h-full w-full" viewBox="0 0 360 180" preserveAspectRatio="none">
             {/* خطوط مدار و نصف‌النهار */}
@@ -152,7 +165,7 @@ export default function WorldMap() {
               const mx = (ax + bx) / 2, my = Math.max(4, (ay + by) / 2 - 18);
               return (
                 <g key={m.id}>
-                  <path d={`M ${ax} ${ay} Q ${mx} ${my} ${bx} ${by}`} fill="none" stroke="rgba(239,68,68,0.75)" strokeWidth="0.6" strokeDasharray="2 1.6" />
+                  <path d={`M ${ax} ${ay} Q ${mx} ${my} ${bx} ${by}`} fill="none" stroke="rgba(239,68,68,0.75)" strokeWidth="0.6" strokeDasharray="2 1.6" style={{ animation: 'dashMove 1.2s linear infinite' }} />
                   <circle r="1.1" fill="#ef4444" style={{ filter: 'drop-shadow(0 0 2px #ef4444)' }}>
                     <animateMotion dur="2s" repeatCount="indefinite" path={`M ${ax} ${ay} Q ${mx} ${my} ${bx} ${by}`} />
                   </circle>
@@ -161,7 +174,7 @@ export default function WorldMap() {
             })}
           </svg>
           {/* خط اسکن متحرک */}
-          <div className="absolute bottom-0 top-0 w-20 bg-gradient-to-r from-transparent via-cyan-400/10 to-transparent" />
+          <div className="absolute bottom-0 top-0 w-20 bg-gradient-to-r from-transparent via-cyan-400/10 to-transparent" style={{ animation: 'scanX 6s linear infinite' }} />
 
           {/* گره‌های کشورها */}
           {countries.map((c) => {
@@ -201,7 +214,7 @@ export default function WorldMap() {
 
         {/* ─────────── پرونده کشور انتخاب‌شده ─────────── */}
         {sel && (
-          <div className={cn('mt-6 border border-cyan-400/40 bg-[#0a0c08]/90 p-6', CLIP)}>
+          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className={cn('mt-6 border border-cyan-400/40 bg-[#0a0c08]/90 p-6', CLIP)}>
             <div className="flex flex-wrap items-center gap-4">
               <span className="grid h-16 w-16 place-items-center rounded-full border-2 border-cyan-400/50 bg-cyan-400/10 text-3xl">{sel.flag}</span>
               <div className="min-w-0 flex-1">
@@ -223,7 +236,7 @@ export default function WorldMap() {
                 <button onClick={() => setSel(null)} className="grid h-9 w-9 place-items-center text-slate-500 hover:text-white"><X size={14} /></button>
               </div>
             </div>
-          </div>
+          </motion.div>
         )}
       </div>
     </div>

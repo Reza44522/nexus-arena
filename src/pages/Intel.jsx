@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
+import { motion } from 'framer-motion';
 import { Shield, Flame, Banknote, Users, Factory, Package, Crown, Handshake, Swords, ArrowRight } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
@@ -55,6 +56,16 @@ export default function Intel() {
 
   return (
     <div className="relative min-h-screen overflow-hidden px-4 pb-16 pt-24">
+      <style>{`
+        @keyframes gridFloor { to { background-position: 0 44px; } }
+        @keyframes blinkDot { 0%,100% { opacity: 1; } 50% { opacity: .2; } }
+        @keyframes scanY { 0% { top: -10%; } 100% { top: 110%; } }
+      `}</style>
+      <div className="pointer-events-none fixed inset-0">
+        <div className="absolute inset-x-0 bottom-0 h-[42vh]" style={{ maskImage: 'linear-gradient(to top, black 15%, transparent 92%)', WebkitMaskImage: 'linear-gradient(to top, black 15%, transparent 92%)' }}>
+          <div className="absolute inset-0 opacity-[0.14]" style={{ backgroundImage: 'linear-gradient(rgba(34,211,238,.5) 1px, transparent 1px), linear-gradient(90deg, rgba(34,211,238,.5) 1px, transparent 1px)', backgroundSize: '44px 44px', transform: 'perspective(700px) rotateX(56deg) scale(1.25)', transformOrigin: 'bottom', animation: 'gridFloor 2.2s linear infinite' }} />
+        </div>
+      </div>
 
       <div className="relative mx-auto max-w-6xl">
         {/* نوار CLASSIFIED */}
@@ -67,7 +78,7 @@ export default function Intel() {
         <div className={cn('relative mb-8 border bg-[#070b18]/90 p-6 backdrop-blur-xl', CLIP, mine ? 'border-emerald-400/40' : 'border-cyan-400/30')}>
           <span className="pointer-events-none absolute left-2 top-2 h-4 w-4 border-l-2 border-t-2 border-cyan-400/60" />
           <span className="pointer-events-none absolute bottom-2 right-2 h-4 w-4 border-b-2 border-r-2 border-red-500/60" />
-          <div className="pointer-events-none absolute left-0 right-0 h-px bg-gradient-to-r from-transparent via-cyan-400/40 to-transparent" />
+          <div className="pointer-events-none absolute left-0 right-0 h-px bg-gradient-to-r from-transparent via-cyan-400/40 to-transparent" style={{ animation: 'scanY 5s linear infinite' }} />
           <div className="flex flex-wrap items-center gap-5">
             <div className={cn('grid h-24 w-24 place-items-center bg-gradient-to-br from-cyan-400/20 to-fuchsia-500/20 text-6xl', CLIP_SM)}>{c.flag || '🌐'}</div>
             <div className="min-w-0 flex-1">

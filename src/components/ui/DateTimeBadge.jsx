@@ -4,7 +4,7 @@ import { Clock3, CalendarDays, Globe2, Sun } from 'lucide-react';
 /* ─────────── سلول کوچک نمایش ─────────── */
 function Cell({ icon, label, value, accent = 'text-white', ltr = false }) {
   return (
-    <div className="flex flex-col items-center gap-1 rounded-xl border border-white/[0.06] bg-white/[0.03] px-3 py-2.5 text-center">
+    <div className="flex flex-col items-center gap-1 rounded-xl border border-white/5 bg-white/5 px-3 py-2.5 text-center">
       <span className="flex items-center gap-1.5 text-[10px] text-slate-400">
         {icon}
         {label}
@@ -42,7 +42,7 @@ export default function DateTimeBadge({ compact = false }) {
     timeZone: 'Asia/Tehran',
   }).format(now);
 
-  // ✅ تاریخ شمسی
+  // ✅ تاریخ شمسی (جایگزین قمری شد)
   const faPersian = new Intl.DateTimeFormat('fa-IR-u-ca-persian', {
     day: 'numeric',
     month: 'long',
@@ -62,7 +62,7 @@ export default function DateTimeBadge({ compact = false }) {
   if (compact) {
     return (
       <div
-        className="hidden items-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-1.5 lg:flex"
+        className="hidden items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-1.5 lg:flex"
         title={`${faWeekday} • ${faPersian} • ${enGreg}`}
       >
         <Clock3 size={13} className="text-cyan-300" />
@@ -79,7 +79,7 @@ export default function DateTimeBadge({ compact = false }) {
 
   /* ── نسخه کامل (Footer) ── */
   return (
-    <div className="rounded-2xl border border-white/[0.07] bg-white/[0.02] p-3">
+    <div className="glass-strong rounded-2xl border border-white/10 p-3">
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         <Cell icon={<Clock3 size={11} className="text-cyan-300" />} label="ساعت ایران" value={faTime} accent="text-cyan-200" />
         <Cell icon={<Sun size={11} className="text-amber-300" />} label="روز هفته" value={faWeekday} accent="text-amber-200" />

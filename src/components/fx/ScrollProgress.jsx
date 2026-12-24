@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 
-/* ─────────── ScrollProgress — thin reading-progress bar (rAF throttled) ─────────── */
+/* ─────────── ScrollProgress — نوار پیشرفت اسکرول نئونی ─────────── */
 export default function ScrollProgress() {
   const barRef = useRef(null);
-  const visibleRef = useRef(false);
   const [visible, setVisible] = useState(false);
   const raf = useRef(0);
 
@@ -14,11 +13,7 @@ export default function ScrollProgress() {
       const max = doc.scrollHeight - doc.clientHeight;
       const p = max > 0 ? Math.min(1, Math.max(0, doc.scrollTop / max)) : 0;
       if (barRef.current) barRef.current.style.transform = `scaleX(${p})`;
-      const next = doc.scrollTop > 24;
-      if (next !== visibleRef.current) {
-        visibleRef.current = next;
-        setVisible(next);
-      }
+      setVisible(doc.scrollTop > 24);
     };
     const onScroll = () => {
       if (!raf.current) raf.current = requestAnimationFrame(update);
@@ -36,13 +31,13 @@ export default function ScrollProgress() {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none fixed inset-x-0 top-0 z-[1001] h-[2px] transition-opacity duration-300"
+      className="pointer-events-none fixed inset-x-0 top-0 z-[1001] h-[2px] transition-opacity duration-500"
       style={{ opacity: visible ? 1 : 0 }}
     >
       <div
         ref={barRef}
-        className="h-full w-full origin-left bg-gradient-to-r from-cyan-400 via-sky-400 to-indigo-400"
-        style={{ transform: 'scaleX(0)', willChange: 'transform' }}
+        className="h-full w-full origin-left bg-gradient-to-r from-cyan-300 via-fuchsia-400 to-amber-300 shadow-[0_0_14px_rgba(34,211,238,.85),0_0_28px_rgba(232,121,249,.55)]"
+        style={{ transform: 'scaleX(0)' }}
       />
     </div>
   );

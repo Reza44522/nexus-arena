@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
 import { ShieldAlert, X } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
@@ -164,18 +165,31 @@ export default function WarningAlert() {
 
   return (
     <>
-      <>
+      <style>{`@keyframes stripe-move { to { background-position: 24px 0; } }`}</style>
+      <AnimatePresence>
         {warning && (
-          <div
-            className="fixed inset-0 z-[10000] grid place-items-center bg-black/80 px-4 backdrop-blur-md" >
-            <div
-              className="relative w-full max-w-md overflow-hidden rounded-3xl border-2 border-red-500/60 bg-[#12060b]/95 shadow-[0_0_80px_rgba(239,68,68,0.5)]" >
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-[10000] grid place-items-center bg-black/80 px-4 backdrop-blur-md"
+          >
+            <motion.div
+              initial={{ scale: 0.8, y: 40 }}
+              animate={{ scale: 1, y: 0 }}
+              exit={{ scale: 0.8, y: 40, opacity: 0 }}
+              transition={{ type: 'spring', stiffness: 260, damping: 20 }}
+              className="relative w-full max-w-md overflow-hidden rounded-3xl border-2 border-red-500/60 bg-[#12060b]/95 shadow-[0_0_80px_rgba(239,68,68,0.5)]"
+            >
               {/* نوار هشدار متحرک بالا */}
               <div className="absolute inset-x-0 top-0 h-1.5 animate-[stripe-move_1s_linear_infinite] bg-[repeating-linear-gradient(45deg,#ef4444_0,#ef4444_12px,#7f1d1d_12px,#7f1d1d_24px)]" />
 
               {/* پس‌زمینه‌ی تپنده */}
-              <div
-                className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_0%,rgba(239,68,68,0.25),transparent_60%)]" />
+              <motion.div
+                animate={{ opacity: [0.15, 0.35, 0.15] }}
+                transition={{ duration: 1.2, repeat: Infinity }}
+                className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_0%,rgba(239,68,68,0.25),transparent_60%)]"
+              />
 
               <button
                 onClick={close}
@@ -187,12 +201,18 @@ export default function WarningAlert() {
               <div className="relative p-7">
                 {/* آژیر */}
                 <div className="relative mx-auto mb-4 h-20 w-20">
-                  <span
-                    className="absolute inset-0 rounded-full bg-red-500/40" />
+                  <motion.span
+                    animate={{ scale: [1, 1.6], opacity: [0.5, 0] }}
+                    transition={{ duration: 1, repeat: Infinity }}
+                    className="absolute inset-0 rounded-full bg-red-500/40"
+                  />
                   <div className="relative grid h-20 w-20 place-items-center rounded-full bg-gradient-to-br from-red-500 to-rose-700 shadow-[0_0_40px_rgba(239,68,68,0.7)]">
-                    <div>
+                    <motion.div
+                      animate={{ rotate: [0, -12, 12, -12, 0] }}
+                      transition={{ duration: 0.6, repeat: Infinity }}
+                    >
                       <ShieldAlert className="h-9 w-9 text-white" />
-                    </div>
+                    </motion.div>
                   </div>
                 </div>
 
@@ -230,14 +250,18 @@ export default function WarningAlert() {
 
                 {/* نوار شمارش ۱۵ ثانیه */}
                 <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-white/10">
-                  <div
-                    className="h-full bg-gradient-to-r from-red-500 to-amber-400" />
+                  <motion.div
+                    initial={{ width: '100%' }}
+                    animate={{ width: '0%' }}
+                    transition={{ duration: 15, ease: 'linear' }}
+                    className="h-full bg-gradient-to-r from-red-500 to-amber-400"
+                  />
                 </div>
               </div>
-            </div>
-          </div>
+            </motion.div>
+          </motion.div>
         )}
-      </>
+      </AnimatePresence>
     </>
   );
 }

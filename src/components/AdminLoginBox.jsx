@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
 import { ShieldCheck, X, LogIn, Loader2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { cn } from '../utils/cn';
@@ -58,11 +59,15 @@ export default function AdminLoginBox({ tone = 'cyan', defaultOpen = false, onSu
         {open ? 'بستن' : 'ورود مخصوص ادمین'}
       </button>
 
-      <>
+      <AnimatePresence>
         {open && (
-          <form
+          <motion.form
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: 'auto' }}
+            exit={{ opacity: 0, height: 0 }}
             onSubmit={submit}
-            className="overflow-hidden" >
+            className="overflow-hidden"
+          >
             <div className={cn('mt-2 space-y-2 rounded-2xl border bg-[#0b0714]/90 p-4', t.border)}>
               <p className="text-center text-[10px] leading-5 text-slate-400">
                 ورود ادمین مستقل از وضعیت سیزن و قفل سایت فعال است.
@@ -95,9 +100,9 @@ export default function AdminLoginBox({ tone = 'cyan', defaultOpen = false, onSu
                 ورود ادمین
               </button>
             </div>
-          </form>
+          </motion.form>
         )}
-      </>
+      </AnimatePresence>
     </div>
   );
 }
