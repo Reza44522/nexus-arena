@@ -65,7 +65,6 @@ export default defineConfig(({ mode }) => ({
         manualChunks: {
           react: ['react', 'react-dom', 'react-router-dom'],
           supabase: ['@supabase/supabase-js'],
-          motion: ['framer-motion'],
           map: ['leaflet', 'topojson-client'],
           icons: ['lucide-react'],
         },
