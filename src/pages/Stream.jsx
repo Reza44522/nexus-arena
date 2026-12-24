@@ -1,4 +1,3 @@
-import { motion } from 'framer-motion';
 import { Radio, CalendarClock, Users } from 'lucide-react';
 import AparatStream from '../components/stream/AparatStream';
 import LiveChat from '../components/stream/LiveChat';
@@ -30,7 +29,7 @@ function SectionHead({ tag, title, subtitle }) {
   return (
     <div className="mb-8">
       <p className="flex items-center gap-2 font-display text-[9px] uppercase tracking-[0.35em] text-cyan-400/70">
-        <span className="h-1.5 w-1.5 rounded-full bg-cyan-400 shadow-[0_0_8px_rgba(34,211,238,0.9)]" style={{ animation: 'blinkDot 1.6s infinite' }} />
+        <span className="h-1.5 w-1.5 rounded-full bg-cyan-400 shadow-[0_0_8px_rgba(34,211,238,0.9)]" />
         {tag}
       </p>
       <h2 className="mt-2 font-display text-2xl font-black tracking-[0.08em] text-white md:text-3xl">{title}</h2>
@@ -43,46 +42,17 @@ function SectionHead({ tag, title, subtitle }) {
 export default function Stream() {
   return (
     <div className="relative min-h-screen overflow-hidden px-4 pb-16 pt-24">
-      <style>{`
-        @keyframes gridFloor { to { background-position: 0 44px; } }
-        @keyframes blinkDot { 0%,100% { opacity: 1; } 50% { opacity: .2; } }
-        @keyframes scanY { 0% { top: -10%; } 100% { top: 110%; } }
-        @keyframes glitch {
-          0%, 91%, 100% { text-shadow: 0 0 26px rgba(239,68,68,.45); transform: none; }
-          92% { text-shadow: -2px 0 #22d3ee, 2px 0 #ef4444; transform: translateX(1px); }
-          94% { text-shadow: 2px 0 #22d3ee, -2px 0 #ef4444; transform: translateX(-1px); }
-          96% { text-shadow: 0 0 26px rgba(239,68,68,.45); transform: none; }
-        }
-      `}</style>
 
       {/* ─────────── صحنه ─────────── */}
-      <div className="pointer-events-none fixed inset-0">
-        <div
-          className="absolute inset-x-0 bottom-0 h-[42vh]"
-          style={{ maskImage: 'linear-gradient(to top, black 15%, transparent 92%)', WebkitMaskImage: 'linear-gradient(to top, black 15%, transparent 92%)' }}
-        >
-          <div
-            className="absolute inset-0 opacity-[0.16]"
-            style={{
-              backgroundImage: 'linear-gradient(rgba(239,68,68,.4) 1px, transparent 1px), linear-gradient(90deg, rgba(34,211,238,.5) 1px, transparent 1px)',
-              backgroundSize: '44px 44px',
-              transform: 'perspective(700px) rotateX(56deg) scale(1.25)',
-              transformOrigin: 'bottom',
-              animation: 'gridFloor 2.2s linear infinite',
-            }}
-          />
-        </div>
-        <div className="absolute -top-40 left-1/2 h-[380px] w-[760px] -translate-x-1/2 rounded-full bg-red-500/10 blur-[130px]" />
-      </div>
 
       <div className="relative mx-auto max-w-7xl">
         {/* ─────────── هدر HUD ─────────── */}
         <div className="mb-10 text-center">
           <p className="flex items-center justify-center gap-2 font-display text-[9px] uppercase tracking-[0.35em] text-red-400/80">
-            <span className="h-1.5 w-1.5 rounded-full bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.9)]" style={{ animation: 'blinkDot 1.2s infinite' }} />
+            <span className="h-1.5 w-1.5 rounded-full bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.9)]" />
             پخش زنده آپارات // روی آنتن
           </p>
-          <h1 className="mt-2 font-display text-3xl font-black tracking-[0.1em] text-white md:text-5xl" style={{ animation: 'glitch 4s infinite' }}>
+          <h1 className="mt-2 font-display text-3xl font-black tracking-[0.1em] text-white md:text-5xl">
             عرشه <span className="text-gradient">پخش</span>
           </h1>
           <p className="mt-3 text-sm text-slate-500">
@@ -101,15 +71,9 @@ export default function Stream() {
           <SectionHead tag="زمان‌بندی" title="پخش‌های پیش‌رو" subtitle="برنامه‌ی پخش هفته‌ی پیش رو" />
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {schedule.map((s, i) => (
-              <motion.div
+              <div
                 key={s.id}
-                initial={{ opacity: 0, y: 24 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: i * 0.08 }}
-                whileHover={{ y: -5 }}
-                className={cn('group relative border border-white/10 bg-[#070b18]/80 p-5 backdrop-blur-xl transition-colors hover:border-fuchsia-400/40', CLIP)}
-              >
+                className={cn('group relative border border-white/10 bg-[#070b18]/80 p-5 backdrop-blur-xl transition-colors hover:border-fuchsia-400/40', CLIP)} >
                 <span className="pointer-events-none absolute left-2 top-2 h-3 w-3 border-l-2 border-t-2 border-fuchsia-400/40 opacity-0 transition-opacity group-hover:opacity-100" />
                 <span className="pointer-events-none absolute bottom-2 right-2 h-3 w-3 border-b-2 border-r-2 border-cyan-400/40 opacity-0 transition-opacity group-hover:opacity-100" />
 
@@ -126,7 +90,7 @@ export default function Stream() {
                 <div className="mt-4 h-1 w-full overflow-hidden rounded-full bg-white/10">
                   <div className={cn('h-full w-0 bg-gradient-to-r shadow-[0_0_12px_rgba(232,121,249,0.5)] transition-all duration-700 group-hover:w-full', s.accent)} />
                 </div>
-              </motion.div>
+              </div>
             ))}
           </div>
         </section>
@@ -136,15 +100,9 @@ export default function Stream() {
           <SectionHead tag="جامعه" title="کانال‌هایی که شاید بپسندی" subtitle="کانال‌های برتر جامعه‌ی آرنا" />
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {channels.map((c, i) => (
-              <motion.div
+              <div
                 key={c.id}
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: i * 0.06 }}
-                whileHover={{ x: -4 }}
-                className={cn('relative flex items-center gap-4 border border-white/10 bg-[#070b18]/80 p-4 backdrop-blur-xl transition-colors hover:border-cyan-400/40', CLIP_SM)}
-              >
+                className={cn('relative flex items-center gap-4 border border-white/10 bg-[#070b18]/80 p-4 backdrop-blur-xl transition-colors hover:border-cyan-400/40', CLIP_SM)} >
                 <span className={cn('absolute right-0 top-0 h-full w-0.5', c.online ? 'bg-red-500 shadow-[0_0_10px_rgba(239,68,68,0.7)]' : 'bg-slate-700')} />
                 <div className={cn('grid h-12 w-12 shrink-0 place-items-center bg-gradient-to-br font-display font-black text-slate-950', c.avatar, CLIP_SM)}>
                   {c.name.slice(0, 2).toUpperCase()}
@@ -166,18 +124,14 @@ export default function Stream() {
                     آفلاین
                   </span>
                 )}
-              </motion.div>
+              </div>
             ))}
           </div>
         </section>
 
         {/* نوار پایین: آمار زنده */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          className={cn('mt-16 flex flex-wrap items-center justify-center gap-8 border border-cyan-400/25 bg-[#070b18]/85 p-5 backdrop-blur-xl', CLIP)}
-        >
+        <div
+          className={cn('mt-16 flex flex-wrap items-center justify-center gap-8 border border-cyan-400/25 bg-[#070b18]/85 p-5 backdrop-blur-xl', CLIP)} >
           {[
             { icon: Radio, label: 'کانال‌های آنلاین', value: '4', color: 'text-red-400' },
             { icon: Users, label: 'بینندگان زنده', value: formatNumber(4734), color: 'text-cyan-300' },
@@ -191,7 +145,7 @@ export default function Stream() {
               </div>
             </div>
           ))}
-        </motion.div>
+        </div>
       </div>
     </div>
   );

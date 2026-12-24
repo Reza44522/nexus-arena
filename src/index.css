@@ -723,7 +723,7 @@ main div[class*='pointer-events-none'][class*='absolute'][class*='border-t-2'] {
 /* 5) Legacy glows → calmer ORBIT shadows */
 main [class*='shadow-[0_0_'] { box-shadow: 0 18px 44px -28px rgba(0, 0, 0, 0.9) !important; }
 main [class*='drop-shadow-[0_0_'] { filter: none !important; }
-main [class*='blur-['] { display: none !important; }
+main [class*='blur-[']:not([class*='backdrop-blur']) { display: none !important; }
 
 /* 6) Legacy Market float blob */
 main .mkt-float { display: none !important; }

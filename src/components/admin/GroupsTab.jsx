@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
 import { Users, Trash2, ChevronDown, ChevronUp, Crown, MessageSquare, ShieldAlert } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { cn } from '../../utils/cn';
@@ -108,13 +107,9 @@ export default function GroupsTab() {
       ) : (
         <div className="space-y-4">
           {groups.map((g, i) => (
-            <motion.div
+            <div
               key={g.id}
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: i * 0.04 }}
-              className={cn('relative border border-white/10 bg-[#070b18]/85 p-5 backdrop-blur-xl transition-colors hover:border-cyan-400/30', CLIP)}
-            >
+              className={cn('relative border border-white/10 bg-[#070b18]/85 p-5 backdrop-blur-xl transition-colors hover:border-cyan-400/30', CLIP)} >
               <span className="pointer-events-none absolute left-2 top-2 h-3 w-3 border-l-2 border-t-2 border-cyan-400/40" />
 
               <div className="flex flex-wrap items-center gap-4">
@@ -145,14 +140,10 @@ export default function GroupsTab() {
               </div>
 
               {/* جزئیات: اعضا + پیام‌ها */}
-              <AnimatePresence>
+              <>
                 {expanded === g.id && (
-                  <motion.div
-                    initial={{ height: 0, opacity: 0 }}
-                    animate={{ height: 'auto', opacity: 1 }}
-                    exit={{ height: 0, opacity: 0 }}
-                    className="overflow-hidden"
-                  >
+                  <div
+                    className="overflow-hidden" >
                     <div className="mt-4 grid gap-4 border-t border-white/10 pt-4 lg:grid-cols-2">
                       {/* اعضا */}
                       <div>
@@ -201,10 +192,10 @@ export default function GroupsTab() {
                         </div>
                       </div>
                     </div>
-                  </motion.div>
+                  </div>
                 )}
-              </AnimatePresence>
-            </motion.div>
+              </>
+            </div>
           ))}
         </div>
       )}

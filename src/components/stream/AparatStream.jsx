@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../context/AuthContext';
 import { useStreamSettings } from '../../hooks/useStreamSettings';
@@ -56,13 +55,10 @@ function OfflineScreen({ notified, onNotify, channelName }) {
     <div className="relative grid h-full w-full place-items-center overflow-hidden bg-[#070714] px-6">
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_30%,rgba(139,92,246,0.12),transparent_60%)]" />
       <div className="relative text-center">
-        <motion.div
-          animate={{ opacity: [0.6, 1, 0.6] }}
-          transition={{ duration: 3, repeat: Infinity }}
-          className="mx-auto grid h-16 w-16 place-items-center rounded-2xl border border-white/10 bg-white/5 text-3xl"
-        >
+        <div
+          className="mx-auto grid h-16 w-16 place-items-center rounded-2xl border border-white/10 bg-white/5 text-3xl" >
           🌙
-        </motion.div>
+        </div>
         <h3 className="mt-4 font-display text-lg font-bold text-white">استریم آفلاین است</h3>
         <p className="mt-1 text-sm text-slate-400">{channelName} الان لایو نیست. بعداً سر بزن!</p>
         <NeonButton size="sm" variant={notified ? 'ghost' : 'primary'} className="mt-5" onClick={onNotify}>
@@ -130,17 +126,17 @@ export default function AparatStream() {
 
         {/* پلیر */}
         <div className="relative aspect-video w-full bg-black">
-          <AnimatePresence mode="wait">
+          <>
             {isOnline ? (
-              <motion.div key="online" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0">
+              <div key="online" className="absolute inset-0">
                 <LivePlayer embedUrl={embedUrl} />
-              </motion.div>
+              </div>
             ) : (
-              <motion.div key="offline" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0">
+              <div key="offline" className="absolute inset-0">
                 <OfflineScreen notified={notified} onNotify={() => setNotified(true)} channelName={channelName} />
-              </motion.div>
+              </div>
             )}
-          </AnimatePresence>
+          </>
         </div>
 
         {/* نوار استریمر */}

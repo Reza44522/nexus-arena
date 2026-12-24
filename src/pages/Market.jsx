@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
 import {
   Activity, ArrowDownRight, ArrowUpRight, Bell, Briefcase, CheckCircle2,
   ChevronDown, Flame, Gauge, Info, Lock, Package, RefreshCw, Search,
@@ -10,28 +9,6 @@ import { useAuth } from '../context/AuthContext';
 import { toFa, fmtNum } from '../data/countries';
 import { cn } from '../utils/cn';
 
-const STYLE = `
-@keyframes mkt-ticker {0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
-@keyframes mkt-flash-up {0%{background-color:rgba(16,185,129,.28)}100%{background-color:transparent}}
-@keyframes mkt-flash-down {0%{background-color:rgba(239,68,68,.28)}100%{background-color:transparent}}
-@keyframes mkt-pulse {0%,100%{opacity:1;transform:scale(1)}50%{opacity:.3;transform:scale(.8)}}
-@keyframes mkt-scan {0%{top:-10%}100%{top:110%}}
-@keyframes mkt-glow {0%,100%{box-shadow:0 0 16px rgba(34,211,238,.2)}50%{box-shadow:0 0 34px rgba(34,211,238,.5)}}
-@keyframes mkt-float {0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
-@keyframes mkt-shine {0%{background-position:-200% 0}100%{background-position:200% 0}}
-.mkt-ticker{animation:mkt-ticker 45s linear infinite}
-.mkt-ticker:hover{animation-play-state:paused}
-.mkt-flash-up{animation:mkt-flash-up .7s ease-out}
-.mkt-flash-down{animation:mkt-flash-down .7s ease-out}
-.mkt-pulse{animation:mkt-pulse 1.5s ease-in-out infinite}
-.mkt-scan{animation:mkt-scan 5s linear infinite}
-.mkt-glow{animation:mkt-glow 3s ease-in-out infinite}
-.mkt-float{animation:mkt-float 5s ease-in-out infinite}
-.mkt-shine{background:linear-gradient(110deg,transparent 40%,rgba(255,255,255,.12) 50%,transparent 60%);background-size:200% 100%;animation:mkt-shine 3.5s linear infinite}
-@media (prefers-reduced-motion: reduce){
-  .mkt-ticker,.mkt-scan,.mkt-float,.mkt-glow,.mkt-shine{animation:none!important}
-}
-`;
 
 /* ─────────── helpers ─────────── */
 const n = (v, d = 0) => {
@@ -523,24 +500,17 @@ function AlertsModal({ open, resource, livePrice, onClose, onCreate }) {
   };
 
   return (
-    <AnimatePresence>
+    <>
       {open && resource && (
         <>
-          <motion.div
-            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+          <div
             onClick={onClose}
-            className="fixed inset-0 z-[20000] bg-black/75 backdrop-blur-sm"
-          />
+            className="fixed inset-0 z-[20000] bg-black/75 backdrop-blur-sm" />
           <div className="fixed inset-0 z-[20001] grid place-items-center p-4">
-            <motion.div
+            <div
               role="dialog" aria-modal="true" aria-label="هشدار قیمت"
-              initial={{ opacity: 0, y: 24, scale: 0.96 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 16, scale: 0.97 }}
-              transition={{ type: 'spring', stiffness: 320, damping: 26 }}
               className="w-full max-w-sm overflow-hidden rounded-2xl border border-amber-400/30 bg-[#080d16] shadow-[0_30px_90px_rgba(0,0,0,.8)]"
-              onClick={(e) => e.stopPropagation()}
-            >
+              onClick={(e) => e.stopPropagation()} >
               <div className="flex items-center justify-between border-b border-white/10 bg-amber-400/5 px-4 py-3">
                 <p className="flex items-center gap-2 font-display text-sm font-black text-amber-300">
                   <Bell size={15} /> هشدار قیمت
@@ -610,11 +580,11 @@ function AlertsModal({ open, resource, livePrice, onClose, onCreate }) {
                   </button>
                 </div>
               </div>
-            </motion.div>
+            </div>
           </div>
         </>
       )}
-    </AnimatePresence>
+    </>
   );
 }
 
@@ -690,18 +660,16 @@ function TradePanel({ resource, balance, holdings, marketOpen, onDone }) {
 
   return (
     <div className="relative overflow-hidden rounded-xl border border-white/10 bg-white/[0.04] p-4 backdrop-blur">
-      <AnimatePresence>
+      <>
         {toast && (
-          <motion.div
-            initial={{ opacity: 0, y: -14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
+          <div
             className={cn('mb-3 flex items-start gap-2 rounded-lg border p-2 text-[10px] font-bold leading-5',
-              toast.ok ? 'border-emerald-400/40 bg-emerald-400/10 text-emerald-300' : 'border-red-400/40 bg-red-400/10 text-red-300')}
-          >
+              toast.ok ? 'border-emerald-400/40 bg-emerald-400/10 text-emerald-300' : 'border-red-400/40 bg-red-400/10 text-red-300')} >
             {toast.ok ? <CheckCircle2 size={14} className="mt-0.5 shrink-0" /> : <X size={14} className="mt-0.5 shrink-0" />}
             <span className="break-all">{toast.msg}</span>
-          </motion.div>
+          </div>
         )}
-      </AnimatePresence>
+      </>
 
       <div className="mb-4 grid grid-cols-2 gap-2">
         <button onClick={() => changeType('buy')}
@@ -789,11 +757,11 @@ function TradePanel({ resource, balance, holdings, marketOpen, onDone }) {
         </p>
       )}
 
-      <motion.button whileTap={{ scale: 0.97 }} onClick={submit} disabled={!canSubmit}
+      <button onClick={submit} disabled={!canSubmit}
         className={cn('mkt-glow w-full rounded-lg py-3.5 font-display text-sm font-black tracking-widest text-slate-950 transition disabled:opacity-40',
           type === 'buy' ? 'bg-gradient-to-r from-emerald-400 to-cyan-400' : 'bg-gradient-to-r from-red-500 to-orange-400')}>
         {busy ? '⏳ در حال اجرا...' : type === 'buy' ? '⚡ خرید آنی' : '⚡ فروش آنی'}
-      </motion.button>
+      </button>
     </div>
   );
 }
@@ -802,13 +770,11 @@ function TradePanel({ resource, balance, holdings, marketOpen, onDone }) {
 function ResourceRow({ r, active, watched, points, ch, onSelect, onWatch }) {
   const flash = useFlash(r.current_price);
   return (
-    <motion.div
-      whileHover={{ x: -2 }}
+    <div
       onClick={onSelect}
       className={cn('group relative flex w-full cursor-pointer items-center gap-2 overflow-hidden rounded-lg border p-2.5 text-right transition-colors',
         active ? 'border-cyan-400/50 bg-cyan-400/10 shadow-[0_0_18px_rgba(34,211,238,.22)]' : 'border-white/10 bg-white/[0.03] hover:border-white/25',
-        flash === 'up' && 'mkt-flash-up', flash === 'down' && 'mkt-flash-down')}
-    >
+        flash === 'up' && 'mkt-flash-up', flash === 'down' && 'mkt-flash-down')} >
       {active && <span className="absolute inset-y-1 right-0 w-0.5 rounded-full bg-cyan-400" />}
       <button
         onClick={(e) => { e.stopPropagation(); onWatch(); }}
@@ -832,7 +798,7 @@ function ResourceRow({ r, active, watched, points, ch, onSelect, onWatch }) {
           {ch >= 0 ? <TrendingUp size={9} /> : <TrendingDown size={9} />}{fmtPct(ch)}٪
         </p>
       </div>
-    </motion.div>
+    </div>
   );
 }
 
@@ -1313,37 +1279,26 @@ export default function Market() {
 
   return (
     <div className="relative min-h-screen overflow-hidden px-3 pb-16 pt-24 md:px-4">
-      <style>{STYLE}</style>
-      <div className="pointer-events-none fixed inset-0">
-        <div className="absolute inset-0 bg-[linear-gradient(rgba(34,211,238,.04)_1px,transparent_1px),linear-gradient(90deg,rgba(34,211,238,.04)_1px,transparent_1px)] bg-[size:44px_44px]" />
-        <div className="mkt-float absolute -top-32 left-1/3 h-[400px] w-[700px] rounded-full bg-cyan-500/10 blur-[130px]" />
-        <div className="mkt-float absolute bottom-0 right-1/4 h-[350px] w-[500px] rounded-full bg-emerald-500/10 blur-[120px]" style={{ animationDelay: '2s' }} />
-        <div className="mkt-float absolute left-10 top-1/3 h-[250px] w-[250px] rounded-full bg-purple-500/10 blur-[100px]" style={{ animationDelay: '4s' }} />
-      </div>
 
-      <AnimatePresence>
+      <>
         {alertToast && (
-          <motion.div
-            initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
-            className="fixed left-1/2 top-24 z-[20000] flex max-w-[90vw] -translate-x-1/2 items-center gap-2 rounded-lg border border-amber-400/50 bg-black/95 px-5 py-2.5 text-xs font-bold text-amber-300 shadow-[0_0_30px_rgba(251,191,36,.4)]"
-          >
+          <div
+            className="fixed left-1/2 top-24 z-[20000] flex max-w-[90vw] -translate-x-1/2 items-center gap-2 rounded-lg border border-amber-400/50 bg-black/95 px-5 py-2.5 text-xs font-bold text-amber-300 shadow-[0_0_30px_rgba(251,191,36,.4)]" >
             <Bell size={14} className="shrink-0" /> {alertToast}
-          </motion.div>
+          </div>
         )}
-      </AnimatePresence>
+      </>
 
       <div className="relative mx-auto max-w-[1500px] space-y-4">
         <TickerTape resources={resources} onPick={setSelected} marketOpen={marketOpen} changes={changeMap} />
 
         {!marketOpen && (
-          <motion.div
-            initial={{ opacity: 0, y: -12 }} animate={{ opacity: 1, y: 0 }}
-            className="relative overflow-hidden rounded-xl border-2 border-red-500/50 bg-gradient-to-r from-red-500/15 via-black/70 to-red-500/15 p-5 text-center shadow-[0_0_50px_rgba(239,68,68,0.35)]"
-          >
+          <div
+            className="relative overflow-hidden rounded-xl border-2 border-red-500/50 bg-gradient-to-r from-red-500/15 via-black/70 to-red-500/15 p-5 text-center shadow-[0_0_50px_rgba(239,68,68,0.35)]" >
             <p className="font-display text-xl font-black text-red-300">🔒 بازار جهانی منابع موقتاً بسته است</p>
             <p className="mt-1 text-xs text-slate-300">{closedReason || 'توسط ادمین بسته شده — خرید و فروش غیرفعال و قیمت‌ها ثابت هستند.'}</p>
             <p className="mt-1 text-[10px] text-slate-500">با باز شدن بازار توسط ادمین، قیمت‌ها دوباره زنده می‌شوند.</p>
-          </motion.div>
+          </div>
         )}
 
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -1681,7 +1636,7 @@ export default function Market() {
                       const avg = b && b.qty > 0 ? b.cost / b.qty : 0;
                       const rowPnl = avg > 0 ? value - avg * qty : null;
                       return (
-                        <motion.div key={sym} whileHover={{ scale: 1.01 }} className="mkt-shine rounded-lg border border-white/10 bg-white/5 p-2.5 text-[10px]">
+                        <div key={sym} className="mkt-shine rounded-lg border border-white/10 bg-white/5 p-2.5 text-[10px]">
                           <div className="flex items-center justify-between gap-2">
                             <span className="flex min-w-0 items-center gap-1.5 font-bold text-white">
                               <span>{iconOf(r)}</span><span className="truncate">{r.name_fa}</span>
@@ -1698,7 +1653,7 @@ export default function Market() {
                               </span>
                             )}
                           </div>
-                        </motion.div>
+                        </div>
                       );
                     })}
                   </div>

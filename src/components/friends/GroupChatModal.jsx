@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
 import {
   X, Send, Image as ImageIcon, Paperclip, Mic, Square, BarChart2, Newspaper,
-  Users, UserPlus, Trash2, LogOut, Crown, Download, Check, Search,
+  Users, UserPlus, Trash2, LogOut, Crown, Download, Check, Search
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../context/AuthContext';
@@ -238,17 +237,11 @@ export default function GroupChatModal({ group, onClose }) {
   const iconBtn = 'grid h-9 w-9 shrink-0 place-items-center border border-white/10 bg-white/5 text-slate-400 transition hover:border-cyan-400/40 hover:text-cyan-300';
 
   return (
-    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-50 grid place-items-center bg-black/80 p-4 backdrop-blur-sm" onClick={onClose}>
-      <style>{`@keyframes gcmBlink { 0%,100% { opacity: 1; } 50% { opacity: .2; } }`}</style>
-      <motion.div
-        initial={{ opacity: 0, rotateX: -60, scale: 0.92, y: 30 }}
-        animate={{ opacity: 1, rotateX: 0, scale: 1, y: 0 }}
-        exit={{ opacity: 0, scale: 0.92, y: 20 }}
-        transition={{ type: 'spring', stiffness: 240, damping: 22 }}
+    <div className="fixed inset-0 z-50 grid place-items-center bg-black/80 p-4 backdrop-blur-sm" onClick={onClose}>
+      <div
         style={{ transformPerspective: 1200, transformOrigin: 'top center' }}
         onClick={(e) => e.stopPropagation()}
-        className={cn('relative flex h-[85vh] w-full max-w-4xl flex-col overflow-hidden border border-cyan-400/40 bg-[#070b18]/95 backdrop-blur-2xl', CLIP)}
-      >
+        className={cn('relative flex h-[85vh] w-full max-w-4xl flex-col overflow-hidden border border-cyan-400/40 bg-[#070b18]/95 backdrop-blur-2xl', CLIP)} >
         <span className="pointer-events-none absolute left-2 top-2 z-10 h-4 w-4 border-l-2 border-t-2 border-cyan-400/60" />
         <span className="pointer-events-none absolute bottom-2 right-2 z-10 h-4 w-4 border-b-2 border-r-2 border-fuchsia-400/60" />
 
@@ -259,7 +252,7 @@ export default function GroupChatModal({ group, onClose }) {
             <div>
               <p className="font-display font-bold text-white">{group.name}</p>
               <p className="flex items-center gap-1.5 text-[10px] text-slate-500">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" style={{ animation: 'gcmBlink 1.4s infinite' }} />
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
                 {members.length.toLocaleString('fa-IR')} عضو • Group Channel
               </p>
             </div>
@@ -285,7 +278,7 @@ export default function GroupChatModal({ group, onClose }) {
             {messages.map((m) => {
               const mine = m.sender_id === user?.id;
               return (
-                <motion.div key={m.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className={cn('flex', mine ? 'justify-end' : 'justify-start')}>
+                <div key={m.id} className={cn('flex', mine ? 'justify-end' : 'justify-start')}>
                   <div className={cn('max-w-[80%]', mine ? 'text-left' : 'text-right')}>
                     {!mine && <p className="mb-0.5 text-[10px] font-bold text-cyan-300">{m.sender?.username || 'کاربر'}</p>}
                     <div className={cn('px-4 py-2.5 text-sm', CLIP_SM, mine ? 'bg-gradient-to-br from-cyan-500 to-blue-600 text-white' : 'border border-white/10 bg-white/5 text-slate-100')}>
@@ -327,15 +320,15 @@ export default function GroupChatModal({ group, onClose }) {
                       <p className="mt-1 text-[9px] opacity-60">{new Date(m.created_at).toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit' })}</p>
                     </div>
                   </div>
-                </motion.div>
+                </div>
               );
             })}
           </div>
 
           {/* ─────────── پنل اعضا ─────────── */}
-          <AnimatePresence>
+          <>
             {showMembers && (
-              <motion.div initial={{ width: 0, opacity: 0 }} animate={{ width: 260, opacity: 1 }} exit={{ width: 0, opacity: 0 }} className="overflow-hidden border-r border-white/10">
+              <div className="overflow-hidden border-r border-white/10">
                 <div className="chat-scroll h-full w-[260px] overflow-y-auto p-4">
                   <div className="mb-3 flex items-center justify-between">
                     <p className="font-display text-[10px] font-black uppercase tracking-[0.25em] text-cyan-300">اعضا</p>
@@ -377,9 +370,9 @@ export default function GroupChatModal({ group, onClose }) {
                     )}
                   </div>
                 </div>
-              </motion.div>
+              </div>
             )}
-          </AnimatePresence>
+          </>
         </div>
 
         {/* ─────────── نوار ارسال ─────────── */}
@@ -401,17 +394,17 @@ export default function GroupChatModal({ group, onClose }) {
               placeholder={recording ? '🎙 در حال ضبط... برای توقف بزن' : 'پیام گروهی...'}
               className="min-w-0 flex-1 rounded-md border border-white/10 bg-black/40 px-3 py-2.5 text-sm text-white outline-none transition placeholder:text-slate-700 focus:border-cyan-400/50"
             />
-            <motion.button whileTap={{ scale: 0.9 }} type="submit" disabled={!text.trim() || busy} className={cn('grid h-10 w-10 place-items-center bg-gradient-to-br from-cyan-400 to-fuchsia-500 text-slate-950 shadow-[0_0_16px_rgba(34,211,238,0.4)] disabled:opacity-40', CLIP_SM)}>
+            <button type="submit" disabled={!text.trim() || busy} className={cn('grid h-10 w-10 place-items-center bg-gradient-to-br from-cyan-400 to-fuchsia-500 text-slate-950 shadow-[0_0_16px_rgba(34,211,238,0.4)] disabled:opacity-40', CLIP_SM)}>
               <Send size={15} />
-            </motion.button>
+            </button>
           </div>
         </form>
 
         {/* ─────────── مودال نظرسنجی ─────────── */}
-        <AnimatePresence>
+        <>
           {showPoll && (
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 z-20 grid place-items-center bg-black/70 backdrop-blur-sm">
-              <motion.div initial={{ scale: 0.92, y: 16 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.92, y: 16 }} className={cn('w-full max-w-md border border-fuchsia-400/40 bg-[#070b18]/95 p-5', CLIP)}>
+            <div className="absolute inset-0 z-20 grid place-items-center bg-black/70 backdrop-blur-sm">
+              <div className={cn('w-full max-w-md border border-fuchsia-400/40 bg-[#070b18]/95 p-5', CLIP)}>
                 <p className="mb-3 flex items-center gap-2 font-display text-sm font-black text-white"><BarChart2 size={15} className="text-fuchsia-300" /> ساخت نظرسنجی</p>
                 <input value={pollForm.question} onChange={(e) => setPollForm({ ...pollForm, question: e.target.value })} placeholder="سوال نظرسنجی..." className="mb-2 w-full rounded-md border border-white/10 bg-black/40 px-3 py-2.5 text-sm text-white outline-none focus:border-fuchsia-400/50" />
                 {pollForm.options.map((o, i) => (
@@ -433,16 +426,16 @@ export default function GroupChatModal({ group, onClose }) {
                   <button onClick={() => setShowPoll(false)} className={cn('flex-1 border border-white/10 bg-white/5 py-2 text-xs font-bold text-slate-400', CLIP_SM)}>انصراف</button>
                   <button onClick={submitPoll} disabled={busy} className={cn('flex-1 bg-gradient-to-r from-fuchsia-500 to-cyan-400 py-2 text-xs font-black text-slate-950 disabled:opacity-50', CLIP_SM)}>ایجاد نظرسنجی</button>
                 </div>
-              </motion.div>
-            </motion.div>
+              </div>
+            </div>
           )}
-        </AnimatePresence>
+        </>
 
         {/* ─────────── مودال اشتراک پست ─────────── */}
-        <AnimatePresence>
+        <>
           {showShare && (
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 z-20 grid place-items-center bg-black/70 backdrop-blur-sm">
-              <motion.div initial={{ scale: 0.92, y: 16 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.92, y: 16 }} className={cn('w-full max-w-md border border-amber-400/40 bg-[#070b18]/95 p-5', CLIP)}>
+            <div className="absolute inset-0 z-20 grid place-items-center bg-black/70 backdrop-blur-sm">
+              <div className={cn('w-full max-w-md border border-amber-400/40 bg-[#070b18]/95 p-5', CLIP)}>
                 <p className="mb-3 flex items-center gap-2 font-display text-sm font-black text-white"><Newspaper size={15} className="text-amber-300" /> اشتراک پست از اخبار</p>
                 <select value={shareForm.postId || ''} onChange={(e) => setShareForm({ ...shareForm, postId: e.target.value || null })} className="mb-2 w-full rounded-md border border-white/10 bg-black/40 px-3 py-2.5 text-sm text-white outline-none" style={{ colorScheme: 'dark' }}>
                   <option value="">انتخاب پست...</option>
@@ -453,16 +446,16 @@ export default function GroupChatModal({ group, onClose }) {
                   <button onClick={() => setShowShare(false)} className={cn('flex-1 border border-white/10 bg-white/5 py-2 text-xs font-bold text-slate-400', CLIP_SM)}>انصراف</button>
                   <button onClick={submitShare} disabled={busy} className={cn('flex-1 bg-gradient-to-r from-amber-400 to-orange-500 py-2 text-xs font-black text-slate-950 disabled:opacity-50', CLIP_SM)}>اشتراک</button>
                 </div>
-              </motion.div>
-            </motion.div>
+              </div>
+            </div>
           )}
-        </AnimatePresence>
+        </>
 
         {/* ─────────── مودال افزودن عضو ─────────── */}
-        <AnimatePresence>
+        <>
           {showAdd && (
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 z-20 grid place-items-center bg-black/70 backdrop-blur-sm">
-              <motion.div initial={{ scale: 0.92, y: 16 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.92, y: 16 }} className={cn('w-full max-w-md border border-cyan-400/40 bg-[#070b18]/95 p-5', CLIP)}>
+            <div className="absolute inset-0 z-20 grid place-items-center bg-black/70 backdrop-blur-sm">
+              <div className={cn('w-full max-w-md border border-cyan-400/40 bg-[#070b18]/95 p-5', CLIP)}>
                 <p className="mb-3 flex items-center gap-2 font-display text-sm font-black text-white"><UserPlus size={15} className="text-cyan-300" /> افزودن عضو</p>
                 <div className="relative mb-3">
                   <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-600" />
@@ -478,11 +471,11 @@ export default function GroupChatModal({ group, onClose }) {
                   {addQuery.trim().length >= 2 && addResults.length === 0 && <p className="py-4 text-center text-xs text-slate-500">کاربری یافت نشد</p>}
                 </div>
                 <button onClick={() => setShowAdd(false)} className={cn('mt-3 w-full border border-white/10 bg-white/5 py-2 text-xs font-bold text-slate-400', CLIP_SM)}>بستن</button>
-              </motion.div>
-            </motion.div>
+              </div>
+            </div>
           )}
-        </AnimatePresence>
-      </motion.div>
-    </motion.div>
+        </>
+      </div>
+    </div>
   );
 }

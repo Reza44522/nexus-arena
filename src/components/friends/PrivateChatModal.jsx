@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import { motion } from 'framer-motion';
 import { X, Send, Flag, Lock } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { usePrivateChat } from '../../hooks/usePrivateChat';
@@ -47,29 +46,16 @@ export default function PrivateChatModal({ friend, onClose, onReport }) {
   const displayName = friend?.username || 'کاربر';
 
   return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
+    <div
       className="fixed inset-0 z-50 grid place-items-center bg-black/80 p-4 backdrop-blur-sm"
-      onClick={onClose}
-    >
-      <style>{`
-        @keyframes pcmScan { 0% { top: -10%; } 100% { top: 110%; } }
-        @keyframes pcmBlink { 0%,100% { opacity: 1; } 50% { opacity: .2; } }
-      `}</style>
+      onClick={onClose} >
 
-      <motion.div
-        initial={{ opacity: 0, rotateX: -70, scale: 0.9, y: 30 }}
-        animate={{ opacity: 1, rotateX: 0, scale: 1, y: 0 }}
-        exit={{ opacity: 0, rotateX: -60, scale: 0.92, y: 20 }}
-        transition={{ type: 'spring', stiffness: 240, damping: 22 }}
+      <div
         style={{ transformPerspective: 1200, transformOrigin: 'top center' }}
         onClick={(e) => e.stopPropagation()}
-        className={cn('relative flex h-[600px] w-full max-w-lg flex-col overflow-hidden border border-cyan-400/40 bg-[#070b18]/95 shadow-[0_0_70px_rgba(34,211,238,0.3)] backdrop-blur-2xl', CLIP)}
-      >
+        className={cn('relative flex h-[600px] w-full max-w-lg flex-col overflow-hidden border border-cyan-400/40 bg-[#070b18]/95 shadow-[0_0_70px_rgba(34,211,238,0.3)] backdrop-blur-2xl', CLIP)} >
         {/* خط اسکن + براکت‌ها */}
-        <div className="pointer-events-none absolute left-0 right-0 h-px bg-gradient-to-r from-transparent via-cyan-400/50 to-transparent" style={{ animation: 'pcmScan 4s linear infinite' }} />
+        <div className="pointer-events-none absolute left-0 right-0 h-px bg-gradient-to-r from-transparent via-cyan-400/50 to-transparent" />
         <span className="pointer-events-none absolute left-2 top-2 z-10 h-4 w-4 border-l-2 border-t-2 border-cyan-400/60" />
         <span className="pointer-events-none absolute bottom-2 right-2 z-10 h-4 w-4 border-b-2 border-r-2 border-fuchsia-400/60" />
 
@@ -85,7 +71,7 @@ export default function PrivateChatModal({ friend, onClose, onReport }) {
             <div>
               <p className="font-display font-bold text-white">{displayName}</p>
               <p className="flex items-center gap-1.5 text-[10px] text-emerald-400">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.9)]" style={{ animation: 'pcmBlink 1.4s infinite' }} />
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.9)]" />
                 کانال خصوصی // رمزنگاری‌شده
               </p>
             </div>
@@ -145,13 +131,9 @@ export default function PrivateChatModal({ friend, onClose, onReport }) {
             messages.map((m) => {
               const isMine = m.from_user_id === user?.id;
               return (
-                <motion.div
+                <div
                   key={m.id}
-                  initial={{ opacity: 0, y: 10, scale: 0.96 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  transition={{ duration: 0.2 }}
-                  className={cn('flex', isMine ? 'justify-end' : 'justify-start')}
-                >
+                  className={cn('flex', isMine ? 'justify-end' : 'justify-start')} >
                   <div
                     className={cn(
                       'max-w-[75%] px-4 py-2.5 text-sm shadow-lg',
@@ -166,7 +148,7 @@ export default function PrivateChatModal({ friend, onClose, onReport }) {
                       {new Date(m.created_at).toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit' })}
                     </p>
                   </div>
-                </motion.div>
+                </div>
               );
             })
           )}
@@ -189,17 +171,15 @@ export default function PrivateChatModal({ friend, onClose, onReport }) {
               maxLength={1000}
               className="min-w-0 flex-1 rounded-md border border-white/10 bg-black/40 px-4 py-2.5 text-sm text-white outline-none transition placeholder:text-slate-700 focus:border-cyan-400/50"
             />
-            <motion.button
-              whileTap={{ scale: 0.92 }}
+            <button
               type="submit"
               disabled={!text.trim() || sending}
-              className={cn('grid h-10 w-10 shrink-0 place-items-center bg-gradient-to-br from-cyan-400 to-fuchsia-500 text-slate-950 shadow-[0_0_16px_rgba(34,211,238,0.4)] transition-all hover:shadow-[0_0_26px_rgba(34,211,238,0.6)] disabled:opacity-40', CLIP_SM)}
-            >
+              className={cn('grid h-10 w-10 shrink-0 place-items-center bg-gradient-to-br from-cyan-400 to-fuchsia-500 text-slate-950 shadow-[0_0_16px_rgba(34,211,238,0.4)] transition-all hover:shadow-[0_0_26px_rgba(34,211,238,0.6)] disabled:opacity-40', CLIP_SM)} >
               <Send size={16} />
-            </motion.button>
+            </button>
           </div>
         </form>
-      </motion.div>
-    </motion.div>
+      </div>
+    </div>
   );
 }

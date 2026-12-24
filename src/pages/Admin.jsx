@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '../context/AuthContext';
 import { supabase } from '../lib/supabase';
 import { notifyEvent } from '../lib/notify';
@@ -27,13 +26,13 @@ import { Activity, Users, Shield, Swords, Search, Snowflake, Trophy, Banknote, B
 
 const CLIP = '[clip-path:polygon(0_0,calc(100%-18px)_0,100%_18px,100%_100%,18px_100%,0_calc(100%-18px))]';
 const CLIP_SM = '[clip-path:polygon(0_0,calc(100%-10px)_0,100%_10px,100%_100%,10px_100%,0_calc(100%-10px))]';
-const SHIMMER = { backgroundImage: 'linear-gradient(110deg, rgba(255,255,255,0) 35%, rgba(255,255,255,.3) 50%, rgba(255,255,255,0) 65%)', backgroundSize: '200% 100%', animation: 'shimmer 2.8s linear infinite' };
+const SHIMMER = { backgroundImage: 'linear-gradient(110deg, rgba(255,255,255,0) 35%, rgba(255,255,255,.3) 50%, rgba(255,255,255,0) 65%)', backgroundSize: '200% 100%' };
 const pad = (n) => String(n).padStart(2, '0');
 
 const statusInfo = {
   active: { label: 'فعال', color: 'green' },
   banned: { label: 'بن شده', color: 'red' },
-  blocked: { label: 'مسدود', color: 'amber' },
+  blocked: { label: 'مسدود', color: 'amber' }
 };
 
 const SIDEBAR = [
@@ -137,7 +136,7 @@ export default function Admin() {
     wars24: war.matches.filter((m) => in24(m.created_at)).length,
     spies24: war.spies.filter((s) => in24(s.created_at)).length,
     totalWD: war.profs.reduce((s, p) => s + Number(p.war_dollars || 0), 0),
-    countries: war.countries.length,
+    countries: war.countries.length
   }), [users, war]);
   const chart = useMemo(() => {
     const D = Array.from({ length: 7 }, (_, i) => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - (6 - i)); return { t: d.getTime(), u: 0, w: 0 }; });
@@ -243,28 +242,14 @@ export default function Admin() {
 
   return (
     <PageWrapper>
-      <style>{`
-        @keyframes nxSpin { to { transform: rotate(360deg); } }
-        @keyframes scanY { 0% { top: -10%; } 100% { top: 110%; } }
-        @keyframes aurora { from { transform: translate3d(-30px,0,0) scale(1); } to { transform: translate3d(40px,20px,0) scale(1.12); } }
-        @keyframes glitch { 0%,91%,100% { text-shadow: 0 0 26px rgba(34,211,238,.5); transform: none; } 92% { text-shadow: -3px 0 #22d3ee, 3px 0 #e879f9; transform: translateX(2px); } 94% { text-shadow: 3px 0 #22d3ee, -3px 0 #e879f9; transform: translateX(-2px); } 96% { text-shadow: 0 0 26px rgba(34,211,238,.5); transform: none; } }
-        @keyframes shimmer { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
-        @keyframes blinkDot { 0%,100% { opacity: 1; } 50% { opacity: .2; } }
-      `}</style>
 
       {/* صحنه اولترا */}
-      <div className="pointer-events-none fixed inset-0">
-        <div className="absolute -top-32 left-1/4 h-[340px] w-[480px] rounded-full bg-cyan-500/10 blur-[120px]" style={{ animation: 'aurora 9s ease-in-out infinite alternate' }} />
-        <div className="absolute top-10 right-1/4 h-[300px] w-[420px] rounded-full bg-fuchsia-600/10 blur-[110px]" style={{ animation: 'aurora 11s ease-in-out infinite alternate-reverse' }} />
-        <div className="absolute inset-0 opacity-[0.04]" style={{ backgroundImage: 'url("data:image/svg+xml,%3Csvg width=\'56\' height=\'64\' viewBox=\'0 0 56 64\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cpath d=\'M28 0L56 16v32L28 64 0 48V16z\' fill=\'none\' stroke=\'%2322d3ee\' stroke-width=\'1\'/%3E%3C/svg%3E")', backgroundSize: '56px 64px' }} />
-        <div className="absolute left-0 right-0 h-px bg-gradient-to-r from-transparent via-cyan-400/25 to-transparent" style={{ animation: 'scanY 8s linear infinite' }} />
-      </div>
 
       <div className="relative mx-auto max-w-[1400px] px-4 py-10">
         {/* هدر فرماندهی */}
         <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h1 className="font-display text-3xl font-black text-white md:text-5xl" style={{ animation: 'glitch 4s infinite' }}>
+            <h1 className="font-display text-3xl font-black text-white md:text-5xl">
               فرماندهی <span className="text-gradient">کل</span>
             </h1>
             <p className="mt-2 font-mono text-[10px] tracking-[0.35em] text-cyan-400/70">
@@ -279,13 +264,13 @@ export default function Admin() {
           </div>
         </div>
 
-        <AnimatePresence>
+        <>
           {notice && (
-            <motion.div initial={{ opacity: 0, y: -16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className={cn('mb-6 border border-cyan-400/40 bg-slate-950/95 px-4 py-2.5 text-xs text-white', CLIP_SM)}>
+            <div className={cn('mb-6 border border-cyan-400/40 bg-slate-950/95 px-4 py-2.5 text-xs text-white', CLIP_SM)}>
               {notice}
-            </motion.div>
+            </div>
           )}
-        </AnimatePresence>
+        </>
 
         <div className="grid gap-6 lg:grid-cols-[220px_1fr]">
           {/* ─────────── سایدبار نئونی ─────────── */}
@@ -319,11 +304,11 @@ export default function Admin() {
                     { i: Globe, l: 'کشورهای فعال', v: stats.countries, c: 'text-amber-300 border-amber-400/30 bg-amber-400/5' },
                     { i: Banknote, l: 'WD در گردش', v: fmtNum(stats.totalWD), c: 'text-emerald-300 border-emerald-400/30 bg-emerald-400/5' },
                   ].map((s, i) => (
-                    <motion.div key={i} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }} whileHover={{ y: -3 }} className={cn('border p-4', CLIP, s.c)}>
+                    <div key={i} className={cn('border p-4', CLIP, s.c)}>
                       <s.i size={16} className="mb-2" />
                       <p className="font-display text-xl font-black tabular-nums text-white">{typeof s.v === 'number' ? toFa(s.v) : s.v}</p>
                       <p className="mt-1 text-[9px] uppercase tracking-[0.2em] opacity-70">{s.l}</p>
-                    </motion.div>
+                    </div>
                   ))}
                 </div>
                 <div className={cn('border border-white/10 bg-[#0a0c08]/85 p-5', CLIP)}>
@@ -331,7 +316,7 @@ export default function Admin() {
                   <div className="flex h-36 items-end gap-2">
                     {chart.map((c, i) => (
                       <div key={i} className="group relative flex-1">
-                        <motion.div initial={{ height: 0 }} animate={{ height: Math.max(6, ((c.u + c.w) / chartMax) * 130) }} transition={{ delay: i * 0.06, duration: 0.5 }} className="w-full rounded-t bg-gradient-to-t from-cyan-500/50 to-fuchsia-400/80" />
+                        <div className="w-full rounded-t bg-gradient-to-t from-cyan-500/50 to-fuchsia-400/80" />
                         <span className="pointer-events-none absolute -top-6 left-1/2 -translate-x-1/2 rounded border border-white/10 bg-black/90 px-1.5 text-[8px] text-white opacity-0 transition group-hover:opacity-100">{toFa(c.u)}👤 {toFa(c.w)}⚔</span>
                       </div>
                     ))}
@@ -527,10 +512,10 @@ export default function Admin() {
       </div>
 
       {/* مودال مدیریت کاربر */}
-      <AnimatePresence>
+      <>
         {modTarget && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[100] grid place-items-center bg-black/80 p-4 backdrop-blur-sm" onClick={() => setModTarget(null)}>
-            <motion.div initial={{ scale: 0.9, y: 20 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.9, y: 20 }} className="glass-strong w-full max-w-md rounded-2xl p-6" onClick={(e) => e.stopPropagation()}>
+          <div className="fixed inset-0 z-[100] grid place-items-center bg-black/80 p-4 backdrop-blur-sm" onClick={() => setModTarget(null)}>
+            <div className="glass-strong w-full max-w-md rounded-2xl p-6" onClick={(e) => e.stopPropagation()}>
               <h3 className="font-display text-lg font-bold text-white">مدیریت: {modTarget.username}</h3>
               <div className="mt-5 space-y-3">
                 <select value={modAction} onChange={(e) => setModAction(e.target.value)} className="glass w-full rounded-xl bg-slate-950/40 px-4 py-3 text-sm text-white outline-none">
@@ -549,26 +534,26 @@ export default function Admin() {
                 <NeonButton className="flex-1" onClick={applyModeration}>اعمال</NeonButton>
                 <NeonButton variant="ghost" className="flex-1" onClick={() => setModTarget(null)}>انصراف</NeonButton>
               </div>
-            </motion.div>
-          </motion.div>
+            </div>
+          </div>
         )}
-      </AnimatePresence>
+      </>
 
       {/* مودال اخطار */}
-      <AnimatePresence>
+      <>
         {warnTarget && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[100] grid place-items-center bg-black/80 p-4 backdrop-blur-sm" onClick={() => setWarnTarget(null)}>
-            <motion.div initial={{ scale: 0.9, y: 20 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.9, y: 20 }} className="glass-strong w-full max-w-md rounded-2xl p-6" onClick={(e) => e.stopPropagation()}>
+          <div className="fixed inset-0 z-[100] grid place-items-center bg-black/80 p-4 backdrop-blur-sm" onClick={() => setWarnTarget(null)}>
+            <div className="glass-strong w-full max-w-md rounded-2xl p-6" onClick={(e) => e.stopPropagation()}>
               <h3 className="font-display text-lg font-bold text-white">⚠️ اخطار به: {warnTarget.username}</h3>
               <textarea value={warnMessage} onChange={(e) => setWarnMessage(e.target.value)} rows={3} placeholder="متن اخطار..." className="mt-4 w-full resize-none rounded-xl border border-white/10 bg-slate-950/50 p-3 text-sm text-white outline-none focus:border-amber-400/50" />
               <div className="mt-4 flex gap-3">
                 <NeonButton className="flex-1" onClick={handleWarn}>ارسال اخطار</NeonButton>
                 <NeonButton variant="ghost" className="flex-1" onClick={() => setWarnTarget(null)}>انصراف</NeonButton>
               </div>
-            </motion.div>
-          </motion.div>
+            </div>
+          </div>
         )}
-      </AnimatePresence>
+      </>
     </PageWrapper>
   );
 }

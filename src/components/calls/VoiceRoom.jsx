@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
 import { Headphones, X } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { cn } from '../../utils/cn';
@@ -26,14 +25,10 @@ export default function VoiceRoom() {
   const name = (profile?.username || 'کاربر آرنا').replace(/"/g, '');
 
   return (
-    <AnimatePresence>
+    <>
       {room && (
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          className="fixed inset-0 z-[17000] flex flex-col bg-[#070b18]"
-        >
+        <div
+          className="fixed inset-0 z-[17000] flex flex-col bg-[#070b18]" >
           {/* نوار بالا */}
           <div className="flex items-center justify-between border-b border-white/10 bg-[#070b18]/95 px-4 py-3">
             <p className="flex items-center gap-2 font-display text-[10px] font-black uppercase tracking-[0.3em] text-emerald-300">
@@ -56,8 +51,8 @@ export default function VoiceRoom() {
             allowFullScreen
             title={room.title}
           />
-        </motion.div>
+        </div>
       )}
-    </AnimatePresence>
+    </>
   );
 }

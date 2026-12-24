@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
 import { Swords, Crosshair, Shield, Trophy, Banknote, Flame, Radar, X, ScrollText, Snowflake, Eye, BookOpen, Activity, Globe, Search, Terminal, Medal, FlaskConical, Zap, ShoppingCart } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
@@ -145,8 +144,7 @@ function Ticker({ items }) {
   const row = items.join('  ◆  ');
   return (
     <div className="relative mb-6 overflow-hidden border-y border-red-400/20 bg-black/60 py-1.5">
-      <style>{`@keyframes warTick { from { transform: translateX(100%); } to { transform: translateX(-100%); } }`}</style>
-      <p className="whitespace-nowrap font-display text-[10px] tracking-widest text-red-300/80" style={{ animation: 'warTick 40s linear infinite' }}>📡 {row}</p>
+      <p className="whitespace-nowrap font-display text-[10px] tracking-widest text-red-300/80">📡 {row}</p>
     </div>
   );
 }
@@ -156,24 +154,23 @@ function RadarPanel({ active, nameOf, spyAlert }) {
   const alertOn = !!spyAlert;
   return (
     <div className={cn('relative border bg-[#0a0c08]/85 p-4 transition-all', CLIP, alertOn ? 'border-purple-400/70 shadow-[0_0_40px_rgba(168,85,247,0.45)]' : 'border-red-400/30')}>
-      <style>{`@keyframes nxSpin { to { transform: rotate(360deg); } } @keyframes blip { 0%,100% { opacity: .9; } 50% { opacity: .25; } } @keyframes spyPulse { 0%,100% { box-shadow: 0 0 0 0 rgba(168,85,247,.55); } 50% { box-shadow: 0 0 0 16px rgba(168,85,247,0); } }`}</style>
       <p className={cn('mb-2 flex items-center gap-2 font-display text-[9px] uppercase tracking-[0.3em]', alertOn ? 'text-purple-300' : 'text-red-400')}>
         <Radar size={11} /> رادار میدان نبرد
         {alertOn && <span className="animate-pulse text-[8px] font-black text-purple-300">⚠ شناسایی دشمن</span>}
       </p>
-      <div className="relative mx-auto h-60 w-60 rounded-full md:h-64 md:w-64" style={alertOn ? { animation: 'spyPulse 1s infinite' } : undefined}>
+      <div className="relative mx-auto h-60 w-60 rounded-full md:h-64 md:w-64">
         <div className={cn('absolute inset-0 rounded-full border', alertOn ? 'border-purple-400/40' : 'border-red-400/30')} />
         <div className={cn('absolute inset-5 rounded-full border', alertOn ? 'border-purple-400/30' : 'border-red-400/20')} />
         <div className={cn('absolute inset-11 rounded-full border', alertOn ? 'border-purple-400/20' : 'border-red-400/15')} />
         <div className={cn('absolute left-1/2 top-0 h-full w-px', alertOn ? 'bg-purple-400/15' : 'bg-red-400/10')} />
         <div className={cn('absolute left-0 top-1/2 h-px w-full', alertOn ? 'bg-purple-400/15' : 'bg-red-400/10')} />
-        <div className="absolute inset-0 rounded-full" style={{ background: `conic-gradient(from 0deg, ${alertOn ? 'rgba(168,85,247,.55)' : 'rgba(239,68,68,.45)'}, transparent 80deg)`, animation: `nxSpin ${alertOn ? '1.1s' : '3s'} linear infinite` }} />
+        <div className="absolute inset-0 rounded-full" style={{ background: `conic-gradient(from 0deg, ${alertOn ? 'rgba(168,85,247,.55)' : 'rgba(239,68,68,.45)'}, transparent 80deg)` }} />
         {active.slice(0, 6).map((m, i) => {
           const ang = (i * 137) % 360;
           const rad = 28 + ((i * 53) % 55);
           const x = 50 + rad * Math.cos((ang * Math.PI) / 180) * 0.9;
           const y = 50 + rad * Math.sin((ang * Math.PI) / 180) * 0.9;
-          return <span key={m.id} title={nameOf(m.attacker_country) + ' ⚔ ' + nameOf(m.defender_country)} className={cn('absolute h-2 w-2 rounded-full', alertOn ? 'bg-purple-400 shadow-[0_0_10px_rgba(168,85,247,1)]' : 'bg-red-400 shadow-[0_0_10px_rgba(239,68,68,1)]')} style={{ left: x + '%', top: y + '%', animation: `blip ${1 + (i % 3)}s infinite` }} />;
+          return <span key={m.id} title={nameOf(m.attacker_country) + ' ⚔ ' + nameOf(m.defender_country)} className={cn('absolute h-2 w-2 rounded-full', alertOn ? 'bg-purple-400 shadow-[0_0_10px_rgba(168,85,247,1)]' : 'bg-red-400 shadow-[0_0_10px_rgba(239,68,68,1)]')} style={{ left: x + '%', top: y + '%' }} />;
         })}
         {alertOn && <span className="absolute left-[62%] top-[30%] h-3 w-3 animate-ping rounded-full bg-purple-400 shadow-[0_0_16px_rgba(168,85,247,1)]" />}
         <span className="absolute left-1/2 top-1/2 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-emerald-400 shadow-[0_0_12px_rgba(52,211,153,1)]" />
@@ -804,7 +801,7 @@ export default function War() {
         defScenario: m.def_scenario || '',
         attCommit: m.att_commit ?? 50,
         defCommit: m.def_commit ?? 50,
-        playerSide: side === 'def' ? 'def' : 'att',
+        playerSide: side === 'def' ? 'def' : 'att'
       });
     } catch { return null; }
   };
@@ -834,7 +831,7 @@ export default function War() {
       attName: opts.attName || nameOf(m.attacker_country),
       defName: opts.defName || nameOf(m.defender_country),
       playerSide: side,
-      baseReport: opts.baseReport || base?.report,
+      baseReport: opts.baseReport || base?.report
     });
     if (!res?.report) {
       const error = res?.error || 'failed';
@@ -916,7 +913,7 @@ export default function War() {
           playerSide: side,
           attName: nameOf(m.attacker_country),
           defName: m.defender_country ? nameOf(m.defender_country) : '—',
-          baseReport: buildBaseLocal(m, side)?.report,
+          baseReport: buildBaseLocal(m, side)?.report
         });
       } catch { judged = null; }
       if (judged?.ok) {
@@ -926,7 +923,7 @@ export default function War() {
           p_ai_sd: judged.sd,
           p_ai_att: judged.att || '',
           p_ai_def: judged.def || '',
-          p_ai_pub: judged.pub || '',
+          p_ai_pub: judged.pub || ''
         });
         if (!res.error && res.data?.ok !== false) {
           if (judged.report) {
@@ -956,7 +953,7 @@ export default function War() {
         p_ai_sd: local.sd,
         p_ai_att: local.att,
         p_ai_def: local.def,
-        p_ai_pub: local.pub,
+        p_ai_pub: local.pub
       });
       if (res.error || res.data?.ok === false) return false;
       const saved = await persistBattleReport(m.id, local.report);
@@ -989,7 +986,7 @@ export default function War() {
           defName: row.defender_country ? nameOf(row.defender_country) : '—',
           mode: row.mode,
           side,
-          phase,
+          phase
         }));
     };
     const run = (async () => {
@@ -1042,7 +1039,7 @@ export default function War() {
         attName: nameOf(fresh.attacker_country),
         defName: fresh.defender_country ? nameOf(fresh.defender_country) : '—',
         playerSide: side,
-        baseReport: base?.report,
+        baseReport: base?.report
       });
       if (res?.report) {
         // اگر در این فاصله گزارش داوری AI ذخیره شده باشد، همان را ترجیح می‌دهیم تا بازنویسی نشود
@@ -1181,7 +1178,7 @@ export default function War() {
           attName: attNameM, defName: defNameM,
           attScenario: m2.att_scenario, defScenario: m2.def_scenario,
           attCommit: m2.att_commit, defCommit: m2.def_commit,
-          playerSide: planSide,
+          playerSide: planSide
         });
         let judgeResult = null;
         let judgeError = null;
@@ -1191,7 +1188,7 @@ export default function War() {
           setAiState({ matchId: m2.id, status: 'judging' });
           setVerdictWait({
             matchId: m2.id, attName: attNameM, defName: defNameM,
-            mode: m2.mode, side: planSide, phase: 'judging',
+            mode: m2.mode, side: planSide, phase: 'judging'
           });
           flash(m2.mode === 'blitz'
             ? '⚖️ هوش مصنوعی در حال داوری نبرد سریع است — چند لحظه صبر کن…'
@@ -1200,7 +1197,7 @@ export default function War() {
             playerSide: planSide,
             attName: attNameM,
             defName: defNameM,
-            baseReport: battle.report,
+            baseReport: battle.report
           });
           if (judged?.ok) {
             judgeResult = judged;
@@ -1210,7 +1207,7 @@ export default function War() {
               sd: judged.sd,
               att: judged.att || battle.att,
               def: judged.def || battle.def,
-              pub: judged.pub || battle.pub,
+              pub: judged.pub || battle.pub
             };
             flash(m2.mode === 'blitz' ? '⚡ هوش مصنوعی نبرد سریع را داوری کرد — در حال ثبت نتیجه…' : '🗳️ هوش مصنوعی نبرد را داوری کرد — در حال ثبت نتیجه…');
           } else if (judged?.error === 'match_already_finished') {
@@ -1274,7 +1271,7 @@ export default function War() {
                 applyAiToMatch(m3, planSide, {
                   attName: attNameM,
                   defName: defNameM,
-                  baseReport: battle.report,
+                  baseReport: battle.report
                 });
               } else {
                 setAnalysis(m3);
@@ -1354,31 +1351,17 @@ export default function War() {
 
   return (
     <div className="relative min-h-screen overflow-hidden px-4 pb-16 pt-24">
-      <style>{`@keyframes gridFloor { to { background-position: 0 44px; } } @keyframes blinkDot { 0%,100% { opacity: 1; } 50% { opacity: .2; } } @keyframes nxSpin { to { transform: rotate(360deg); } } @keyframes scanY { 0% { top: -10%; } 100% { top: 110%; } } @keyframes crt { 0% { opacity: .12; } 50% { opacity: .2; } 100% { opacity: .12; } } @keyframes aurora { from { transform: translate3d(-40px,0,0) scale(1); } to { transform: translate3d(60px,30px,0) scale(1.15); } } @keyframes typeW { from { width: 0; } to { width: 100%; } } @keyframes glitch { 0%,91%,100% { text-shadow: 0 0 26px rgba(239,68,68,.5); transform: none; } 92% { text-shadow: -3px 0 #fbbf24, 3px 0 #ef4444; transform: translateX(2px); } 94% { text-shadow: 3px 0 #fbbf24, -3px 0 #ef4444; transform: translateX(-2px); } 96% { text-shadow: 0 0 26px rgba(239,68,68,.5); transform: none; } }`}</style>
 
       {/* صحنه پس‌زمینه */}
-      <div className="pointer-events-none fixed inset-0">
-        <div className="absolute inset-x-0 bottom-0 h-[42vh]" style={{ maskImage: 'linear-gradient(to top, black 15%, transparent 92%)', WebkitMaskImage: 'linear-gradient(to top, black 15%, transparent 92%)' }}>
-          <div className="absolute inset-0 opacity-[0.14]" style={{ backgroundImage: 'linear-gradient(rgba(239,68,68,.5) 1px, transparent 1px), linear-gradient(90deg, rgba(251,191,36,.4) 1px, transparent 1px)', backgroundSize: '44px 44px', transform: 'perspective(700px) rotateX(56deg) scale(1.25)', transformOrigin: 'bottom', animation: 'gridFloor 2.2s linear infinite' }} />
-        </div>
-        <div className="absolute -top-40 left-1/2 h-[420px] w-[820px] -translate-x-1/2 rounded-full bg-red-600/10 blur-[140px]" />
-        <div className="absolute -top-32 left-1/4 h-[380px] w-[520px] rounded-full bg-fuchsia-600/10 blur-[130px]" style={{ animation: 'aurora 9s ease-in-out infinite alternate' }} />
-        <div className="absolute top-10 right-1/4 h-[320px] w-[460px] rounded-full bg-cyan-500/10 blur-[120px]" style={{ animation: 'aurora 11s ease-in-out infinite alternate-reverse' }} />
-        <div className="absolute inset-0 opacity-[0.05]" style={{ backgroundImage: 'url("data:image/svg+xml,%3Csvg width=\'56\' height=\'64\' viewBox=\'0 0 56 64\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cpath d=\'M28 0L56 16v32L28 64 0 48V16z\' fill=\'none\' stroke=\'%2322d3ee\' stroke-width=\'1\'/%3E%3C/svg%3E")', backgroundSize: '56px 64px' }} />
-        <div className="absolute inset-0" style={{ background: 'radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,.55) 100%)' }} />
-        <div className="absolute left-0 right-0 h-px bg-gradient-to-r from-transparent via-cyan-400/30 to-transparent" style={{ animation: 'scanY 7s linear infinite' }} />
-        <div className="absolute bottom-20 left-10 h-72 w-72 rounded-full bg-amber-500/10 blur-[110px]" />
-        <div className="absolute inset-0" style={{ background: 'repeating-linear-gradient(0deg, rgba(255,255,255,.02) 0 1px, transparent 1px 3px)', animation: 'crt 4s infinite' }} />
-      </div>
 
       {/* 📢 اعلان — بالای همه‌چیز */}
-      <AnimatePresence>
+      <>
         {notice && (
           <div className="pointer-events-none fixed left-0 right-0 top-24 z-[20000] flex justify-center px-4">
-            <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }} className={cn('border border-red-400/40 bg-slate-950/95 px-5 py-2.5 text-sm text-white shadow-[0_0_25px_rgba(239,68,68,0.35)]', CLIP_SM)}>{notice}</motion.div>
+            <div className={cn('border border-red-400/40 bg-slate-950/95 px-5 py-2.5 text-sm text-white shadow-[0_0_25px_rgba(239,68,68,0.35)]', CLIP_SM)}>{notice}</div>
           </div>
         )}
-      </AnimatePresence>
+      </>
 
       <div className="relative mx-auto max-w-7xl">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-y border-red-400/30 py-2" style={HAZARD}>
@@ -1419,14 +1402,14 @@ export default function War() {
           <div className="relative h-24 w-24 shrink-0">
             <div className="absolute inset-0 rounded-full border border-red-400/30" />
             <div className="absolute inset-3 rounded-full border border-red-400/20" />
-            <div className="absolute inset-0 rounded-full" style={{ background: 'conic-gradient(from 0deg, rgba(239,68,68,.4), transparent 70deg)', animation: 'nxSpin 3.5s linear infinite' }} />
+            <div className="absolute inset-0 rounded-full" style={{ background: 'conic-gradient(from 0deg, rgba(239,68,68,.4), transparent 70deg)' }} />
             <div className={cn('absolute inset-0 m-auto grid h-14 w-14 place-items-center bg-gradient-to-br from-red-500/20 to-amber-500/20 text-3xl', CLIP_SM)}>{country?.flag || '⚔️'}</div>
           </div>
           <div className="min-w-0 flex-1">
-            <h1 className="font-display text-4xl font-black tracking-[0.1em] text-white md:text-6xl" style={{ animation: 'glitch 4s infinite' }}>
+            <h1 className="font-display text-4xl font-black tracking-[0.1em] text-white md:text-6xl">
               اتاق <span className="text-gradient">جنگ</span>
             </h1>
-            <p className="mt-1 overflow-hidden whitespace-nowrap font-mono text-[10px] tracking-[0.3em] text-red-400/70" style={{ animation: 'typeW 3s steps(40) 1 both' }}>
+            <p className="mt-1 overflow-hidden whitespace-nowrap font-mono text-[10px] tracking-[0.3em] text-red-400/70">
               فرماندهی کل نیروهای مسلح دیجیتال // پروتکل نبرد فعال
             </p>
             <div className="mt-2 flex flex-wrap gap-2 text-[10px]">
@@ -1535,7 +1518,7 @@ export default function War() {
                   const side = mySide(m);
                   const submitted = side === 'att' ? m.att_sub : m.def_sub;
                   return (
-                    <motion.div key={m.id} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className={cn('relative border p-5', CLIP, m.mode === 'blitz' ? 'border-amber-400/50 bg-amber-400/5' : 'border-red-400/40 bg-red-400/5')}>
+                    <div key={m.id} className={cn('relative border p-5', CLIP, m.mode === 'blitz' ? 'border-amber-400/50 bg-amber-400/5' : 'border-red-400/40 bg-red-400/5')}>
                       <span className="pointer-events-none absolute left-2 top-2 h-3 w-3 border-l-2 border-t-2 border-red-400/60" />
                       <p className="flex flex-wrap items-center gap-2 text-sm font-bold text-white">
                         ⚔️ {modeLabel(m)}
@@ -1553,7 +1536,7 @@ export default function War() {
                           🏳️ انصراف
                         </button>
                       </div>
-                    </motion.div>
+                    </div>
                   );
                 })
               )}
@@ -1579,7 +1562,7 @@ export default function War() {
         {tab === 'blitz' && (
           <div className="grid gap-6 lg:grid-cols-3">
             <div className={cn('relative border border-amber-400/40 bg-[#0a0c08]/85 p-6 lg:col-span-2', CLIP)} style={HAZARD}>
-              <p className="font-display text-2xl font-black text-amber-300 md:text-4xl" style={{ animation: 'glitch 3s infinite' }}>⚡ حالت جنگ سریع (BLITZ)</p>
+              <p className="font-display text-2xl font-black text-amber-300 md:text-4xl">⚡ حالت جنگ سریع (BLITZ)</p>
               <p className="mt-2 text-[11px] leading-6 text-slate-300">وصل شدن آنی به فرمانده آنلاین • مهلت ثبت سناریو فقط <b className="text-red-300">۹۰ ثانیه</b> • ضریب سختی ×۲</p>
               <div className="mt-4 grid gap-3 text-[10px] md:grid-cols-3">
                 <div className={cn('border border-emerald-400/30 bg-emerald-400/5 p-3', CLIP_SM)}>
@@ -1707,7 +1690,7 @@ export default function War() {
             </div>
             <div className="grid gap-4 sm:grid-cols-2 lg:col-span-2">
               {SANCTIONS.map((s) => (
-                <motion.div key={s.key} whileHover={{ y: -4 }} className={cn('relative border border-cyan-400/20 bg-[#0a0c08]/85 p-4', CLIP)}>
+                <div key={s.key} className={cn('relative border border-cyan-400/20 bg-[#0a0c08]/85 p-4', CLIP)}>
                   <span className="pointer-events-none absolute left-2 top-2 h-3 w-3 border-l-2 border-t-2 border-cyan-400/40" />
                   <p className="flex items-center gap-2 text-sm font-bold text-white"><span className="text-2xl">{s.icon}</span> {s.title}</p>
                   <p className="mt-2 text-[10px] text-red-300">روی هدف: {s.def}</p>
@@ -1715,7 +1698,7 @@ export default function War() {
                   <button onClick={() => applySanction(s.key)} disabled={busy === 'san' + s.key || wd < s.cost} className={cn('mt-3 w-full border border-cyan-400/40 bg-cyan-400/10 py-2 text-[10px] font-black uppercase tracking-widest text-cyan-300 transition hover:bg-cyan-400/20 disabled:opacity-40', CLIP_SM)}>
                     اعمال تحریم • {toFa(s.cost)} WD
                   </button>
-                </motion.div>
+                </div>
               ))}
               <div className={cn('border border-white/10 bg-[#0a0c08]/85 p-4 sm:col-span-2', CLIP)}>
                 <p className="mb-2 font-display text-[10px] uppercase tracking-[0.3em] text-slate-400">📜 تحریم‌های اخیر جهان</p>
@@ -1775,10 +1758,10 @@ export default function War() {
       </div>
 
       {/* ─────────── مودال جاسوسی ─────────── */}
-      <AnimatePresence>
+      <>
         {spy && spyData && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[16000] grid place-items-center bg-black/80 px-4 backdrop-blur-[4px]" onClick={() => { setSpy(null); setSpyData(null); }}>
-            <motion.div initial={{ scale: 0.92, y: 20 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.92, y: 20 }} onClick={(e) => e.stopPropagation()} className={cn('max-h-[88vh] w-full max-w-lg overflow-y-auto border border-purple-400/40 bg-[#0a0c08]/95 p-6', CLIP)}>
+          <div className="fixed inset-0 z-[16000] grid place-items-center bg-black/80 px-4 backdrop-blur-[4px]" onClick={() => { setSpy(null); setSpyData(null); }}>
+            <div onClick={(e) => e.stopPropagation()} className={cn('max-h-[88vh] w-full max-w-lg overflow-y-auto border border-purple-400/40 bg-[#0a0c08]/95 p-6', CLIP)}>
               <div className="mb-4 flex items-center justify-between border-b border-white/10 pb-3">
                 <p className="flex items-center gap-2 font-display text-sm font-black text-white"><Search size={15} className="text-purple-300" /> پرونده جاسوسی: {spy.flag} {spy.name_fa}</p>
                 <button onClick={() => { setSpy(null); setSpyData(null); }} className="grid h-7 w-7 place-items-center text-slate-500 hover:text-white"><X size={14} /></button>
@@ -1801,16 +1784,16 @@ export default function War() {
                   <span className="font-black text-red-300">+{fmtNum(Number(m.power) * m.qty)}</span>
                 </p>
               ))}
-            </motion.div>
-          </motion.div>
+            </div>
+          </div>
         )}
-      </AnimatePresence>
+      </>
 
       {/* ─────────── مودال شبیه‌ساز ─────────── */}
-      <AnimatePresence>
+      <>
         {sim && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[16000] grid place-items-center bg-black/80 px-4 backdrop-blur-[4px]" onClick={() => setSim(false)}>
-            <motion.div initial={{ scale: 0.92, y: 20 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.92, y: 20 }} onClick={(e) => e.stopPropagation()} className={cn('max-h-[88vh] w-full max-w-lg overflow-y-auto border border-emerald-400/40 bg-[#0a0c08]/95 p-6', CLIP)}>
+          <div className="fixed inset-0 z-[16000] grid place-items-center bg-black/80 px-4 backdrop-blur-[4px]" onClick={() => setSim(false)}>
+            <div onClick={(e) => e.stopPropagation()} className={cn('max-h-[88vh] w-full max-w-lg overflow-y-auto border border-emerald-400/40 bg-[#0a0c08]/95 p-6', CLIP)}>
               <div className="mb-4 flex items-center justify-between border-b border-white/10 pb-3">
                 <p className="flex items-center gap-2 font-display text-sm font-black text-white"><FlaskConical size={15} className="text-emerald-300" /> 🧪 شبیه‌ساز نبرد (تست سناریو قبل از جنگ)</p>
                 <button onClick={() => setSim(false)} className="grid h-7 w-7 place-items-center text-slate-500 hover:text-white"><X size={14} /></button>
@@ -1836,16 +1819,16 @@ export default function War() {
                   <p className="text-[9px] text-slate-500">💡 سناریویت ضعیف شد؟ کلمات تاکتیکی، اعداد و برنامه احتمالی («اگر...») اضافه کن.</p>
                 </div>
               )}
-            </motion.div>
-          </motion.div>
+            </div>
+          </div>
         )}
-      </AnimatePresence>
+      </>
 
       {/* ─────────── مودال راهنما ─────────── */}
-      <AnimatePresence>
+      <>
         {help && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[16000] grid place-items-center bg-black/80 px-4 backdrop-blur-[4px]" onClick={() => setHelp(false)}>
-            <motion.div initial={{ scale: 0.92, y: 20 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.92, y: 20 }} onClick={(e) => e.stopPropagation()} className={cn('max-h-[88vh] w-full max-w-lg overflow-y-auto border border-cyan-400/40 bg-[#0a0c08]/95 p-6', CLIP)}>
+          <div className="fixed inset-0 z-[16000] grid place-items-center bg-black/80 px-4 backdrop-blur-[4px]" onClick={() => setHelp(false)}>
+            <div onClick={(e) => e.stopPropagation()} className={cn('max-h-[88vh] w-full max-w-lg overflow-y-auto border border-cyan-400/40 bg-[#0a0c08]/95 p-6', CLIP)}>
               <div className="mb-4 flex items-center justify-between border-b border-white/10 pb-3">
                 <p className="flex items-center gap-2 font-display text-sm font-black text-white"><BookOpen size={15} className="text-cyan-300" /> راهنمای کامل جنگ</p>
                 <button onClick={() => setHelp(false)} className="grid h-7 w-7 place-items-center text-slate-500 hover:text-white"><X size={14} /></button>
@@ -1859,23 +1842,23 @@ export default function War() {
                 <div><p className="font-black text-cyan-300">🥶 جنگ سرد:</p><p>تحریم = آسیب اقتصادی به حریف + هزینه کوچک برای تو. ۲۴ ساعت فعال.</p></div>
                 <div><p className="font-black text-fuchsia-300">🧮 فرمول:</p><p>سناریو ۵۰٪ {'>'} منابع ۴۰٪ {'>'} شانس ۱۰٪. با برد، رتبه فرماندهی‌ات بالا می‌رود تا مارشال میدان! 👑</p></div>
               </div>
-            </motion.div>
-          </motion.div>
+            </div>
+          </div>
         )}
-      </AnimatePresence>
+      </>
 
       {/* ─────────── مودال برنامه نبرد ─────────── */}
-      <AnimatePresence>
+      <>
         {plan && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[16000] grid place-items-center bg-black/80 px-4 backdrop-blur-[4px]" onClick={() => setPlan(null)}>
-            <motion.div initial={{ scale: 0.92, y: 20 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.92, y: 20 }} onClick={(e) => e.stopPropagation()} className={cn('max-h-[88vh] w-full max-w-lg overflow-y-auto border border-red-400/40 bg-[#0a0c08]/95 p-6', CLIP)}>
+          <div className="fixed inset-0 z-[16000] grid place-items-center bg-black/80 px-4 backdrop-blur-[4px]" onClick={() => setPlan(null)}>
+            <div onClick={(e) => e.stopPropagation()} className={cn('max-h-[88vh] w-full max-w-lg overflow-y-auto border border-red-400/40 bg-[#0a0c08]/95 p-6', CLIP)}>
               <div className="mb-4 flex items-center justify-between border-b border-white/10 pb-3">
                 <p className="flex items-center gap-2 font-display text-sm font-black text-white"><ScrollText size={15} className="text-red-400" /> برنامه نبرد — تعهد + سناریوها</p>
                 <button onClick={() => setPlan(null)} className="grid h-7 w-7 place-items-center text-slate-500 hover:text-white"><X size={14} /></button>
               </div>
               {plan.mode === 'blitz' ? (
                 <div className="mb-4 border-2 border-red-500/60 bg-red-500/10 p-3 text-center" style={HAZARD}>
-                  <p className="font-display text-sm font-black text-red-400" style={{ animation: 'blinkDot 0.7s infinite' }}>⚡ حالت BLITZ — فقط {countdown(plan.deadline)} فرصت داری!</p>
+                  <p className="font-display text-sm font-black text-red-400">⚡ حالت BLITZ — فقط {countdown(plan.deadline)} فرصت داری!</p>
                   <p className="mt-1 text-[9px] text-red-200">🎵 موسیقی جنگ در حال پخش — سریع بنویس، فرمانده!</p>
                 </div>
               ) : (
@@ -1894,31 +1877,22 @@ export default function War() {
               <button onClick={submitPlan} disabled={busy === 'plan'} className={cn('mt-4 w-full bg-gradient-to-r from-red-500 to-amber-500 py-3 font-display text-xs font-black uppercase tracking-[0.25em] text-slate-950 disabled:opacity-50', CLIP_SM)}>
                 {busy === 'plan' ? '⏳ ...' : '🚀 ارسال برنامه به فرماندهی'}
               </button>
-            </motion.div>
-          </motion.div>
+            </div>
+          </div>
         )}
-      </AnimatePresence>
+      </>
 
       {/* ─────────── مودال انتظار داوری هوش مصنوعی — تا اعلام نتیجه هیچ برنده/بازنده‌ای نمایش داده نمی‌شود ─────────── */}
-      <AnimatePresence>
+      <>
         {verdictWait && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[16000] grid place-items-center bg-black/95 px-4 backdrop-blur-xl"
-          >
-            <motion.div
-              initial={{ scale: 0.85, y: 30 }}
-              animate={{ scale: 1, y: 0 }}
-              exit={{ scale: 0.85, y: 30 }}
-              transition={{ type: 'spring', stiffness: 220, damping: 24 }}
+          <div
+            className="fixed inset-0 z-[16000] grid place-items-center bg-black/95 px-4 backdrop-blur-xl" >
+            <div
               dir="rtl"
               className={cn(
                 'relative w-full max-w-xl overflow-hidden border-2 border-amber-400/60 bg-gradient-to-br from-[#0a0c08] via-[#1a0f06] to-[#0a0c08] p-6 text-center shadow-[0_0_90px_rgba(251,191,36,0.35)] md:p-8',
                 CLIP
-              )}
-            >
+              )} >
               <div className="pointer-events-none absolute inset-x-0 top-0 h-2 opacity-70" style={HAZARD} />
               <div className="mb-5 mt-2 flex items-center justify-center">
                 <span className="inline-block h-16 w-16 animate-spin rounded-full border-4 border-amber-300 border-t-transparent shadow-[0_0_35px_rgba(251,191,36,0.55)]" />
@@ -1942,38 +1916,29 @@ export default function War() {
               <p className="mt-2 text-[10px] leading-5 text-slate-500">
                 اگر هوش مصنوعی در دسترس نباشد یا خطا بدهد، موتور داخلی ستاد کل نتیجه را اعلام می‌کند.
               </p>
-            </motion.div>
-          </motion.div>
+            </div>
+          </div>
         )}
-      </AnimatePresence>
+      </>
 
       {/* ─────────── مودال تحلیل — سوپر سینمایی ─────────── */}
-      <AnimatePresence>
+      <>
         {analysis && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
+          <div
             className="fixed inset-0 z-[16000] grid place-items-center bg-black/95 px-4 backdrop-blur-xl"
-            onClick={() => setAnalysis(null)}
-          >
-            <motion.div
-              initial={{ scale: 0.7, y: 60, rotateX: 20 }}
-              animate={{ scale: 1, y: 0, rotateX: 0 }}
-              exit={{ scale: 0.7, y: 60, rotateX: -20 }}
-              transition={{ type: "spring", stiffness: 200, damping: 25 }}
+            onClick={() => setAnalysis(null)} >
+            <div
               onClick={(e) => e.stopPropagation()}
               className={cn(
                 'relative max-h-[94vh] w-full max-w-4xl overflow-y-auto border-2 border-cyan-400/60 bg-gradient-to-br from-[#0a0c08] via-[#1a0a0a] to-[#0a0c08] p-5 md:p-8 shadow-[0_0_100px_rgba(239,68,68,0.4)]',
                 CLIP
               )}
-              style={{ perspective: '1200px' }}
-            >
+              style={{ perspective: '1200px' }} >
               {/* افکت‌های بصری پس‌زمینه */}
               <div className="pointer-events-none absolute inset-0 overflow-hidden">
-                <div className="absolute -top-32 -left-32 h-80 w-80 rounded-full bg-red-500/15 blur-[120px]" style={{ animation: 'aurora 8s ease-in-out infinite alternate' }} />
-                <div className="absolute -bottom-32 -right-32 h-80 w-80 rounded-full bg-cyan-500/15 blur-[120px]" style={{ animation: 'aurora 10s ease-in-out infinite alternate-reverse' }} />
-                <div className="absolute top-1/2 left-1/2 h-96 w-96 -translate-x-1/2 -translate-y-1/2 rounded-full bg-amber-500/10 blur-[150px]" style={{ animation: 'aurora 12s ease-in-out infinite' }} />
+                <div className="absolute -top-32 -left-32 h-80 w-80 rounded-full bg-red-500/15 blur-[120px]" />
+                <div className="absolute -bottom-32 -right-32 h-80 w-80 rounded-full bg-cyan-500/15 blur-[120px]" />
+                <div className="absolute top-1/2 left-1/2 h-96 w-96 -translate-x-1/2 -translate-y-1/2 rounded-full bg-amber-500/10 blur-[150px]" />
                 <div className="absolute inset-0 opacity-[0.04]" style={{ backgroundImage: 'url("data:image/svg+xml,%3Csvg width=\'60\' height=\'60\' viewBox=\'0 0 60 60\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cg fill=\'none\' fill-rule=\'evenodd\'%3E%3Cg fill=\'%23ffffff\' fill-opacity=\'0.4\'%3E%3Cpath d=\'M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z\'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")' }} />
                 <div className="absolute inset-0" style={{ background: 'repeating-linear-gradient(0deg, rgba(255,255,255,.015) 0 1px, transparent 1px 3px)' }} />
               </div>
@@ -2005,7 +1970,7 @@ export default function War() {
                       defScenario: analysis.def_scenario || '',
                       attCommit: analysis.att_commit ?? 50,
                       defCommit: analysis.def_commit ?? 50,
-                      playerSide: mine || 'att',
+                      playerSide: mine || 'att'
                     }).report;
                   } catch { return null; }
                 };
@@ -2047,37 +2012,22 @@ export default function War() {
                   <>
                     {/* هدر سینمایی */}
                     <div className="relative mb-8 border-b-2 border-cyan-400/40 pb-6 text-center">
-                      <motion.div
-                        initial={{ scale: 0, rotate: -180 }}
-                        animate={{ scale: 1, rotate: 0 }}
-                        transition={{ delay: 0.2, type: "spring", stiffness: 300 }}
+                      <div
                         className="mb-4 text-7xl"
-                        style={{ filter: 'drop-shadow(0 0 30px rgba(251,191,36,0.6))' }}
-                      >
+                        style={{ filter: 'drop-shadow(0 0 30px rgba(251,191,36,0.6))' }} >
                         {iWon ? '🏆' : hasWinner ? (mine ? '💀' : '🏳️') : '🤝'}
-                      </motion.div>
-                      <motion.p
-                        initial={{ opacity: 0, y: 20 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ delay: 0.3 }}
-                        className="mb-3 font-display text-[11px] uppercase tracking-[0.6em] text-cyan-400/80"
-                      >
+                      </div>
+                      <p
+                        className="mb-3 font-display text-[11px] uppercase tracking-[0.6em] text-cyan-400/80" >
                         گزارش تحلیل نبرد {isAiRep ? '— هوش مصنوعی (ستاد کل نکسوس)' : '— ستاد کل (موتور محلی)'}
-                      </motion.p>
-                      <motion.h3
-                        initial={{ opacity: 0, y: 30 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ delay: 0.4 }}
+                      </p>
+                      <h3
                         className="text-2xl font-black leading-8 text-amber-300 md:text-3xl"
-                        style={{ textShadow: '0 0 40px rgba(251,191,36,0.6)' }}
-                      >
+                        style={{ textShadow: '0 0 40px rgba(251,191,36,0.6)' }} >
                         {rep?.title || analysis.public_result || 'گزارش نبرد'}
-                      </motion.h3>
+                      </h3>
                       {mine && (
-                        <motion.div
-                          initial={{ scale: 0, rotateY: 90 }}
-                          animate={{ scale: 1, rotateY: 0 }}
-                          transition={{ delay: 0.5, type: "spring" }}
+                        <div
                           className={cn(
                             'mx-auto mt-6 inline-block border-2 px-8 py-3 font-display text-base font-black',
                             CLIP_SM,
@@ -2086,10 +2036,9 @@ export default function War() {
                               : hasWinner
                               ? 'border-red-400/80 bg-gradient-to-r from-red-400/30 to-amber-400/30 text-red-300 shadow-[0_0_50px_rgba(239,68,68,0.6)]'
                               : 'border-slate-400/50 bg-white/10 text-slate-300'
-                          )}
-                        >
+                          )} >
                           {iWon ? '🏆 پیروزی از آن تو!' : hasWinner ? '💀 شکست خوردی' : '🤝 بدون برنده'}
-                        </motion.div>
+                        </div>
                       )}
                     </div>
 
@@ -2116,13 +2065,9 @@ export default function War() {
                       </div>
                     )}
                     {isAiRep && rep?.verdict && (
-                      <motion.div
+                      <div
                         dir="rtl"
-                        initial={{ opacity: 0, y: 14 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ delay: 0.55 }}
-                        className={cn('mb-8 border-2 border-amber-400/60 bg-gradient-to-r from-amber-400/15 via-orange-400/10 to-fuchsia-500/10 p-5', CLIP_SM)}
-                      >
+                        className={cn('mb-8 border-2 border-amber-400/60 bg-gradient-to-r from-amber-400/15 via-orange-400/10 to-fuchsia-500/10 p-5', CLIP_SM)} >
                         <p className="mb-2 flex items-center gap-2 font-display text-[11px] font-black uppercase tracking-widest text-amber-300">🗳️ اعلام نتیجه توسط هوش مصنوعی</p>
                         <p className="text-base font-black leading-8 text-white">{rep.verdict}</p>
                         {rep.scores && (
@@ -2132,7 +2077,7 @@ export default function War() {
                             <span className="text-[9px] text-slate-400">(برندهٔ نبرد بر اساس امتیاز بالاتر تعیین شده است)</span>
                           </div>
                         )}
-                      </motion.div>
+                      </div>
                     )}
                     {aiFailed && (
                       <div dir="rtl" className={cn('mb-8 flex flex-wrap items-center justify-between gap-2 border border-amber-400/40 bg-amber-400/10 px-4 py-2.5 text-[11px] leading-6 text-amber-200', CLIP_SM)}>
@@ -2155,12 +2100,8 @@ export default function War() {
 
                     {/* نمودار مقایسه‌ای پیشرفته */}
                     {aA && aD && (
-                      <motion.div
-                        initial={{ opacity: 0, x: -50 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        transition={{ delay: 0.6 }}
-                        className={cn('mb-8 border border-white/15 bg-gradient-to-br from-white/[0.08] to-transparent p-6', CLIP)}
-                      >
+                      <div
+                        className={cn('mb-8 border border-white/15 bg-gradient-to-br from-white/[0.08] to-transparent p-6', CLIP)} >
                         <div className="mb-6 flex items-center justify-between">
                           <div className="flex items-center gap-3">
                             <div className="h-4 w-4 rounded-full bg-red-500 shadow-[0_0_15px_rgba(239,68,68,1)]" />
@@ -2175,12 +2116,8 @@ export default function War() {
 
                         <div className="space-y-5">
                           {bars.map((b, idx) => (
-                            <motion.div
-                              key={b.l}
-                              initial={{ opacity: 0, y: 20 }}
-                              animate={{ opacity: 1, y: 0 }}
-                              transition={{ delay: 0.7 + idx * 0.15 }}
-                            >
+                            <div
+                              key={b.l} >
                               <div className="mb-2 flex items-center justify-between">
                                 <span className="flex items-center gap-2 text-sm font-bold text-slate-300">
                                   <span className="text-xl">{b.icon}</span> {b.l}
@@ -2192,20 +2129,12 @@ export default function War() {
                                 </div>
                               </div>
                               <div className="relative flex h-4 gap-1 overflow-hidden rounded-full bg-white/[0.08]">
-                                <motion.div
-                                  initial={{ width: 0 }}
-                                  animate={{ width: `${(Number(b.a) || 0) / 2}%` }}
-                                  transition={{ delay: 0.8 + idx * 0.15, duration: 1, ease: "easeOut" }}
-                                  className={`absolute left-0 h-full bg-gradient-to-r ${b.color} shadow-[0_0_15px_rgba(239,68,68,0.8)]`}
-                                />
-                                <motion.div
-                                  initial={{ width: 0 }}
-                                  animate={{ width: `${(Number(b.d) || 0) / 2}%` }}
-                                  transition={{ delay: 0.8 + idx * 0.15, duration: 1, ease: "easeOut" }}
-                                  className="absolute right-0 h-full bg-gradient-to-l from-cyan-600 to-cyan-400 shadow-[0_0_15px_rgba(34,211,238,0.8)]"
-                                />
+                                <div
+                                  className={`absolute left-0 h-full bg-gradient-to-r ${b.color} shadow-[0_0_15px_rgba(239,68,68,0.8)]`} />
+                                <div
+                                  className="absolute right-0 h-full bg-gradient-to-l from-cyan-600 to-cyan-400 shadow-[0_0_15px_rgba(34,211,238,0.8)]" />
                               </div>
-                            </motion.div>
+                            </div>
                           ))}
                         </div>
 
@@ -2215,17 +2144,13 @@ export default function War() {
                             ۵۰٪ سناریو + ۴۰٪ منابع + ۱۰٪ شانس
                           </span>
                         </div>
-                      </motion.div>
+                      </div>
                     )}
 
                     {/* فازهای نبرد — تایم‌لاین */}
                     {rep?.phases?.length > 0 && (
-                      <motion.div
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        transition={{ delay: 0.9 }}
-                        className="mb-8"
-                      >
+                      <div
+                        className="mb-8" >
                         <div className="mb-6 flex items-center gap-3">
                           <span className="text-3xl">⏱</span>
                           <p className="font-display text-lg uppercase tracking-[0.4em] text-cyan-300">فازهای نبرد</p>
@@ -2236,13 +2161,9 @@ export default function War() {
                           <div className="absolute left-8 top-0 bottom-0 w-1 bg-gradient-to-b from-red-400/60 via-amber-400/60 to-cyan-400/60" />
 
                           {rep.phases.map((ph, i) => (
-                            <motion.div
+                            <div
                               key={i}
-                              initial={{ opacity: 0, x: -30 }}
-                              animate={{ opacity: 1, x: 0 }}
-                              transition={{ delay: 1 + i * 0.2 }}
-                              className="relative flex gap-6"
-                            >
+                              className="relative flex gap-6" >
                               {/* نقطه تایم‌لاین */}
                               <div className={cn(
                                 'relative z-10 flex h-16 w-16 shrink-0 items-center justify-center rounded-full border-2 font-display text-lg font-black',
@@ -2283,20 +2204,16 @@ export default function War() {
                                   </p>
                                 )}
                               </div>
-                            </motion.div>
+                            </div>
                           ))}
                         </div>
-                      </motion.div>
+                      </div>
                     )}
 
                     {/* نقطه عطف و MVP */}
                     {(rep?.turning || rep?.mvp) && (
-                      <motion.div
-                        initial={{ opacity: 0, y: 30 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ delay: 1.3 }}
-                        className="mb-8 grid gap-4 md:grid-cols-2"
-                      >
+                      <div
+                        className="mb-8 grid gap-4 md:grid-cols-2" >
                         {rep.turning && (
                           <div className={cn('relative border-2 border-amber-400/50 bg-gradient-to-br from-amber-400/15 to-orange-400/10 p-6', CLIP_SM)}>
                             <div className="absolute -top-3 -left-3 text-4xl" style={{ filter: 'drop-shadow(0 0 20px rgba(251,191,36,0.8))' }}>🌀</div>
@@ -2311,17 +2228,13 @@ export default function War() {
                             <p className="text-sm leading-7 text-slate-200">{rep.mvp}</p>
                           </div>
                         )}
-                      </motion.div>
+                      </div>
                     )}
 
                     {/* تلفات */}
                     {rep?.casualties && (
-                      <motion.div
-                        initial={{ opacity: 0, scale: 0.8 }}
-                        animate={{ opacity: 1, scale: 1 }}
-                        transition={{ delay: 1.4 }}
-                        className="mb-8 grid grid-cols-2 gap-4"
-                      >
+                      <div
+                        className="mb-8 grid grid-cols-2 gap-4" >
                         <div className={cn('relative border border-red-400/40 bg-gradient-to-br from-red-400/15 to-transparent p-6 text-center', CLIP_SM)}>
                           <div className="mb-2 text-4xl">💀</div>
                           <p className="text-xs font-bold text-slate-500">تلفات مهاجم</p>
@@ -2332,33 +2245,25 @@ export default function War() {
                           <p className="text-xs font-bold text-slate-500">تلفات مدافع</p>
                           <p className="mt-2 font-display text-xl font-black text-cyan-300">{rep.casualties.def}</p>
                         </div>
-                      </motion.div>
+                      </div>
                     )}
 
                     {/* نقاط قوت و ضعف — تا رسیدن دیدِ اختصاصی این طرف از AI خالی/محلی نمایش داده نمی‌شود */}
                     {mine && rep && !aiPerspectivePending && (
-                      <motion.div
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        transition={{ delay: 1.5 }}
-                        className="mb-8 grid gap-4 md:grid-cols-2"
-                      >
+                      <div
+                        className="mb-8 grid gap-4 md:grid-cols-2" >
                         <div className={cn('border border-emerald-400/40 bg-gradient-to-br from-emerald-400/15 to-transparent p-6', CLIP_SM)}>
                           <p className="mb-4 flex items-center gap-2 font-display text-xs font-black uppercase tracking-widest text-emerald-300">
                             <span className="text-2xl">💪</span> نقاط قوت تو
                           </p>
                           <div className="space-y-2">
                             {(rep.myStrengths || []).map((s, i) => (
-                              <motion.div
+                              <div
                                 key={i}
-                                initial={{ opacity: 0, x: -20 }}
-                                animate={{ opacity: 1, x: 0 }}
-                                transition={{ delay: 1.6 + i * 0.1 }}
-                                className="flex items-start gap-3 text-sm leading-6 text-slate-300"
-                              >
+                                className="flex items-start gap-3 text-sm leading-6 text-slate-300" >
                                 <span className="mt-1 text-emerald-400">✓</span>
                                 <span>{s}</span>
-                              </motion.div>
+                              </div>
                             ))}
                           </div>
                         </div>
@@ -2368,30 +2273,22 @@ export default function War() {
                           </p>
                           <div className="space-y-2">
                             {(rep.myWeaknesses || []).map((s, i) => (
-                              <motion.div
+                              <div
                                 key={i}
-                                initial={{ opacity: 0, x: -20 }}
-                                animate={{ opacity: 1, x: 0 }}
-                                transition={{ delay: 1.6 + i * 0.1 }}
-                                className="flex items-start gap-3 text-sm leading-6 text-slate-300"
-                              >
+                                className="flex items-start gap-3 text-sm leading-6 text-slate-300" >
                                 <span className="mt-1 text-red-400">✗</span>
                                 <span>{s}</span>
-                              </motion.div>
+                              </div>
                             ))}
                           </div>
                         </div>
-                      </motion.div>
+                      </div>
                     )}
 
                     {/* روایت کامل */}
                     {mine && aA && aD && (
-                      <motion.div
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        transition={{ delay: 1.7 }}
-                        className="mb-8 space-y-4"
-                      >
+                      <div
+                        className="mb-8 space-y-4" >
                         <div className={cn('border border-white/15 bg-gradient-to-br from-white/[0.08] to-transparent p-6', CLIP_SM)}>
                           <p className="mb-3 flex items-center gap-2 font-display text-xs font-black uppercase tracking-widest text-slate-400">
                             <span className="text-2xl">📜</span> روایت کامل عملکرد تو
@@ -2408,37 +2305,29 @@ export default function War() {
                             {mine === 'att' ? (rep?.defSummary || aD.summary) : (rep?.attSummary || aA.summary)}
                           </p>
                         </div>
-                      </motion.div>
+                      </div>
                     )}
 
                     {/* درس‌های ستاد */}
                     {rep?.lessons?.length > 0 && (
-                      <motion.div
-                        initial={{ opacity: 0, y: 30 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ delay: 1.8 }}
-                        className={cn('mb-8 border-2 border-cyan-400/40 bg-gradient-to-br from-cyan-400/15 to-blue-400/10 p-6', CLIP_SM)}
-                      >
+                      <div
+                        className={cn('mb-8 border-2 border-cyan-400/40 bg-gradient-to-br from-cyan-400/15 to-blue-400/10 p-6', CLIP_SM)} >
                         <p className="mb-4 flex items-center gap-3 font-display text-sm font-black uppercase tracking-widest text-cyan-300">
                           <span className="text-3xl">🎓</span> درس‌های ستاد برای نبرد بعدی
                         </p>
                         <div className="space-y-3">
                           {rep.lessons.map((l, i) => (
-                            <motion.div
+                            <div
                               key={i}
-                              initial={{ opacity: 0, x: -20 }}
-                              animate={{ opacity: 1, x: 0 }}
-                              transition={{ delay: 1.9 + i * 0.1 }}
-                              className="flex items-start gap-4 border-b border-white/10 pb-3 last:border-0"
-                            >
+                              className="flex items-start gap-4 border-b border-white/10 pb-3 last:border-0" >
                               <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-cyan-400/25 font-display text-sm font-black text-cyan-300">
                                 {toFa(i + 1)}
                               </span>
                               <p className="text-sm leading-6 text-slate-300">{l}</p>
-                            </motion.div>
+                            </div>
                           ))}
                         </div>
-                      </motion.div>
+                      </div>
                     )}
 
                     {/* قفل برای غیر شرکت‌کنندگان */}
@@ -2450,27 +2339,21 @@ export default function War() {
                     )}
 
                     {/* دکمه بستن */}
-                    <motion.button
-                      initial={{ opacity: 0 }}
-                      animate={{ opacity: 1 }}
-                      transition={{ delay: 2 }}
-                      whileHover={{ scale: 1.05 }}
-                      whileTap={{ scale: 0.95 }}
+                    <button
                       onClick={() => setAnalysis(null)}
                       className={cn(
                         'w-full border-2 border-white/25 bg-gradient-to-r from-white/10 to-white/5 py-4 font-display text-sm font-black uppercase tracking-[0.4em] text-slate-300 transition-all hover:border-cyan-400/60 hover:from-cyan-400/15 hover:to-cyan-400/5 hover:text-cyan-300',
                         CLIP_SM
-                      )}
-                    >
+                      )} >
                       بستن گزارش
-                    </motion.button>
+                    </button>
                   </>
                 );
               })()}
-            </motion.div>
-          </motion.div>
+            </div>
+          </div>
         )}
-      </AnimatePresence>
+      </>
     </div>
   );
 }

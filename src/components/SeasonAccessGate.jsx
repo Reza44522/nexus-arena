@@ -54,7 +54,7 @@ export default function SeasonAccessGate() {
   return (
     <div className="fixed inset-0 z-[19000] overflow-y-auto bg-[#05070e]">
       <div className={cn('fixed inset-x-0 top-0 z-10 h-1.5', tone.bar)} />
-      <div className="pointer-events-none fixed inset-0 bg-[radial-gradient(circle_at_20%_10%,rgba(56,189,248,0.08),transparent_50%),radial-gradient(circle_at_80%_90%,rgba(129,140,248,0.08),transparent_50%)]" />
+
 
       <div className={cn('relative mx-auto flex min-h-full w-full flex-col items-center justify-center gap-5 px-4 py-10', waiting ? 'max-w-3xl' : 'max-w-lg')}>
         <div className={cn('grid h-20 w-20 place-items-center rounded-3xl border bg-gradient-to-br', tone.border, tone.bg)}>

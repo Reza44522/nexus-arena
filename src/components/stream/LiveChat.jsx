@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import { motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import { Send, Lock, LogIn, Radio } from 'lucide-react';
 import { useAuth, getActiveRestriction } from '../../context/AuthContext';
@@ -14,13 +13,13 @@ const roleColors = {
   admin: 'text-rose-300',
   mod: 'text-emerald-300',
   vip: 'text-amber-300',
-  user: 'text-cyan-300',
+  user: 'text-cyan-300'
 };
 
 const roleChips = {
   admin: 'border-rose-400/40 bg-rose-400/10 text-rose-300 shadow-[0_0_10px_rgba(248,113,113,0.3)]',
   mod: 'border-emerald-400/40 bg-emerald-400/10 text-emerald-300 shadow-[0_0_10px_rgba(52,211,153,0.3)]',
-  vip: 'border-amber-400/40 bg-amber-400/10 text-amber-300 shadow-[0_0_10px_rgba(251,191,36,0.3)]',
+  vip: 'border-amber-400/40 bg-amber-400/10 text-amber-300 shadow-[0_0_10px_rgba(251,191,36,0.3)]'
 };
 
 const roleLabels = { admin: 'ADMIN', mod: 'MOD', vip: 'VIP' };
@@ -28,15 +27,11 @@ const roleLabels = { admin: 'ADMIN', mod: 'MOD', vip: 'VIP' };
 function MessageItem({ m }) {
   const time = new Date(m.created_at).toLocaleTimeString('fa-IR', {
     hour: '2-digit',
-    minute: '2-digit',
+    minute: '2-digit'
   });
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 10, scale: 0.98 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      transition={{ duration: 0.25 }}
-      className="flex items-start gap-2.5"
-    >
+    <div
+      className="flex items-start gap-2.5" >
       <div className={cn('mt-0.5 grid h-8 w-8 shrink-0 place-items-center bg-gradient-to-br from-cyan-500 to-fuchsia-500 text-xs font-bold text-slate-950', CLIP_SM)}>
         {m.username.slice(0, 2).toUpperCase()}
       </div>
@@ -54,7 +49,7 @@ function MessageItem({ m }) {
         </div>
         <p className="mt-0.5 break-words text-sm leading-6 text-slate-200">{m.message}</p>
       </div>
-    </motion.div>
+    </div>
   );
 }
 
@@ -99,13 +94,9 @@ export default function LiveChat() {
 
   return (
     <div className={cn('relative flex h-[32rem] flex-col overflow-hidden border border-cyan-400/30 bg-[#070b18]/90 backdrop-blur-2xl lg:h-full', CLIP)}>
-      <style>{`
-        @keyframes lcScan { 0% { top: -10%; } 100% { top: 110%; } }
-        @keyframes lcBlink { 0%,100% { opacity: 1; } 50% { opacity: .2; } }
-      `}</style>
 
       {/* خط اسکن + براکت‌ها */}
-      <div className="pointer-events-none absolute left-0 right-0 h-px bg-gradient-to-r from-transparent via-cyan-400/50 to-transparent" style={{ animation: 'lcScan 4.5s linear infinite' }} />
+      <div className="pointer-events-none absolute left-0 right-0 h-px bg-gradient-to-r from-transparent via-cyan-400/50 to-transparent" />
       <span className="pointer-events-none absolute left-2 top-2 z-10 h-3 w-3 border-l-2 border-t-2 border-cyan-400/60" />
       <span className="pointer-events-none absolute bottom-2 right-2 z-10 h-3 w-3 border-b-2 border-r-2 border-fuchsia-400/60" />
 
@@ -116,7 +107,7 @@ export default function LiveChat() {
           Arena Chat
         </h3>
         <span className="flex items-center gap-1.5 text-[11px] text-emerald-300">
-          <span className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]" style={{ animation: 'lcBlink 1.4s infinite' }} />
+          <span className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]" />
           آنلاین
         </span>
       </div>
@@ -178,14 +169,12 @@ export default function LiveChat() {
               maxLength={500}
               className="min-w-0 flex-1 rounded-md border border-white/10 bg-black/40 px-3 py-2.5 text-sm text-white outline-none transition placeholder:text-slate-700 focus:border-cyan-400/50"
             />
-            <motion.button
-              whileTap={{ scale: 0.92 }}
+            <button
               type="submit"
               disabled={!text.trim()}
-              className={cn('grid w-12 place-items-center bg-gradient-to-br from-cyan-400 to-fuchsia-500 text-slate-950 shadow-[0_0_16px_rgba(34,211,238,0.4)] transition-all hover:shadow-[0_0_26px_rgba(34,211,238,0.6)] disabled:opacity-40', CLIP_SM)}
-            >
+              className={cn('grid w-12 place-items-center bg-gradient-to-br from-cyan-400 to-fuchsia-500 text-slate-950 shadow-[0_0_16px_rgba(34,211,238,0.4)] transition-all hover:shadow-[0_0_26px_rgba(34,211,238,0.6)] disabled:opacity-40', CLIP_SM)} >
               <Send size={15} />
-            </motion.button>
+            </button>
           </div>
         </form>
       ) : isBlocked ? (

@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import { motion } from 'framer-motion';
 import { Radio, Send, Lock } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
@@ -47,7 +46,7 @@ export default function AllianceChat() {
     setBusy(true);
     const { error } = await supabase.from('alliance_messages').insert({
       alliance_id: my.alliance.id, user_id: user.id,
-      username: profile?.username || '—', message: m,
+      username: profile?.username || '—', message: m
     });
     setBusy(false);
     if (!error) setText('');
@@ -55,20 +54,11 @@ export default function AllianceChat() {
 
   return (
     <div className="relative min-h-screen overflow-hidden px-4 pb-16 pt-24">
-      <style>{`
-        @keyframes gridFloor { to { background-position: 0 44px; } }
-        @keyframes blinkDot { 0%,100% { opacity: 1; } 50% { opacity: .2; } }
-      `}</style>
-      <div className="pointer-events-none fixed inset-0">
-        <div className="absolute inset-x-0 bottom-0 h-[42vh]" style={{ maskImage: 'linear-gradient(to top, black 15%, transparent 92%)', WebkitMaskImage: 'linear-gradient(to top, black 15%, transparent 92%)' }}>
-          <div className="absolute inset-0 opacity-[0.15]" style={{ backgroundImage: 'linear-gradient(rgba(52,211,153,.5) 1px, transparent 1px), linear-gradient(90deg, rgba(52,211,153,.5) 1px, transparent 1px)', backgroundSize: '44px 44px', transform: 'perspective(700px) rotateX(56deg) scale(1.25)', transformOrigin: 'bottom', animation: 'gridFloor 2.2s linear infinite' }} />
-        </div>
-      </div>
 
       <div className="relative mx-auto max-w-3xl">
         <div className="mb-6 text-center">
           <p className="flex items-center justify-center gap-2 font-display text-[9px] uppercase tracking-[0.35em] text-emerald-400/70">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]" style={{ animation: 'blinkDot 1.6s infinite' }} />
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]" />
             Alliance Comms // Encrypted
           </p>
           <h1 className="mt-2 font-display text-3xl font-black text-white md:text-4xl">
@@ -90,13 +80,13 @@ export default function AllianceChat() {
             <div className="chat-scroll flex-1 space-y-2.5 overflow-y-auto p-4">
               {msgs.length === 0 && <p className="py-10 text-center text-xs text-slate-600">هنوز پیامی نیست — اولین فرمان را صادر کن! 📡</p>}
               {msgs.map((m) => (
-                <motion.div key={m.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className={cn('max-w-[80%] border p-3', CLIP_SM, m.user_id === user.id ? 'ml-auto border-emerald-400/30 bg-emerald-400/10' : 'border-white/10 bg-white/5')}>
+                <div key={m.id} className={cn('max-w-[80%] border p-3', CLIP_SM, m.user_id === user.id ? 'ml-auto border-emerald-400/30 bg-emerald-400/10' : 'border-white/10 bg-white/5')}>
                   <p className="flex items-center gap-2 text-[9px] text-slate-500">
                     <span className={cn('font-black', m.user_id === user.id ? 'text-emerald-300' : 'text-cyan-300')}>{m.username}</span>
                     {new Date(m.created_at).toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit' })}
                   </p>
                   <p className="mt-1 whitespace-pre-wrap text-sm leading-6 text-slate-200">{m.message}</p>
-                </motion.div>
+                </div>
               ))}
               <div ref={endRef} />
             </div>

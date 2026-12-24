@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
 import { Shield, Users, Crown, Plus, LogOut, Trash2, Package, X, UserX, HeartHandshake, Megaphone, Warehouse, Pencil, TrendingUp, ShieldCheck } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { notifyEvent } from '../lib/notify';
@@ -248,43 +247,27 @@ export default function Alliances() {
 
   return (
     <div className="relative min-h-screen overflow-hidden px-4 pb-16 pt-24">
-      <style>{`
-        @keyframes gridFloor { to { background-position: 0 44px; } }
-        @keyframes blinkDot { 0%,100% { opacity: 1; } 50% { opacity: .2; } }
-        @keyframes glitch {
-          0%, 91%, 100% { text-shadow: 0 0 26px rgba(34,211,238,.45); transform: none; }
-          92% { text-shadow: -2px 0 #e879f9, 2px 0 #22d3ee; transform: translateX(1px); }
-          94% { text-shadow: 2px 0 #e879f9, -2px 0 #22d3ee; transform: translateX(-1px); }
-          96% { text-shadow: 0 0 26px rgba(34,211,238,.45); transform: none; }
-        }
-      `}</style>
 
       {/* صحنه */}
-      <div className="pointer-events-none fixed inset-0">
-        <div className="absolute inset-x-0 bottom-0 h-[42vh]" style={{ maskImage: 'linear-gradient(to top, black 15%, transparent 92%)', WebkitMaskImage: 'linear-gradient(to top, black 15%, transparent 92%)' }}>
-          <div className="absolute inset-0 opacity-[0.16]" style={{ backgroundImage: 'linear-gradient(rgba(34,211,238,.5) 1px, transparent 1px), linear-gradient(90deg, rgba(34,211,238,.5) 1px, transparent 1px)', backgroundSize: '44px 44px', transform: 'perspective(700px) rotateX(56deg) scale(1.25)', transformOrigin: 'bottom', animation: 'gridFloor 2.2s linear infinite' }} />
-        </div>
-        <div className="absolute -top-40 left-1/2 h-[380px] w-[760px] -translate-x-1/2 rounded-full bg-emerald-500/10 blur-[130px]" />
-      </div>
 
       {/* Toast */}
-      <AnimatePresence>
+      <>
         {notice && (
           <div className="pointer-events-none fixed left-0 right-0 top-24 z-[70] flex justify-center px-4">
-            <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }} className={cn('border bg-slate-950/95 px-5 py-2.5 text-sm text-white shadow-[0_0_25px_rgba(34,211,238,0.3)]', CLIP_SM)}>{notice}</motion.div>
+            <div className={cn('border bg-slate-950/95 px-5 py-2.5 text-sm text-white shadow-[0_0_25px_rgba(34,211,238,0.3)]', CLIP_SM)}>{notice}</div>
           </div>
         )}
-      </AnimatePresence>
+      </>
 
       <div className="relative mx-auto max-w-6xl">
         {/* هدر */}
         <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="flex items-center gap-2 font-display text-[9px] uppercase tracking-[0.35em] text-emerald-400/70">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]" style={{ animation: 'blinkDot 1.6s infinite' }} />
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]" />
               Diplomacy // Alliances
             </p>
-            <h1 className="mt-2 font-display text-3xl font-black tracking-[0.1em] text-white md:text-5xl" style={{ animation: 'glitch 4s infinite' }}>
+            <h1 className="mt-2 font-display text-3xl font-black tracking-[0.1em] text-white md:text-5xl">
               اتحاد <span className="text-gradient">ملت‌ها</span>
             </h1>
             <p className="mt-3 text-sm text-slate-500">اتحاد بساز، خزانه مشترک داشته باش، منابع تبادل کن و قدرت بگیر.</p>
@@ -310,7 +293,7 @@ export default function Alliances() {
               {alliances.map((a, i) => {
                 const full = (a.members?.length || 0) >= MAX_MEMBERS;
                 return (
-                  <motion.div key={a.id} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }} whileHover={{ y: -4 }} className={cn('relative border border-white/10 bg-[#070b18]/85 p-5 backdrop-blur-xl transition-colors hover:border-emerald-400/40', CLIP)}>
+                  <div key={a.id} className={cn('relative border border-white/10 bg-[#070b18]/85 p-5 backdrop-blur-xl transition-colors hover:border-emerald-400/40', CLIP)}>
                     <span className="pointer-events-none absolute left-2 top-2 h-3 w-3 border-l-2 border-t-2 border-emerald-400/40" />
                     <div className="flex items-center gap-3">
                       <div className={cn('grid h-14 w-14 place-items-center bg-gradient-to-br from-emerald-400/20 to-cyan-500/20 text-3xl', CLIP_SM)}>{a.emblem}</div>
@@ -330,7 +313,7 @@ export default function Alliances() {
                     <button onClick={() => join(a.id)} disabled={full} className={cn('mt-4 w-full py-2 font-display text-xs font-black uppercase tracking-[0.2em] transition-all', CLIP_SM, full ? 'border border-white/10 bg-white/5 text-slate-600' : 'bg-gradient-to-r from-emerald-400 to-cyan-500 text-slate-950 hover:shadow-[0_0_20px_rgba(52,211,153,0.4)]')}>
                       {full ? 'ظرفیت تکمیل' : 'پیوستن به اتحاد'}
                     </button>
-                  </motion.div>
+                  </div>
                 );
               })}
             </div>
@@ -414,7 +397,7 @@ export default function Alliances() {
                   {members.map((m) => {
                     const mp = powerOf([m]);
                     return (
-                      <motion.div key={m.id} initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} className={cn('flex items-center gap-3 border border-white/5 bg-white/5 p-3', CLIP_SM)}>
+                      <div key={m.id} className={cn('flex items-center gap-3 border border-white/5 bg-white/5 p-3', CLIP_SM)}>
                         <div className={cn('grid h-10 w-10 shrink-0 place-items-center bg-gradient-to-br from-emerald-400 to-cyan-500 text-xs font-black text-slate-950', CLIP_SM)}>
                           {(m.profile?.username || '?').slice(0, 2).toUpperCase()}
                         </div>
@@ -446,7 +429,7 @@ export default function Alliances() {
                             )}
                           </div>
                         )}
-                      </motion.div>
+                      </div>
                     );
                   })}
                 </div>
@@ -463,7 +446,7 @@ export default function Alliances() {
                   ) : (
                     <div className="space-y-2.5">
                       {announces.map((a) => (
-                        <motion.div key={a.id} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className={cn('group border border-fuchsia-400/25 bg-fuchsia-400/5 p-4', CLIP_SM)}>
+                        <div key={a.id} className={cn('group border border-fuchsia-400/25 bg-fuchsia-400/5 p-4', CLIP_SM)}>
                           <div className="flex items-start justify-between gap-2">
                             <p className="text-sm font-bold text-white">📢 {a.title}</p>
                             {(a.author_id === user.id || isLeader || isAdmin) && (
@@ -472,7 +455,7 @@ export default function Alliances() {
                           </div>
                           <p className="mt-1 whitespace-pre-wrap text-xs leading-6 text-slate-300">{a.body}</p>
                           <p className="mt-2 text-[9px] text-slate-500">{a.author?.username} • {new Date(a.created_at).toLocaleString('fa-IR')}</p>
-                        </motion.div>
+                        </div>
                       ))}
                     </div>
                   )}
@@ -487,7 +470,7 @@ export default function Alliances() {
                   ) : (
                     <div className="space-y-2.5">
                       {requests.filter((r) => r.status === 'open').map((r) => (
-                        <motion.div key={r.id} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className={cn('border border-amber-400/25 bg-amber-400/5 p-4', CLIP_SM)}>
+                        <div key={r.id} className={cn('border border-amber-400/25 bg-amber-400/5 p-4', CLIP_SM)}>
                           <p className="text-sm font-bold text-white">
                             {r.user?.username} درخواست <span className="text-amber-300">{toFa(r.amount)} واحد {RESOURCES[r.resource]?.label} {RESOURCES[r.resource]?.icon}</span> دارد
                           </p>
@@ -500,7 +483,7 @@ export default function Alliances() {
                               <button onClick={() => closeReq(r)} className={cn('flex-1 border border-white/10 bg-white/5 py-1.5 text-[10px] font-bold text-slate-400', CLIP_SM)}>بستن درخواست</button>
                             )}
                           </div>
-                        </motion.div>
+                        </div>
                       ))}
                     </div>
                   )}
@@ -533,10 +516,10 @@ export default function Alliances() {
       </div>
 
       {/* ─────────── مودال ساخت اتحاد ─────────── */}
-      <AnimatePresence>
+      <>
         {showCreate && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[15000] grid place-items-center bg-black/60 px-4 backdrop-blur-[3px]" onClick={() => setShowCreate(false)}>
-            <motion.div initial={{ scale: 0.92, y: 16 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.92, y: 16 }} onClick={(e) => e.stopPropagation()} className={cn('w-full max-w-md border border-emerald-400/40 bg-[#070b18]/95 p-6', CLIP)}>
+          <div className="fixed inset-0 z-[15000] grid place-items-center bg-black/60 px-4 backdrop-blur-[3px]" onClick={() => setShowCreate(false)}>
+            <div onClick={(e) => e.stopPropagation()} className={cn('w-full max-w-md border border-emerald-400/40 bg-[#070b18]/95 p-6', CLIP)}>
               <p className="mb-4 flex items-center gap-2 font-display text-sm font-black text-white"><Plus size={15} className="text-emerald-300" /> ساخت اتحاد جدید</p>
               <label className="mb-1.5 block font-display text-[9px] uppercase tracking-[0.28em] text-slate-500">نماد اتحاد</label>
               <div className="mb-3 flex flex-wrap gap-2">
@@ -550,16 +533,16 @@ export default function Alliances() {
                 <button onClick={() => setShowCreate(false)} className={cn('flex-1 border border-white/10 bg-white/5 py-2.5 text-xs font-bold text-slate-400', CLIP_SM)}>انصراف</button>
                 <button onClick={create} disabled={busy} className={cn('flex-1 bg-gradient-to-r from-emerald-400 to-cyan-500 py-2.5 font-display text-xs font-black uppercase tracking-[0.2em] text-slate-950 disabled:opacity-50', CLIP_SM)}>ساخت اتحاد</button>
               </div>
-            </motion.div>
-          </motion.div>
+            </div>
+          </div>
         )}
-      </AnimatePresence>
+      </>
 
       {/* ─────────── مودال ویرایش اتحاد ─────────── */}
-      <AnimatePresence>
+      <>
         {showEdit && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[15000] grid place-items-center bg-black/60 px-4 backdrop-blur-[3px]" onClick={() => setShowEdit(false)}>
-            <motion.div initial={{ scale: 0.92, y: 16 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.92, y: 16 }} onClick={(e) => e.stopPropagation()} className={cn('w-full max-w-md border border-cyan-400/40 bg-[#070b18]/95 p-6', CLIP)}>
+          <div className="fixed inset-0 z-[15000] grid place-items-center bg-black/60 px-4 backdrop-blur-[3px]" onClick={() => setShowEdit(false)}>
+            <div onClick={(e) => e.stopPropagation()} className={cn('w-full max-w-md border border-cyan-400/40 bg-[#070b18]/95 p-6', CLIP)}>
               <p className="mb-4 flex items-center gap-2 font-display text-sm font-black text-white"><Pencil size={15} className="text-cyan-300" /> ویرایش اتحاد</p>
               <div className="mb-3 flex flex-wrap gap-2">
                 {EMBLEMS.map((e) => (
@@ -572,16 +555,16 @@ export default function Alliances() {
                 <button onClick={() => setShowEdit(false)} className={cn('flex-1 border border-white/10 bg-white/5 py-2.5 text-xs font-bold text-slate-400', CLIP_SM)}>انصراف</button>
                 <button onClick={saveEdit} disabled={busy} className={cn('flex-1 bg-gradient-to-r from-cyan-400 to-fuchsia-500 py-2.5 font-display text-xs font-black uppercase tracking-[0.2em] text-slate-950 disabled:opacity-50', CLIP_SM)}>ذخیره</button>
               </div>
-            </motion.div>
-          </motion.div>
+            </div>
+          </div>
         )}
-      </AnimatePresence>
+      </>
 
       {/* ─────────── مودال انتقال منبع ─────────── */}
-      <AnimatePresence>
+      <>
         {transferTo && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[15000] grid place-items-center bg-black/60 px-4 backdrop-blur-[3px]" onClick={() => setTransferTo(null)}>
-            <motion.div initial={{ scale: 0.92, y: 16 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.92, y: 16 }} onClick={(e) => e.stopPropagation()} className={cn('w-full max-w-md border border-cyan-400/40 bg-[#070b18]/95 p-6', CLIP)}>
+          <div className="fixed inset-0 z-[15000] grid place-items-center bg-black/60 px-4 backdrop-blur-[3px]" onClick={() => setTransferTo(null)}>
+            <div onClick={(e) => e.stopPropagation()} className={cn('w-full max-w-md border border-cyan-400/40 bg-[#070b18]/95 p-6', CLIP)}>
               <p className="mb-4 flex items-center gap-2 font-display text-sm font-black text-white"><Package size={15} className="text-cyan-300" /> ارسال منبع به {transferTo.profile?.username}</p>
               <select value={transferRes} onChange={(e) => setTransferRes(e.target.value)} className="mb-3 w-full rounded-md border border-white/10 bg-black/40 px-3 py-2.5 text-sm text-white outline-none" style={{ colorScheme: 'dark' }}>
                 {Object.entries(RESOURCES).map(([k, r]) => (<option key={k} value={k}>{r.icon} {r.label}</option>))}
@@ -591,16 +574,16 @@ export default function Alliances() {
                 <button onClick={() => setTransferTo(null)} className={cn('flex-1 border border-white/10 bg-white/5 py-2.5 text-xs font-bold text-slate-400', CLIP_SM)}>انصراف</button>
                 <button onClick={transfer} disabled={busy} className={cn('flex-1 bg-gradient-to-r from-cyan-400 to-fuchsia-500 py-2.5 font-display text-xs font-black uppercase tracking-[0.2em] text-slate-950 disabled:opacity-50', CLIP_SM)}>ارسال</button>
               </div>
-            </motion.div>
-          </motion.div>
+            </div>
+          </div>
         )}
-      </AnimatePresence>
+      </>
 
       {/* ─────────── مودال اهدا به خزانه ─────────── */}
-      <AnimatePresence>
+      <>
         {showDonate && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[15000] grid place-items-center bg-black/60 px-4 backdrop-blur-[3px]" onClick={() => setShowDonate(false)}>
-            <motion.div initial={{ scale: 0.92, y: 16 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.92, y: 16 }} onClick={(e) => e.stopPropagation()} className={cn('w-full max-w-md border border-amber-400/40 bg-[#070b18]/95 p-6', CLIP)}>
+          <div className="fixed inset-0 z-[15000] grid place-items-center bg-black/60 px-4 backdrop-blur-[3px]" onClick={() => setShowDonate(false)}>
+            <div onClick={(e) => e.stopPropagation()} className={cn('w-full max-w-md border border-amber-400/40 bg-[#070b18]/95 p-6', CLIP)}>
               <p className="mb-4 flex items-center gap-2 font-display text-sm font-black text-white"><Warehouse size={15} className="text-amber-300" /> اهدا به خزانه اتحاد</p>
               <select value={donateRes} onChange={(e) => setDonateRes(e.target.value)} className="mb-3 w-full rounded-md border border-white/10 bg-black/40 px-3 py-2.5 text-sm text-white outline-none" style={{ colorScheme: 'dark' }}>
                 {Object.entries(RESOURCES).map(([k, r]) => (<option key={k} value={k}>{r.icon} {r.label}</option>))}
@@ -610,16 +593,16 @@ export default function Alliances() {
                 <button onClick={() => setShowDonate(false)} className={cn('flex-1 border border-white/10 bg-white/5 py-2.5 text-xs font-bold text-slate-400', CLIP_SM)}>انصراف</button>
                 <button onClick={donate} disabled={busy} className={cn('flex-1 bg-gradient-to-r from-amber-400 to-orange-500 py-2.5 font-display text-xs font-black uppercase tracking-[0.2em] text-slate-950 disabled:opacity-50', CLIP_SM)}>اهداء</button>
               </div>
-            </motion.div>
-          </motion.div>
+            </div>
+          </div>
         )}
-      </AnimatePresence>
+      </>
 
       {/* ─────────── مودال درخواست کمک ─────────── */}
-      <AnimatePresence>
+      <>
         {showHelp && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[15000] grid place-items-center bg-black/60 px-4 backdrop-blur-[3px]" onClick={() => setShowHelp(false)}>
-            <motion.div initial={{ scale: 0.92, y: 16 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.92, y: 16 }} onClick={(e) => e.stopPropagation()} className={cn('w-full max-w-md border border-cyan-400/40 bg-[#070b18]/95 p-6', CLIP)}>
+          <div className="fixed inset-0 z-[15000] grid place-items-center bg-black/60 px-4 backdrop-blur-[3px]" onClick={() => setShowHelp(false)}>
+            <div onClick={(e) => e.stopPropagation()} className={cn('w-full max-w-md border border-cyan-400/40 bg-[#070b18]/95 p-6', CLIP)}>
               <p className="mb-4 flex items-center gap-2 font-display text-sm font-black text-white"><HeartHandshake size={15} className="text-cyan-300" /> درخواست کمک از اتحاد</p>
               <select value={helpRes} onChange={(e) => setHelpRes(e.target.value)} className="mb-3 w-full rounded-md border border-white/10 bg-black/40 px-3 py-2.5 text-sm text-white outline-none" style={{ colorScheme: 'dark' }}>
                 {Object.entries(RESOURCES).map(([k, r]) => (<option key={k} value={k}>{r.icon} {r.label}</option>))}
@@ -630,16 +613,16 @@ export default function Alliances() {
                 <button onClick={() => setShowHelp(false)} className={cn('flex-1 border border-white/10 bg-white/5 py-2.5 text-xs font-bold text-slate-400', CLIP_SM)}>انصراف</button>
                 <button onClick={sendHelp} disabled={busy} className={cn('flex-1 bg-gradient-to-r from-cyan-400 to-fuchsia-500 py-2.5 font-display text-xs font-black uppercase tracking-[0.2em] text-slate-950 disabled:opacity-50', CLIP_SM)}>ارسال درخواست</button>
               </div>
-            </motion.div>
-          </motion.div>
+            </div>
+          </div>
         )}
-      </AnimatePresence>
+      </>
 
       {/* ─────────── مودال اطلاعیه ─────────── */}
-      <AnimatePresence>
+      <>
         {showAnnounce && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[15000] grid place-items-center bg-black/60 px-4 backdrop-blur-[3px]" onClick={() => setShowAnnounce(false)}>
-            <motion.div initial={{ scale: 0.92, y: 16 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.92, y: 16 }} onClick={(e) => e.stopPropagation()} className={cn('w-full max-w-md border border-fuchsia-400/40 bg-[#070b18]/95 p-6', CLIP)}>
+          <div className="fixed inset-0 z-[15000] grid place-items-center bg-black/60 px-4 backdrop-blur-[3px]" onClick={() => setShowAnnounce(false)}>
+            <div onClick={(e) => e.stopPropagation()} className={cn('w-full max-w-md border border-fuchsia-400/40 bg-[#070b18]/95 p-6', CLIP)}>
               <p className="mb-4 flex items-center gap-2 font-display text-sm font-black text-white"><Megaphone size={15} className="text-fuchsia-300" /> انتشار اطلاعیه اتحاد</p>
               <input value={annTitle} onChange={(e) => setAnnTitle(e.target.value)} placeholder="عنوان اطلاعیه..." className="mb-3 w-full rounded-md border border-white/10 bg-black/40 px-3 py-2.5 text-sm text-white outline-none focus:border-fuchsia-400/50" />
               <textarea value={annBody} onChange={(e) => setAnnBody(e.target.value)} rows={4} placeholder="متن اطلاعیه..." className="mb-4 w-full resize-none rounded-md border border-white/10 bg-black/40 px-3 py-2.5 text-sm text-white outline-none focus:border-fuchsia-400/50" />
@@ -647,10 +630,10 @@ export default function Alliances() {
                 <button onClick={() => setShowAnnounce(false)} className={cn('flex-1 border border-white/10 bg-white/5 py-2.5 text-xs font-bold text-slate-400', CLIP_SM)}>انصراف</button>
                 <button onClick={publishAnnounce} disabled={busy} className={cn('flex-1 bg-gradient-to-r from-fuchsia-500 to-cyan-400 py-2.5 font-display text-xs font-black uppercase tracking-[0.2em] text-slate-950 disabled:opacity-50', CLIP_SM)}>انتشار</button>
               </div>
-            </motion.div>
-          </motion.div>
+            </div>
+          </div>
         )}
-      </AnimatePresence>
+      </>
     </div>
   );
 }

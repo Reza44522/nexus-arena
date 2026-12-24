@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { motion } from 'framer-motion';
 import { Banknote, Flame, Shield, Lock, Package } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
@@ -101,32 +100,15 @@ export default function MilitaryStore() {
 
   return (
     <div className="relative min-h-screen overflow-hidden px-4 pb-16 pt-24">
-      <style>{`
-        @keyframes gridFloor { to { background-position: 0 44px; } }
-        @keyframes blinkDot { 0%,100% { opacity: 1; } 50% { opacity: .2; } }
-        @keyframes scanY { 0% { top: -10%; } 100% { top: 110%; } }
-        @keyframes glitch {
-          0%, 91%, 100% { text-shadow: 0 0 26px rgba(251,191,36,.4); transform: none; }
-          92% { text-shadow: -2px 0 #ef4444, 2px 0 #fbbf24; transform: translateX(1px); }
-          94% { text-shadow: 2px 0 #ef4444, -2px 0 #fbbf24; transform: translateX(-1px); }
-          96% { text-shadow: 0 0 26px rgba(251,191,36,.4); transform: none; }
-        }
-      `}</style>
 
       {/* صحنه */}
-      <div className="pointer-events-none fixed inset-0">
-        <div className="absolute inset-x-0 bottom-0 h-[42vh]" style={{ maskImage: 'linear-gradient(to top, black 15%, transparent 92%)', WebkitMaskImage: 'linear-gradient(to top, black 15%, transparent 92%)' }}>
-          <div className="absolute inset-0 opacity-[0.14]" style={{ backgroundImage: 'linear-gradient(rgba(251,191,36,.5) 1px, transparent 1px), linear-gradient(90deg, rgba(251,191,36,.5) 1px, transparent 1px)', backgroundSize: '44px 44px', transform: 'perspective(700px) rotateX(56deg) scale(1.25)', transformOrigin: 'bottom', animation: 'gridFloor 2.2s linear infinite' }} />
-        </div>
-        <div className="absolute -top-40 left-1/2 h-[380px] w-[760px] -translate-x-1/2 rounded-full bg-amber-600/10 blur-[130px]" />
-      </div>
 
       {/* Toast */}
       {notice && (
         <div className="pointer-events-none fixed left-0 right-0 top-24 z-[70] flex justify-center px-4">
-          <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} className={cn('border border-amber-400/40 bg-slate-950/95 px-5 py-2.5 text-sm text-white shadow-[0_0_25px_rgba(251,191,36,0.3)]', CLIP_SM)}>
+          <div className={cn('border border-amber-400/40 bg-slate-950/95 px-5 py-2.5 text-sm text-white shadow-[0_0_25px_rgba(251,191,36,0.3)]', CLIP_SM)}>
             {notice}
-          </motion.div>
+          </div>
         </div>
       )}
 
@@ -142,7 +124,7 @@ export default function MilitaryStore() {
         {/* هدر */}
         <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h1 className="font-display text-3xl font-black tracking-[0.1em] text-white md:text-5xl" style={{ animation: 'glitch 4s infinite' }}>
+            <h1 className="font-display text-3xl font-black tracking-[0.1em] text-white md:text-5xl">
               فروشگاه <span className="text-gradient">نظامی</span>
             </h1>
             <p className="mt-3 text-sm text-slate-500">جنگنده، تانک، ناو، هواپیمابر، زیردریایی اتمی و دیزلی، بمب‌افکن و تسلیحات — قدرت بخر!</p>
@@ -179,14 +161,9 @@ export default function MilitaryStore() {
             const ok = canAfford(item);
             const owned = inv[item.key]?.qty || 0;
             return (
-              <motion.div
+              <div
                 key={item.key}
-                initial={{ opacity: 0, y: 16 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: (i % 8) * 0.04 }}
-                whileHover={{ y: -4 }}
-                className={cn('relative border bg-[#0a0c08]/85 p-4 backdrop-blur-xl transition-colors', CLIP, owned > 0 ? 'border-emerald-400/40' : ok ? 'border-amber-400/25 hover:border-amber-400/50' : 'border-white/10 opacity-90')}
-              >
+                className={cn('relative border bg-[#0a0c08]/85 p-4 backdrop-blur-xl transition-colors', CLIP, owned > 0 ? 'border-emerald-400/40' : ok ? 'border-amber-400/25 hover:border-amber-400/50' : 'border-white/10 opacity-90')} >
                 <span className="pointer-events-none absolute left-2 top-2 h-3 w-3 border-l-2 border-t-2 border-amber-400/40" />
                 {owned > 0 && (
                   <span className={cn('absolute left-3 top-3 border border-emerald-400/50 bg-emerald-400/15 px-2 py-0.5 text-[9px] font-black text-emerald-300', CLIP_SM)}>
@@ -228,7 +205,7 @@ export default function MilitaryStore() {
                 >
                   {busy === item.key ? '⏳ ...' : ok ? '🎖 خرید تجهیز' : '🔒 منابع/بودجه ناکافی'}
                 </button>
-              </motion.div>
+              </div>
             );
           })}
         </div>

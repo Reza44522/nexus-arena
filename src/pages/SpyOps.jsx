@@ -1,5 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { useEffect, useState } from 'react';
 import { Eye, ShieldAlert, Bug, Target, AlertTriangle, CheckCircle2, XCircle, Trash2, Radar, Crosshair, Ghost, Zap } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
@@ -14,32 +13,13 @@ const MISSIONS = {
   econ: { l: 'جاسوسی اقتصادی', i: '💼', cost: 100, suc: 75, risk: 1, d: 'سرقت ذخایر و جمعیت — اگر دام نباشد!', cls: 'border-emerald-400/40 bg-emerald-400/10 text-emerald-300' },
   mil: { l: 'شناسایی نظامی', i: '🛰️', cost: 150, suc: 65, risk: 2, d: 'لیست کامل یگان‌ها و قدرت نظامی', cls: 'border-amber-400/40 bg-amber-400/10 text-amber-300' },
   plans: { l: 'سرقت نقشه‌ها', i: '📜', cost: 200, suc: 55, risk: 3, d: 'فناوری‌ها، دام‌ها و جنگ‌های فعال', cls: 'border-cyan-400/40 bg-cyan-400/10 text-cyan-300' },
-  cyber: { l: 'حمله سایبری', i: '💻', cost: 250, suc: 45, risk: 4, d: 'سرقت تا ۵٪ از WD هدف (حداکثر ۵۰۰)', cls: 'border-red-400/40 bg-red-400/10 text-red-300' },
+  cyber: { l: 'حمله سایبری', i: '💻', cost: 250, suc: 45, risk: 4, d: 'سرقت تا ۵٪ از WD هدف (حداکثر ۵۰۰)', cls: 'border-red-400/40 bg-red-400/10 text-red-300' }
 };
 const SPY_RANKS = [
   { n: 0, t: 'تازه‌کار', i: '🐣' }, { n: 1, t: 'مأمور میدان', i: '🕵️' }, { n: 3, t: 'جاسوس حرفه‌ای', i: '🎖️' },
   { n: 5, t: 'استاد سایه‌ها', i: '🌑' }, { n: 10, t: 'شبح افسانه‌ای', i: '👻' },
 ];
 
-/* باران ماتریکسی */
-function MatrixRain() {
-  const cols = useMemo(() => Array.from({ length: 14 }, (_, i) => ({
-    left: (i * 7.3 + Math.random() * 4) % 100,
-    dur: 7 + Math.random() * 9,
-    delay: Math.random() * 6,
-    chars: Array.from({ length: 14 }, () => String.fromCharCode(0x30A0 + Math.random() * 96)).join(''),
-  })), []);
-  return (
-    <div className="pointer-events-none fixed inset-0 overflow-hidden opacity-[0.06]">
-      <style>{`@keyframes rainFall { from { transform: translateY(-100%); } to { transform: translateY(110vh); } }`}</style>
-      {cols.map((c, i) => (
-        <span key={i} className="absolute top-0 font-mono text-[10px] leading-4 text-emerald-300" style={{ left: c.left + '%', animation: `rainFall ${c.dur}s linear ${c.delay}s infinite` }}>
-          {c.chars.split('').map((ch, j) => (<span key={j} className="block">{ch}</span>))}
-        </span>
-      ))}
-    </div>
-  );
-}
 const RiskStars = ({ n }) => (
   <span className="flex gap-0.5">{[1, 2, 3, 4].map((x) => (<span key={x} className={x <= n ? 'text-red-400' : 'text-white/15'}>★</span>))}</span>
 );
@@ -136,23 +116,9 @@ export default function SpyOps() {
 
   return (
     <div className="relative min-h-screen overflow-hidden px-4 pb-16 pt-24">
-      <style>{`
-        @keyframes spyScan { 0% { left: -10%; } 100% { left: 110%; } }
-        @keyframes blinkDot { 0%,100% { opacity: 1; } 50% { opacity: .2; } }
-        @keyframes sweep { to { transform: rotate(360deg); } }
-        @keyframes glitch { 0%,91%,100% { text-shadow: 0 0 26px rgba(168,85,247,.5); transform: none; } 92% { text-shadow: -3px 0 #a855f7, 3px 0 #22d3ee; transform: translateX(2px); } 94% { text-shadow: 3px 0 #a855f7, -3px 0 #22d3ee; transform: translateX(-2px); } 96% { text-shadow: 0 0 26px rgba(168,85,247,.5); transform: none; } }
-        @keyframes stampIn { 0% { transform: scale(3) rotate(-30deg); opacity: 0; } 60% { transform: scale(1) rotate(-12deg); opacity: 1; } 100% { transform: scale(1) rotate(-12deg); opacity: 1; } }
-      `}</style>
-      <MatrixRain />
-      <div className="pointer-events-none fixed inset-0">
-        <div className="absolute -top-32 left-1/4 h-[360px] w-[520px] rounded-full bg-purple-600/10 blur-[130px]" />
-        <div className="absolute top-10 right-1/4 h-[300px] w-[440px] rounded-full bg-emerald-500/10 blur-[120px]" />
-        <div className="absolute left-0 right-0 h-px bg-gradient-to-r from-transparent via-purple-400/30 to-transparent" style={{ animation: 'spyScan 7s linear infinite' }} />
-      </div>
-
       {notice && (
         <div className="pointer-events-none fixed left-0 right-0 top-24 z-[70] flex justify-center px-4">
-          <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} className={cn('border border-purple-400/40 bg-slate-950/95 px-5 py-2.5 text-sm text-white shadow-[0_0_25px_rgba(168,85,247,0.3)]', CLIP_SM)}>{notice}</motion.div>
+          <div className={cn('border border-purple-400/40 bg-slate-950/95 px-5 py-2.5 text-sm text-white shadow-[0_0_25px_rgba(168,85,247,0.3)]', CLIP_SM)}>{notice}</div>
         </div>
       )}
 
@@ -163,14 +129,14 @@ export default function SpyOps() {
             <div className="relative h-20 w-20 shrink-0">
               <div className="absolute inset-0 rounded-full border border-purple-400/30" />
               <div className="absolute inset-3 rounded-full border border-purple-400/20" />
-              <div className="absolute inset-0 rounded-full" style={{ background: 'conic-gradient(from 0deg, rgba(168,85,247,.4), transparent 70deg)', animation: 'sweep 3s linear infinite' }} />
+              <div className="absolute inset-0 rounded-full" style={{ background: 'conic-gradient(from 0deg, rgba(168,85,247,.4), transparent 70deg)' }} />
               <div className="absolute inset-0 m-auto grid h-10 w-10 place-items-center rounded-full bg-purple-400/10 text-xl">{rank?.i}</div>
             </div>
             <div>
               <p className="flex items-center gap-2 font-mono text-[10px] tracking-[0.4em] text-purple-400">
-                <span className="h-1.5 w-1.5 rounded-full bg-purple-400" style={{ animation: 'blinkDot 1.6s infinite' }} /> COVERT OPS // CLASSIFIED
+                <span className="h-1.5 w-1.5 rounded-full bg-purple-400" /> COVERT OPS // CLASSIFIED
               </p>
-              <h1 className="font-display text-3xl font-black text-white md:text-4xl" style={{ animation: 'glitch 4s infinite' }}>
+              <h1 className="font-display text-3xl font-black text-white md:text-4xl">
                 اتاق <span className="text-gradient">عملیات سایبری</span>
               </h1>
               <p className="mt-1 text-[10px] text-purple-300">درجه: {rank?.t} • سطح شبکه اطلاعاتی: {toFa(techLvl)}</p>
@@ -187,7 +153,7 @@ export default function SpyOps() {
         {/* تیکر جاسوسی جهان */}
         {feed.length > 0 && (
           <div className="relative mb-6 overflow-hidden border-y border-purple-400/20 bg-black/60 py-1.5">
-            <p className="whitespace-nowrap font-display text-[10px] tracking-widest text-purple-300/80" style={{ animation: 'spyScan 30s linear infinite reverse' }}>
+            <p className="whitespace-nowrap font-display text-[10px] tracking-widest text-purple-300/80">
               🕵️ {feed.map((f) => `${nameOf(f.spy_country)} ← ${nameOf(f.target_country)} [${MISSIONS[f.mission]?.i || '💼'}] ${f.counter_detected ? '— شناسایی شد!' : f.success ? '— موفق' : '— شکست'}`).join('  ◆  ')}
             </p>
           </div>
@@ -210,11 +176,11 @@ export default function SpyOps() {
                   <p className="mb-2 font-display text-[10px] uppercase tracking-[0.3em] text-purple-300">۱) نوع مأموریت</p>
                   <div className="mb-4 grid grid-cols-2 gap-2">
                     {Object.entries(MISSIONS).map(([k, m]) => (
-                      <motion.button key={k} whileHover={{ y: -2 }} whileTap={{ scale: 0.96 }} onClick={() => setMission(k)} className={cn('border p-2.5 text-right transition', CLIP_SM, mission === k ? m.cls : 'border-white/10 bg-white/5 text-slate-500')}>
+                      <button key={k} onClick={() => setMission(k)} className={cn('border p-2.5 text-right transition', CLIP_SM, mission === k ? m.cls : 'border-white/10 bg-white/5 text-slate-500')}>
                         <p className="flex items-center justify-between text-[10px] font-black"><span>{m.i} {m.l}</span><RiskStars n={m.risk} /></p>
                         <p className="mt-1 text-[8px] leading-3 opacity-80">{m.d}</p>
                         <p className="mt-1 text-[8px]"><span className="text-emerald-300">{fmtNum(m.cost * 0.8)} WD</span> • پایه {toFa(m.suc)}٪</p>
-                      </motion.button>
+                      </button>
                     ))}
                   </div>
                   {/* هدف */}
@@ -229,7 +195,7 @@ export default function SpyOps() {
                       <p className="flex justify-between"><span className="text-slate-500">شانس موفقیت:</span>
                         <b className={chance >= 70 ? 'text-emerald-300' : chance >= 50 ? 'text-amber-300' : 'text-red-400'}>{toFa(chance)}٪</b></p>
                       <div className="h-1.5 overflow-hidden rounded-full bg-white/10">
-                        <motion.div animate={{ width: `${chance}%` }} className={cn('h-full', chance >= 70 ? 'bg-emerald-400' : chance >= 50 ? 'bg-amber-400' : 'bg-red-500')} />
+                        <div className={cn('h-full', chance >= 70 ? 'bg-emerald-400' : chance >= 50 ? 'bg-amber-400' : 'bg-red-500')} />
                       </div>
                       <p className="flex justify-between"><span className="text-slate-500">خطر ضدجاسوسی هدف:</span><b className="text-red-400">{toFa(counterChance)}٪</b></p>
                       <p className="flex justify-between"><span className="text-slate-500">هزینه عملیات:</span><b className="text-emerald-300">{fmtNum(cost)} WD</b></p>
@@ -321,12 +287,12 @@ export default function SpyOps() {
       </div>
 
       {/* 📁 پرونده محرمانه نتیجه */}
-      <AnimatePresence>
+      <>
         {showResult && lastResult && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[100] grid place-items-center bg-black/85 p-4 backdrop-blur-sm" onClick={() => setShowResult(false)}>
-            <motion.div initial={{ scale: 0.9, y: 20 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.9, y: 20 }} onClick={(e) => e.stopPropagation()} className={cn('relative w-full max-w-md border-2 bg-[#0a0c08]/95 p-6', CLIP, lastResult.detected ? 'border-red-500/60' : lastResult.success ? 'border-emerald-400/60' : 'border-amber-400/60')}>
+          <div className="fixed inset-0 z-[100] grid place-items-center bg-black/85 p-4 backdrop-blur-sm" onClick={() => setShowResult(false)}>
+            <div onClick={(e) => e.stopPropagation()} className={cn('relative w-full max-w-md border-2 bg-[#0a0c08]/95 p-6', CLIP, lastResult.detected ? 'border-red-500/60' : lastResult.success ? 'border-emerald-400/60' : 'border-amber-400/60')}>
               {/* مُهر محرمانه */}
-              <span className="pointer-events-none absolute right-4 top-4 border-4 border-double border-red-500/70 px-3 py-1 font-display text-sm font-black uppercase tracking-widest text-red-500/80" style={{ animation: 'stampIn 0.5s ease both' }}>
+              <span className="pointer-events-none absolute right-4 top-4 border-4 border-double border-red-500/70 px-3 py-1 font-display text-sm font-black uppercase tracking-widest text-red-500/80">
                 محرمانه
               </span>
               <p className="mb-1 font-mono text-[9px] tracking-[0.3em] text-slate-500">DOSSIER // {new Date().toLocaleDateString('fa-IR')}</p>
@@ -363,10 +329,10 @@ export default function SpyOps() {
                 </div>
               )}
               <button onClick={() => setShowResult(false)} className={cn('mt-5 w-full bg-gradient-to-r from-purple-500 to-cyan-400 py-2.5 font-display text-[10px] font-black uppercase tracking-widest text-slate-950', CLIP_SM)}>بستن پرونده</button>
-            </motion.div>
-          </motion.div>
+            </div>
+          </div>
         )}
-      </AnimatePresence>
+      </>
     </div>
   );
 }

@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { motion } from 'framer-motion';
 import { Inbox, Send, XCircle, ChevronDown } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../context/AuthContext';
@@ -78,12 +77,9 @@ export default function TicketsTab() {
               (a, b) => new Date(a.created_at) - new Date(b.created_at)
             );
             return (
-              <motion.div
+              <div
                 key={t.id}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="rounded-xl border border-white/10 bg-white/5"
-              >
+                className="rounded-xl border border-white/10 bg-white/5" >
                 {/* ردیف اصلی */}
                 <button
                   onClick={() => setOpenId(isOpen ? null : t.id)}
@@ -157,7 +153,7 @@ export default function TicketsTab() {
                     )}
                   </div>
                 )}
-              </motion.div>
+              </div>
             );
           })}
         </div>

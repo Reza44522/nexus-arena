@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
 import { Newspaper, CheckCircle2, XCircle, Trash2, Eye, Image as ImageIcon, Video, Hourglass, ThumbsUp, ThumbsDown } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { cn } from '../../utils/cn';
@@ -63,11 +62,8 @@ export default function NewsModerationTab() {
   };
 
   const PostCard = ({ p, showActions }) => (
-    <motion.div
-      initial={{ opacity: 0, y: 16 }}
-      animate={{ opacity: 1, y: 0 }}
-      className={cn('relative border border-white/10 bg-[#070b18]/85 p-5 backdrop-blur-xl transition-colors hover:border-cyan-400/30', CLIP)}
-    >
+    <div
+      className={cn('relative border border-white/10 bg-[#070b18]/85 p-5 backdrop-blur-xl transition-colors hover:border-cyan-400/30', CLIP)} >
       <span className="pointer-events-none absolute left-2 top-2 h-3 w-3 border-l-2 border-t-2 border-cyan-400/40" />
 
       <div className="flex flex-wrap items-start gap-4">
@@ -138,14 +134,10 @@ export default function NewsModerationTab() {
       </div>
 
       {/* پیش‌نمایش بزرگ مدیا */}
-      <AnimatePresence>
+      <>
         {openMedia === p.id && p.media_url && (
-          <motion.div
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: 'auto', opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            className="overflow-hidden"
-          >
+          <div
+            className="overflow-hidden" >
             <div className="mt-4 overflow-hidden rounded-md border border-white/10">
               {p.media_type === 'video' ? (
                 <video src={p.media_url} controls className="max-h-72 w-full bg-black" />
@@ -153,10 +145,10 @@ export default function NewsModerationTab() {
                 <img src={p.media_url} alt={p.title} className="max-h-72 w-full object-cover" />
               )}
             </div>
-          </motion.div>
+          </div>
         )}
-      </AnimatePresence>
-    </motion.div>
+      </>
+    </div>
   );
 
   return (

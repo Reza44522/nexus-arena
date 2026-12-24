@@ -154,7 +154,7 @@ export default function SiteLockdown() {
       <div className="fixed inset-x-0 top-0 z-10 h-1.5 bg-[repeating-linear-gradient(45deg,#f59e0b_0,#f59e0b_12px,#78350f_12px,#78350f_24px)]" />
 
       {/* نور پس‌زمینه */}
-      <div className="pointer-events-none fixed inset-0 bg-[radial-gradient(circle_at_20%_10%,rgba(245,158,11,0.10),transparent_50%),radial-gradient(circle_at_80%_90%,rgba(239,68,68,0.08),transparent_50%)]" />
+
 
       <div className="relative mx-auto flex min-h-full w-full max-w-lg flex-col items-center justify-center gap-5 px-4 py-10">
         {/* آیکون قفل */}

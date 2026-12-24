@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { motion } from 'framer-motion';
 import { ArrowRight, Crown, Shield, Trophy, Swords, Target, Gamepad2, Calendar, UserPlus, Star, Award } from 'lucide-react';
 import AchievementsShowcase from '../components/profile/AchievementsShowcase';
 import { supabase } from '../lib/supabase';
@@ -18,13 +17,13 @@ const GAMES = {
   lol: { name: 'LoL', icon: '⚔️' },
   dota2: { name: 'Dota 2', icon: '🛡️' },
   pubg: { name: 'PUBG', icon: '🎯' },
-  other: { name: 'سایر', icon: '🎮' },
+  other: { name: 'سایر', icon: '🎮' }
 };
 
 const RESULT = {
   win: { label: 'پیروزی', cls: 'border-cyan-400/40 bg-cyan-500/10 text-cyan-300' },
   loss: { label: 'شکست', cls: 'border-red-400/40 bg-red-500/10 text-red-400' },
-  draw: { label: 'مساوی', cls: 'border-yellow-400/40 bg-yellow-500/10 text-yellow-300' },
+  draw: { label: 'مساوی', cls: 'border-yellow-400/40 bg-yellow-500/10 text-yellow-300' }
 };
 
 /* ─────────── Profile v7 — PLAYER CARD ─────────── */
@@ -114,38 +113,8 @@ export default function Profile() {
 
   return (
     <div className="relative min-h-screen overflow-hidden px-4 pb-16 pt-24">
-      <style>{`
-        @keyframes gridFloor { to { background-position: 0 44px; } }
-        @keyframes blinkDot { 0%,100% { opacity: 1; } 50% { opacity: .2; } }
-        @keyframes scanY { 0% { top: -10%; } 100% { top: 110%; } }
-        @keyframes shimmer { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
-        @keyframes glitch {
-          0%, 91%, 100% { text-shadow: 0 0 26px rgba(34,211,238,.45); transform: none; }
-          92% { text-shadow: -2px 0 #e879f9, 2px 0 #22d3ee; transform: translateX(1px); }
-          94% { text-shadow: 2px 0 #e879f9, -2px 0 #22d3ee; transform: translateX(-1px); }
-          96% { text-shadow: 0 0 26px rgba(34,211,238,.45); transform: none; }
-        }
-      `}</style>
 
       {/* ─────────── صحنه ─────────── */}
-      <div className="pointer-events-none fixed inset-0">
-        <div
-          className="absolute inset-x-0 bottom-0 h-[42vh]"
-          style={{ maskImage: 'linear-gradient(to top, black 15%, transparent 92%)', WebkitMaskImage: 'linear-gradient(to top, black 15%, transparent 92%)' }}
-        >
-          <div
-            className="absolute inset-0 opacity-[0.16]"
-            style={{
-              backgroundImage: 'linear-gradient(rgba(34,211,238,.5) 1px, transparent 1px), linear-gradient(90deg, rgba(34,211,238,.5) 1px, transparent 1px)',
-              backgroundSize: '44px 44px',
-              transform: 'perspective(700px) rotateX(56deg) scale(1.25)',
-              transformOrigin: 'bottom',
-              animation: 'gridFloor 2.2s linear infinite',
-            }}
-          />
-        </div>
-        <div className="absolute -top-40 left-1/2 h-[380px] w-[760px] -translate-x-1/2 rounded-full bg-fuchsia-500/10 blur-[130px]" />
-      </div>
 
       <div className="relative mx-auto max-w-5xl">
         <Link to="/leaderboard" className="mb-6 inline-flex items-center gap-1 text-sm text-slate-400 transition hover:text-cyan-300">
@@ -163,7 +132,7 @@ export default function Profile() {
           <div className="space-y-4">
             {[1, 2].map((i) => (
               <div key={i} className="relative h-40 overflow-hidden rounded-md bg-white/5">
-                <span className="absolute inset-0" style={{ animation: 'shimmer 1.4s infinite', background: 'linear-gradient(90deg, transparent, rgba(34,211,238,.12), transparent)' }} />
+                <span className="absolute inset-0" style={{ background: 'linear-gradient(90deg, transparent, rgba(34,211,238,.12), transparent)' }} />
               </div>
             ))}
           </div>
@@ -174,11 +143,11 @@ export default function Profile() {
         ) : (
           <>
             {/* ─────────── هدر پروفایل ─────────── */}
-            <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
+            <div>
               <div className={cn('relative border border-fuchsia-400/25 bg-[#070b18]/85 p-6 backdrop-blur-xl md:p-8', CLIP)}>
                 <span className="pointer-events-none absolute left-2 top-2 h-4 w-4 border-l-2 border-t-2 border-fuchsia-400/60" />
                 <span className="pointer-events-none absolute bottom-2 right-2 h-4 w-4 border-b-2 border-r-2 border-cyan-400/60" />
-                <div className="pointer-events-none absolute left-0 right-0 h-px bg-gradient-to-r from-transparent via-fuchsia-400/40 to-transparent" style={{ animation: 'scanY 5s linear infinite' }} />
+                <div className="pointer-events-none absolute left-0 right-0 h-px bg-gradient-to-r from-transparent via-fuchsia-400/40 to-transparent" />
 
                 <div className="relative flex flex-wrap items-center gap-5">
                   {/* آواتار با قاب فعال */}
@@ -198,7 +167,7 @@ export default function Profile() {
 
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <h1 className="font-display text-2xl font-black text-white md:text-3xl" style={{ animation: 'glitch 5s infinite' }}>
+                      <h1 className="font-display text-2xl font-black text-white md:text-3xl">
                         {p.username}
                         {equippedBadge && (
                           <span className="mr-2 align-middle" title={equippedBadge.item.name}>{equippedBadge.item.icon}</span>
@@ -237,12 +206,8 @@ export default function Profile() {
                         <span className="text-slate-400">{p.xp} / {xpForNext} XP</span>
                       </div>
                       <div className="h-2 overflow-hidden rounded-full bg-white/10">
-                        <motion.div
-                          initial={{ width: 0 }}
-                          animate={{ width: `${progress}%` }}
-                          transition={{ duration: 1 }}
-                          className="h-full rounded-full bg-gradient-to-r from-cyan-400 to-fuchsia-500 shadow-[0_0_14px_rgba(34,211,238,0.6)]"
-                        />
+                        <div
+                          className="h-full rounded-full bg-gradient-to-r from-cyan-400 to-fuchsia-500 shadow-[0_0_14px_rgba(34,211,238,0.6)]" />
                       </div>
                     </div>
                   </div>
@@ -266,7 +231,7 @@ export default function Profile() {
                   )}
                 </div>
               </div>
-            </motion.div>
+            </div>
 
             {/* ─────────── کارت‌های آمار ─────────── */}
             <div className="mt-6 grid grid-cols-2 gap-4 md:grid-cols-4">
@@ -276,18 +241,13 @@ export default function Profile() {
                 { icon: Swords, label: 'شکست‌ها', value: p.losses, color: 'text-red-400' },
                 { icon: Target, label: 'درصد برد', value: winRate + '٪', color: 'text-fuchsia-300' },
               ].map((s, i) => (
-                <motion.div
+                <div
                   key={s.label}
-                  initial={{ opacity: 0, y: 15 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: i * 0.08 }}
-                  whileHover={{ y: -4 }}
-                  className={cn('border border-white/10 bg-[#070b18]/80 p-4 text-center backdrop-blur-xl transition-colors hover:border-cyan-400/40', CLIP_SM)}
-                >
+                  className={cn('border border-white/10 bg-[#070b18]/80 p-4 text-center backdrop-blur-xl transition-colors hover:border-cyan-400/40', CLIP_SM)} >
                   <s.icon className={cn('mx-auto mb-2 h-5 w-5 drop-shadow-[0_0_8px_currentColor]', s.color)} />
                   <p className="font-display text-xl font-bold text-white">{s.value}</p>
                   <p className="text-[10px] uppercase tracking-widest text-slate-400">{s.label}</p>
-                </motion.div>
+                </div>
               ))}
             </div>
 
@@ -305,14 +265,9 @@ export default function Profile() {
                     const g = GAMES[m.game_name] || GAMES.other;
                     const r = RESULT[m.result] || RESULT.draw;
                     return (
-                      <motion.div
+                      <div
                         key={m.id}
-                        initial={{ opacity: 0, x: -10 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        transition={{ delay: i * 0.05 }}
-                        whileHover={{ x: -4 }}
-                        className={cn('relative flex items-center gap-3 border border-white/5 bg-white/5 p-3 pr-4', CLIP_SM)}
-                      >
+                        className={cn('relative flex items-center gap-3 border border-white/5 bg-white/5 p-3 pr-4', CLIP_SM)} >
                         <span className={cn('absolute right-0 top-0 h-full w-0.5', m.result === 'win' ? 'bg-cyan-400' : m.result === 'loss' ? 'bg-red-500' : 'bg-yellow-400')} />
                         <span className="text-2xl">{g.icon}</span>
                         <div className="min-w-0 flex-1">
@@ -323,7 +278,7 @@ export default function Profile() {
                         </div>
                         <span className="text-xs font-bold text-fuchsia-300">+{m.xp_gained} XP</span>
                         <span className={cn('border px-3 py-1 text-xs font-bold', CLIP_SM, r.cls)}>{r.label}</span>
-                      </motion.div>
+                      </div>
                     );
                   })}
                 </div>

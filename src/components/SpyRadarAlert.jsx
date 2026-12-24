@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
 import { Radar, X, ShieldAlert, Eye } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
@@ -73,24 +72,19 @@ export default function SpyRadarAlert() {
   }, [countryId]);
 
   return (
-    <AnimatePresence>
+    <>
       {alert && (
         <>
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[9990] bg-black/70 backdrop-blur-md" onClick={() => setAlert(null)} />
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[9991] flex items-center justify-center p-4">
+          <div className="fixed inset-0 z-[9990] bg-black/70 backdrop-blur-md" onClick={() => setAlert(null)} />
+          <div className="fixed inset-0 z-[9991] flex items-center justify-center p-4">
             <div className="pointer-events-none absolute inset-0 overflow-hidden">
-              <motion.div initial={{ top: '-10%' }} animate={{ top: '110%' }} transition={{ duration: 2.5, repeat: Infinity, ease: 'linear' }} className="absolute left-0 right-0 h-1 bg-gradient-to-r from-transparent via-purple-500/70 to-transparent" />
+              <div className="absolute left-0 right-0 h-1 bg-gradient-to-r from-transparent via-purple-500/70 to-transparent" />
             </div>
-            <motion.div
-              initial={{ scale: 0.6, opacity: 0, rotateY: -60 }}
-              animate={{ scale: 1, opacity: 1, rotateY: 0 }}
-              exit={{ scale: 0.85, opacity: 0 }}
-              transition={{ type: 'spring', damping: 16, stiffness: 220 }}
+            <div
               className="relative w-full max-w-xl overflow-hidden border-2 border-purple-500/60 bg-gradient-to-br from-[#0a0c08] via-[#1a0a2e] to-[#0a0c08] shadow-[0_0_90px_rgba(168,85,247,0.55)]"
-              style={{ clipPath: 'polygon(0 0, calc(100% - 28px) 0, 100% 28px, 100% 100%, 28px 100%, 0 calc(100% - 28px))' }}
-            >
+              style={{ clipPath: 'polygon(0 0, calc(100% - 28px) 0, 100% 28px, 100% 100%, 28px 100%, 0 calc(100% - 28px))' }} >
               <div className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 opacity-60">
-                <motion.div animate={{ rotate: 360 }} transition={{ duration: 2.5, repeat: Infinity, ease: 'linear' }} className="h-80 w-80 rounded-full" style={{ background: 'conic-gradient(from 0deg, rgba(168,85,247,0.35), transparent 90deg)' }} />
+                <div className="h-80 w-80 rounded-full" style={{ background: 'conic-gradient(from 0deg, rgba(168,85,247,0.35), transparent 90deg)' }} />
                 <div className="absolute inset-8 rounded-full border border-purple-500/20" />
                 <div className="absolute inset-16 rounded-full border border-purple-500/10" />
               </div>
@@ -99,11 +93,11 @@ export default function SpyRadarAlert() {
               </button>
               <div className="relative z-10 px-8 py-10 text-center">
                 <div className="relative mx-auto mb-5 h-24 w-24">
-                  <motion.span animate={{ scale: [1, 1.9], opacity: [0.7, 0] }} transition={{ duration: 1.6, repeat: Infinity }} className="absolute inset-0 rounded-full border-2 border-purple-400" />
-                  <motion.span animate={{ scale: [1, 1.9], opacity: [0.7, 0] }} transition={{ duration: 1.6, repeat: Infinity, delay: 0.5 }} className="absolute inset-0 rounded-full border-2 border-purple-400" />
-                  <motion.div animate={{ rotate: [0, 8, -8, 0] }} transition={{ duration: 2, repeat: Infinity }} className="relative grid h-24 w-24 place-items-center rounded-full bg-gradient-to-br from-purple-500/30 to-fuchsia-500/30 shadow-[0_0_45px_rgba(168,85,247,0.6)]">
+                  <span className="absolute inset-0 rounded-full border-2 border-purple-400" />
+                  <span className="absolute inset-0 rounded-full border-2 border-purple-400" />
+                  <div className="relative grid h-24 w-24 place-items-center rounded-full bg-gradient-to-br from-purple-500/30 to-fuchsia-500/30 shadow-[0_0_45px_rgba(168,85,247,0.6)]">
                     <ShieldAlert className="h-11 w-11 text-purple-300" />
-                  </motion.div>
+                  </div>
                 </div>
                 <p className="mb-1 font-mono text-[10px] tracking-[0.25em] text-purple-400/80">⚠ تهدید شناسایی شد // شناسایی جاسوسی</p>
                 <h2 className="font-display text-3xl font-black tracking-wider text-white md:text-4xl">🚨 هشدار راداری 🚨</h2>
@@ -118,14 +112,14 @@ export default function SpyRadarAlert() {
                   <span className="flex items-center gap-1.5"><span className="h-2 w-2 animate-pulse rounded-full bg-red-500" /> وضعیت: شناسایی فعال</span>
                 </div>
                 <div className="mx-auto mt-6 h-1.5 w-full max-w-sm overflow-hidden rounded-full bg-white/10">
-                  <motion.div initial={{ width: '100%' }} animate={{ width: '0%' }} transition={{ duration: 10, ease: 'linear' }} className="h-full bg-gradient-to-r from-purple-500 via-fuchsia-500 to-purple-500 shadow-[0_0_12px_rgba(168,85,247,0.8)]" />
+                  <div className="h-full bg-gradient-to-r from-purple-500 via-fuchsia-500 to-purple-500 shadow-[0_0_12px_rgba(168,85,247,0.8)]" />
                 </div>
               </div>
               <div className="relative h-1 w-full bg-gradient-to-r from-purple-500 via-fuchsia-500 to-purple-500" />
-            </motion.div>
-          </motion.div>
+            </div>
+          </div>
         </>
       )}
-    </AnimatePresence>
+    </>
   );
 }

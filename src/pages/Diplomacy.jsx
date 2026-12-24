@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
 import { Handshake, ScrollText, X, Check, Ban, Percent } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
@@ -82,26 +81,11 @@ export default function Diplomacy() {
 
   return (
     <div className="relative min-h-screen overflow-hidden px-4 pb-16 pt-24">
-      <style>{`
-        @keyframes gridFloor { to { background-position: 0 44px; } }
-        @keyframes blinkDot { 0%,100% { opacity: 1; } 50% { opacity: .2; } }
-        @keyframes glitch {
-          0%, 91%, 100% { text-shadow: 0 0 26px rgba(34,211,238,.45); transform: none; }
-          92% { text-shadow: -2px 0 #e879f9, 2px 0 #22d3ee; transform: translateX(1px); }
-          94% { text-shadow: 2px 0 #e879f9, -2px 0 #22d3ee; transform: translateX(-1px); }
-          96% { text-shadow: 0 0 26px rgba(34,211,238,.45); transform: none; }
-        }
-      `}</style>
 
-      <div className="pointer-events-none fixed inset-0">
-        <div className="absolute inset-x-0 bottom-0 h-[42vh]" style={{ maskImage: 'linear-gradient(to top, black 15%, transparent 92%)', WebkitMaskImage: 'linear-gradient(to top, black 15%, transparent 92%)' }}>
-          <div className="absolute inset-0 opacity-[0.15]" style={{ backgroundImage: 'linear-gradient(rgba(34,211,238,.5) 1px, transparent 1px), linear-gradient(90deg, rgba(34,211,238,.5) 1px, transparent 1px)', backgroundSize: '44px 44px', transform: 'perspective(700px) rotateX(56deg) scale(1.25)', transformOrigin: 'bottom', animation: 'gridFloor 2.2s linear infinite' }} />
-        </div>
-      </div>
 
       {notice && (
         <div className="pointer-events-none fixed left-0 right-0 top-24 z-[70] flex justify-center px-4">
-          <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} className={cn('border bg-slate-950/95 px-5 py-2.5 text-sm text-white shadow-[0_0_25px_rgba(34,211,238,0.3)]', CLIP_SM)}>{notice}</motion.div>
+          <div className={cn('border bg-slate-950/95 px-5 py-2.5 text-sm text-white shadow-[0_0_25px_rgba(34,211,238,0.3)]', CLIP_SM)}>{notice}</div>
         </div>
       )}
 
@@ -109,10 +93,10 @@ export default function Diplomacy() {
         <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="flex items-center gap-2 font-display text-[9px] uppercase tracking-[0.35em] text-cyan-400/70">
-              <span className="h-1.5 w-1.5 rounded-full bg-cyan-400 shadow-[0_0_8px_rgba(34,211,238,0.9)]" style={{ animation: 'blinkDot 1.6s infinite' }} />
+              <span className="h-1.5 w-1.5 rounded-full bg-cyan-400 shadow-[0_0_8px_rgba(34,211,238,0.9)]" />
               Diplomacy // Trade Pacts
             </p>
-            <h1 className="mt-2 font-display text-3xl font-black tracking-[0.1em] text-white md:text-5xl" style={{ animation: 'glitch 4s infinite' }}>
+            <h1 className="mt-2 font-display text-3xl font-black tracking-[0.1em] text-white md:text-5xl">
               پیمان‌های <span className="text-gradient">تجاری</span>
             </h1>
             <p className="mt-3 text-sm text-slate-500">با اتحاد دیگر پیمان ببند — اعضا ۱۰٪ تخفیف خرید بازار می‌گیرند!</p>
@@ -142,7 +126,7 @@ export default function Diplomacy() {
         ) : (
           <div className="space-y-3">
             {treaties.map((t, i) => (
-              <motion.div key={t.id} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.04 }} className={cn('flex flex-wrap items-center gap-4 border p-4 backdrop-blur-xl', CLIP, t.status === 'active' ? 'border-emerald-400/40 bg-emerald-400/5' : t.status === 'pending' ? 'border-amber-400/40 bg-amber-400/5' : 'border-white/10 bg-white/5 opacity-70')}>
+              <div key={t.id} className={cn('flex flex-wrap items-center gap-4 border p-4 backdrop-blur-xl', CLIP, t.status === 'active' ? 'border-emerald-400/40 bg-emerald-400/5' : t.status === 'pending' ? 'border-amber-400/40 bg-amber-400/5' : 'border-white/10 bg-white/5 opacity-70')}>
                 <div className="flex items-center gap-2 text-sm font-bold text-white">
                   <span className="text-xl">{t.a?.emblem}</span> {t.a?.name}
                   <Handshake size={14} className="mx-1 text-cyan-300" />
@@ -163,7 +147,7 @@ export default function Diplomacy() {
                     </button>
                   )}
                 </div>
-              </motion.div>
+              </div>
             ))}
           </div>
         )}
@@ -180,10 +164,10 @@ export default function Diplomacy() {
       </div>
 
       {/* مودال پیشنهاد */}
-      <AnimatePresence>
+      <>
         {showPropose && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[15000] grid place-items-center bg-black/60 px-4 backdrop-blur-[3px]" onClick={() => setShowPropose(false)}>
-            <motion.div initial={{ scale: 0.92, y: 16 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.92, y: 16 }} onClick={(e) => e.stopPropagation()} className={cn('w-full max-w-md border border-cyan-400/40 bg-[#070b18]/95 p-6', CLIP)}>
+          <div className="fixed inset-0 z-[15000] grid place-items-center bg-black/60 px-4 backdrop-blur-[3px]" onClick={() => setShowPropose(false)}>
+            <div onClick={(e) => e.stopPropagation()} className={cn('w-full max-w-md border border-cyan-400/40 bg-[#070b18]/95 p-6', CLIP)}>
               <div className="mb-4 flex items-center justify-between">
                 <p className="flex items-center gap-2 font-display text-sm font-black text-white"><Handshake size={15} className="text-cyan-300" /> انتخاب اتحاد مقصد</p>
                 <button onClick={() => setShowPropose(false)} className="grid h-7 w-7 place-items-center text-slate-500 hover:text-white"><X size={14} /></button>
@@ -197,10 +181,10 @@ export default function Diplomacy() {
                   </button>
                 ))}
               </div>
-            </motion.div>
-          </motion.div>
+            </div>
+          </div>
         )}
-      </AnimatePresence>
+      </>
     </div>
   );
 }

@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
 import { X, CheckCheck, MailOpen } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
@@ -99,32 +98,22 @@ export default function NotificationPopup() {
   const justClose = () => setQueue((q) => q.slice(1));
 
   return (
-    <AnimatePresence>
+    <>
       {current && (
         /* پس‌زمینه تاریک وسط‌صفحه — کلیک روی آن = بستن بدون خواندن */
-        <motion.div
+        <div
           key="backdrop"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
           className="fixed inset-0 z-[15000] grid place-items-center bg-black/55 px-4 backdrop-blur-[3px]"
-          onClick={justClose}
-        >
-          <style>{`@keyframes npScan { 0% { top: -10%; } 100% { top: 110%; } } @keyframes npBlink { 0%,100% { opacity: 1; } 50% { opacity: .2; } }`}</style>
+          onClick={justClose} >
 
           {/* کارت پیام — انیمیشن تا-باز شو */}
-          <motion.div
+          <div
             key={current.id}
-            initial={{ opacity: 0, rotateX: -80, scale: 0.85, y: 34 }}
-            animate={{ opacity: 1, rotateX: 0, scale: 1, y: 0 }}
-            exit={{ opacity: 0, rotateX: -70, scale: 0.9 }}
-            transition={{ type: 'spring', stiffness: 240, damping: 20 }}
             style={{ transformPerspective: 1200, transformOrigin: 'top center' }}
             onClick={(e) => e.stopPropagation()}
-            className="relative w-full max-w-md border border-cyan-400/40 bg-[#070b18]/95 shadow-[0_0_70px_rgba(34,211,238,0.4)] backdrop-blur-2xl [clip-path:polygon(0_0,calc(100%-22px)_0,100%_22px,100%_100%,22px_100%,0_calc(100%-22px))]"
-          >
+            className="relative w-full max-w-md border border-cyan-400/40 bg-[#070b18]/95 shadow-[0_0_70px_rgba(34,211,238,0.4)] backdrop-blur-2xl [clip-path:polygon(0_0,calc(100%-22px)_0,100%_22px,100%_100%,22px_100%,0_calc(100%-22px))]" >
             {/* خط اسکن متحرک */}
-            <div className="pointer-events-none absolute left-0 right-0 h-px bg-gradient-to-r from-transparent via-cyan-400/60 to-transparent" style={{ animation: 'npScan 3s linear infinite' }} />
+            <div className="pointer-events-none absolute left-0 right-0 h-px bg-gradient-to-r from-transparent via-cyan-400/60 to-transparent" />
             {/* براکت‌های گوشه */}
             <span className="pointer-events-none absolute left-2 top-2 h-4 w-4 border-l-2 border-t-2 border-cyan-400/60" />
             <span className="pointer-events-none absolute bottom-2 right-2 h-4 w-4 border-b-2 border-r-2 border-fuchsia-400/60" />
@@ -132,7 +121,7 @@ export default function NotificationPopup() {
             {/* نوار HUD بالا */}
             <div className="flex items-center justify-between border-b border-white/10 px-5 py-2.5">
               <span className="flex items-center gap-2 font-display text-[9px] uppercase tracking-[0.3em] text-cyan-300">
-                <span className="h-1.5 w-1.5 rounded-full bg-cyan-400 shadow-[0_0_8px_rgba(34,211,238,0.9)]" style={{ animation: 'npBlink 1.2s infinite' }} />
+                <span className="h-1.5 w-1.5 rounded-full bg-cyan-400 shadow-[0_0_8px_rgba(34,211,238,0.9)]" />
                 پیام جدید
               </span>
               <button
@@ -162,40 +151,27 @@ export default function NotificationPopup() {
               </div>
 
               {/* مرحله ۲: بعد از باز شدن کارت، متن + دکمه اسلاید می‌شوند */}
-              <AnimatePresence>
+              <>
                 {revealed && (
-                  <motion.div
-                    initial={{ height: 0, opacity: 0 }}
-                    animate={{ height: 'auto', opacity: 1 }}
-                    exit={{ height: 0, opacity: 0 }}
-                    transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-                    className="overflow-hidden"
-                  >
-                    <motion.p
-                      initial={{ y: 14, opacity: 0 }}
-                      animate={{ y: 0, opacity: 1 }}
-                      transition={{ delay: 0.15, duration: 0.4 }}
-                      className="mt-4 max-h-32 overflow-y-auto border-t border-white/10 pt-4 text-sm leading-6 text-slate-300"
-                    >
+                  <div
+                    className="overflow-hidden" >
+                    <p
+                      className="mt-4 max-h-32 overflow-y-auto border-t border-white/10 pt-4 text-sm leading-6 text-slate-300" >
                       {current.message}
-                    </motion.p>
-                    <motion.button
-                      initial={{ y: 14, opacity: 0 }}
-                      animate={{ y: 0, opacity: 1 }}
-                      transition={{ delay: 0.28, duration: 0.4 }}
+                    </p>
+                    <button
                       onClick={markReadAndClose}
-                      className="mt-4 flex w-full items-center justify-center gap-2 bg-gradient-to-r from-cyan-400 to-fuchsia-500 py-2.5 font-display text-xs font-black uppercase tracking-[0.25em] text-slate-950 shadow-[0_0_24px_rgba(34,211,238,0.4)] transition-all hover:shadow-[0_0_36px_rgba(34,211,238,0.6)] [clip-path:polygon(0_0,calc(100%-12px)_0,100%_12px,100%_100%,12px_100%,0_calc(100%-12px))]"
-                    >
+                      className="mt-4 flex w-full items-center justify-center gap-2 bg-gradient-to-r from-cyan-400 to-fuchsia-500 py-2.5 font-display text-xs font-black uppercase tracking-[0.25em] text-slate-950 shadow-[0_0_24px_rgba(34,211,238,0.4)] transition-all hover:shadow-[0_0_36px_rgba(34,211,238,0.6)] [clip-path:polygon(0_0,calc(100%-12px)_0,100%_12px,100%_100%,12px_100%,0_calc(100%-12px))]" >
                       <CheckCheck size={14} />
                       خواندم
-                    </motion.button>
-                  </motion.div>
+                    </button>
+                  </div>
                 )}
-              </AnimatePresence>
+              </>
             </div>
-          </motion.div>
-        </motion.div>
+          </div>
+        </div>
       )}
-    </AnimatePresence>
+    </>
   );
 }

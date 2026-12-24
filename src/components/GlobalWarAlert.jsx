@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
 import { supabase } from '../lib/supabase';
 
 /* ── آژیر سینت‌سایزی (بدون فایل صوتی — هرگز خراب نمی‌شود) ── */
@@ -111,35 +110,23 @@ export default function GlobalWarAlert() {
   }, []);
 
   return (
-    <AnimatePresence>
+    <>
       {alert && (
-        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="pointer-events-none fixed inset-0 z-[15000] overflow-hidden bg-black">
-          <style>{`
-            @keyframes gaSpin { to { transform: rotate(360deg); } }
-            @keyframes gaRing { 0% { transform: scale(.4); opacity: .9; } 100% { transform: scale(2.6); opacity: 0; } }
-            @keyframes gaScan { 0% { top: -10%; } 100% { top: 110%; } }
-            @keyframes gaStripe { to { background-position: 56px 0; } }
-            @keyframes gaFlick { 0%,100% { opacity: .10; } 50% { opacity: .18; } }
-            @keyframes gaGlitch { 0%,86%,100% { text-shadow: 0 0 30px rgba(239,68,68,.8); transform: none; } 88% { text-shadow: -4px 0 #fbbf24, 4px 0 #ef4444; transform: translateX(3px) skewX(2deg); } 92% { text-shadow: 4px 0 #fbbf24, -4px 0 #ef4444; transform: translateX(-3px) skewX(-2deg); } 96% { text-shadow: 0 0 30px rgba(239,68,68,.8); transform: none; } }
-            @keyframes gaMarquee { from { transform: translateX(100%); } to { transform: translateX(-100%); } }
-            @keyframes gaBar { from { width: 100%; } to { width: 0%; } }
-            @keyframes gaClash { 0%,100% { transform: scale(1) rotate(0deg); } 50% { transform: scale(1.25) rotate(-8deg); } }
-            @keyframes gaFloat { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
-          `}</style>
+        <div className="pointer-events-none fixed inset-0 z-[15000] overflow-hidden bg-black">
 
           {/* لایه‌های پس‌زمینه سینمایی */}
           <div className="absolute inset-0" style={{ background: 'radial-gradient(ellipse at center, rgba(153,27,27,0.5), rgba(0,0,0,0.96) 72%)' }} />
-          <div className="absolute inset-0 opacity-[0.16]" style={{ backgroundImage: 'repeating-linear-gradient(45deg, rgba(239,68,68,.8) 0 28px, rgba(0,0,0,.9) 28px 56px)', animation: 'gaStripe 1.2s linear infinite' }} />
-          <div className="absolute inset-0" style={{ background: 'repeating-linear-gradient(0deg, rgba(255,255,255,.03) 0 1px, transparent 1px 3px)', animation: 'gaFlick 3s infinite' }} />
-          <div className="absolute left-0 right-0 h-[3px] bg-gradient-to-r from-transparent via-red-400/80 to-transparent shadow-[0_0_24px_rgba(239,68,68,1)]" style={{ animation: 'gaScan 2.6s linear infinite' }} />
+          <div className="absolute inset-0 opacity-[0.16]" style={{ backgroundImage: 'repeating-linear-gradient(45deg, rgba(239,68,68,.8) 0 28px, rgba(0,0,0,.9) 28px 56px)' }} />
+          <div className="absolute inset-0" style={{ background: 'repeating-linear-gradient(0deg, rgba(255,255,255,.03) 0 1px, transparent 1px 3px)' }} />
+          <div className="absolute left-0 right-0 h-[3px] bg-gradient-to-r from-transparent via-red-400/80 to-transparent shadow-[0_0_24px_rgba(239,68,68,1)]" />
           <div className="absolute inset-0" style={{ background: 'radial-gradient(ellipse at center, transparent 45%, rgba(0,0,0,.9) 100%)' }} />
 
           {/* نوارهای خطر بالا و پایین */}
           <div className="absolute inset-x-0 top-0 overflow-hidden border-b-2 border-red-500/60 bg-black/80 py-2" style={{ backgroundImage: 'repeating-linear-gradient(45deg, rgba(239,68,68,.25) 0 14px, transparent 14px 28px)' }}>
-            <p className="whitespace-nowrap font-display text-[11px] font-black tracking-[0.5em] text-red-400" style={{ animation: 'gaMarquee 8s linear infinite' }}>⚠ هشدار سطح یک — اعلام جنگ سراسری — همه فرماندهان به پست‌های خود — آژیر فعال ⚠</p>
+            <p className="whitespace-nowrap font-display text-[11px] font-black tracking-[0.5em] text-red-400">⚠ هشدار سطح یک — اعلام جنگ سراسری — همه فرماندهان به پست‌های خود — آژیر فعال ⚠</p>
           </div>
           <div className="absolute inset-x-0 bottom-0 overflow-hidden border-t-2 border-red-500/60 bg-black/80 py-2" style={{ backgroundImage: 'repeating-linear-gradient(45deg, rgba(239,68,68,.25) 0 14px, transparent 14px 28px)' }}>
-            <p className="whitespace-nowrap font-display text-[11px] font-black tracking-[0.5em] text-red-400" style={{ animation: 'gaMarquee 8s linear infinite reverse' }}>هشدار جنگ سراسری // آماده‌باش ۱ // همه فرماندهان فوراً گزارش دهند //</p>
+            <p className="whitespace-nowrap font-display text-[11px] font-black tracking-[0.5em] text-red-400">هشدار جنگ سراسری // آماده‌باش ۱ // همه فرماندهان فوراً گزارش دهند //</p>
           </div>
 
           {/* گوشه‌های نظامی */}
@@ -151,35 +138,35 @@ export default function GlobalWarAlert() {
           <div className="relative grid h-full place-items-center px-4">
             <div className="text-center">
               <div className="relative mx-auto mb-6 h-32 w-32">
-                <span className="absolute inset-0 rounded-full border-2 border-red-500/60" style={{ animation: 'gaRing 1.6s ease-out infinite' }} />
-                <span className="absolute inset-0 rounded-full border-2 border-amber-400/50" style={{ animation: 'gaRing 1.6s ease-out .5s infinite' }} />
-                <div className="absolute inset-0 rounded-full" style={{ background: 'conic-gradient(from 0deg, rgba(239,68,68,.9), transparent 70deg)', animation: 'gaSpin 1.4s linear infinite', filter: 'drop-shadow(0 0 24px rgba(239,68,68,.9))' }} />
-                <div className="absolute inset-3 grid place-items-center rounded-full border-2 border-red-500/70 bg-black/85 text-5xl" style={{ animation: 'gaFloat 2s ease-in-out infinite' }}>🚨</div>
+                <span className="absolute inset-0 rounded-full border-2 border-red-500/60" />
+                <span className="absolute inset-0 rounded-full border-2 border-amber-400/50" />
+                <div className="absolute inset-0 rounded-full" style={{ background: 'conic-gradient(from 0deg, rgba(239,68,68,.9), transparent 70deg)', filter: 'drop-shadow(0 0 24px rgba(239,68,68,.9))' }} />
+                <div className="absolute inset-3 grid place-items-center rounded-full border-2 border-red-500/70 bg-black/85 text-5xl">🚨</div>
               </div>
 
               <p className="font-display text-[10px] font-black uppercase tracking-[0.4em] text-amber-300">آماده‌باش ۱ // اعلام جنگ</p>
-              <h1 className="mt-2 font-display text-4xl font-black text-red-500 md:text-7xl" style={{ animation: 'gaGlitch 2.4s infinite' }}>⚠ اعلام جنگ سراسری ⚠</h1>
+              <h1 className="mt-2 font-display text-4xl font-black text-red-500 md:text-7xl">⚠ اعلام جنگ سراسری ⚠</h1>
 
               <div className="mt-8 flex items-center justify-center gap-4 md:gap-10">
-                <motion.div initial={{ x: -80, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ type: 'spring', stiffness: 120 }} className="min-w-[130px] border-2 border-red-500/50 bg-black/70 px-6 py-4 shadow-[0_0_40px_rgba(239,68,68,0.35)] md:min-w-[190px]" style={{ clipPath: 'polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,16px 100%,0 calc(100% - 16px))' }}>
+                <div className="min-w-[130px] border-2 border-red-500/50 bg-black/70 px-6 py-4 shadow-[0_0_40px_rgba(239,68,68,0.35)] md:min-w-[190px]" style={{ clipPath: 'polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,16px 100%,0 calc(100% - 16px))' }}>
                   <p className="text-4xl md:text-5xl">{alert.att?.flag || '⚔️'}</p>
                   <p className="mt-1 font-display text-sm font-black text-white md:text-lg">{alert.att?.name_fa || 'مهاجم'}</p>
-                </motion.div>
-                <span className="font-display text-3xl text-amber-300 md:text-5xl" style={{ animation: 'gaClash 1s ease-in-out infinite', filter: 'drop-shadow(0 0 18px rgba(251,191,36,.9))' }}>⚔️</span>
-                <motion.div initial={{ x: 80, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ type: 'spring', stiffness: 120 }} className="min-w-[130px] border-2 border-cyan-400/50 bg-black/70 px-6 py-4 shadow-[0_0_40px_rgba(34,211,238,0.3)] md:min-w-[190px]" style={{ clipPath: 'polygon(16px 0,100% 0,100% calc(100% - 16px),calc(100% - 16px) 100%,0 100%,0 16px)' }}>
+                </div>
+                <span className="font-display text-3xl text-amber-300 md:text-5xl" style={{ filter: 'drop-shadow(0 0 18px rgba(251,191,36,.9))' }}>⚔️</span>
+                <div className="min-w-[130px] border-2 border-cyan-400/50 bg-black/70 px-6 py-4 shadow-[0_0_40px_rgba(34,211,238,0.3)] md:min-w-[190px]" style={{ clipPath: 'polygon(16px 0,100% 0,100% calc(100% - 16px),calc(100% - 16px) 100%,0 100%,0 16px)' }}>
                   <p className="text-4xl md:text-5xl">{alert.def?.flag || '🛡'}</p>
                   <p className="mt-1 font-display text-sm font-black text-white md:text-lg">{alert.def?.name_fa || 'مدافع'}</p>
-                </motion.div>
+                </div>
               </div>
 
               <p className="mt-6 text-xs font-bold text-red-200 md:text-sm">آژیر سراسری فعال است — نبرد به‌زودی آغاز می‌شود</p>
               <div className="mx-auto mt-3 h-1.5 w-64 overflow-hidden rounded-full bg-white/10 md:w-96">
-                <div className="h-full bg-gradient-to-r from-red-500 via-amber-400 to-red-500" style={{ animation: 'gaBar 9s linear forwards' }} />
+                <div className="h-full bg-gradient-to-r from-red-500 via-amber-400 to-red-500" />
               </div>
             </div>
           </div>
-        </motion.div>
+        </div>
       )}
-    </AnimatePresence>
+    </>
   );
 }

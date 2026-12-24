@@ -1,5 +1,4 @@
 import { useEffect, useState, useCallback, useMemo, useRef } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
 import {
   Crown, Flame, RefreshCw, RotateCcw, ShieldAlert, Snowflake,
   TrendingDown, TrendingUp, Minus, Unlock, Lock, Power, Gauge,
@@ -462,15 +461,15 @@ export default function MarketAdmin({ embedded = false }) {
         </div>
       )}
 
-      <AnimatePresence>
+      <>
         {toast && (
-          <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
+          <div 
             className={cn('rounded-lg border p-3 text-center text-sm font-bold',
               toast.ok ? 'border-emerald-400/40 bg-emerald-400/10 text-emerald-300' : 'border-red-400/40 bg-red-400/10 text-red-300')}>
             {toast.msg}
-          </motion.div>
+          </div>
         )}
-      </AnimatePresence>
+      </>
 
       {/* جستجو در منابع */}
       <div className="relative">
@@ -522,9 +521,9 @@ export default function MarketAdmin({ embedded = false }) {
                 </div>
               </div>
 
-              <AnimatePresence>
+              <>
                 {open && (
-                  <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
+                  <div className="overflow-hidden">
                     <div className="mt-4 grid gap-4 border-t border-white/10 pt-4 md:grid-cols-3">
                       <div>
                         <label className="text-[10px] text-slate-500">قیمت دستی</label>
@@ -550,9 +549,9 @@ export default function MarketAdmin({ embedded = false }) {
                         </button>
                       </div>
                     </div>
-                  </motion.div>
+                  </div>
                 )}
-              </AnimatePresence>
+              </>
             </div>
           );
         })}
