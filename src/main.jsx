@@ -8,9 +8,12 @@ import App from './App.jsx';
 import './index.css';
 import './styles/aurora.css';
 import './styles/home-v12.css';
+import './styles/pages-v13.css';
 import { applyLiteClass } from './utils/lite';
+import { applyRouteTheme } from './utils/routeFx';
 
 applyLiteClass();
+applyRouteTheme(window.location.pathname);
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>

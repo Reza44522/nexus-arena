@@ -25,6 +25,8 @@ import Particles from './components/fx/Particles';
 import ScrollProgress from './components/fx/ScrollProgress';
 import CursorGlow from './components/fx/CursorGlow';
 import RouteWatermark from './components/fx/RouteWatermark';
+import RouteAtmosphere from './components/fx/RouteAtmosphere';
+import { applyRouteTheme } from './utils/routeFx';
 import MotionReveal from './components/fx/MotionReveal';
 import SystemHUD from './components/fx/SystemHUD';
 import MusicPlayer from './components/music/MusicPlayer';
@@ -308,6 +310,9 @@ function AppRoutes() {
 export default function App() {
   const location = useLocation();
   const isAuthPage = location.pathname === '/login' || location.pathname === '/register';
+  useEffect(() => {
+    applyRouteTheme(location.pathname);
+  }, [location.pathname]);
   return (
     <div className="relative flex min-h-screen flex-col">
       <SiteLockdown />
@@ -324,6 +329,7 @@ export default function App() {
       <FriendMessagePopup />
       <GlobalWarAlert />
       <BackgroundFX />
+      <RouteAtmosphere />
       <CursorGlow />
       <RouteWatermark />
       <SystemHUD />
