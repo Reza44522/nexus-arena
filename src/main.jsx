@@ -6,6 +6,11 @@ import { SeasonProvider } from './context/SeasonContext';
 import ErrorBoundary from './components/ErrorBoundary';
 import App from './App.jsx';
 import './index.css';
+import './styles/aurora.css';
+import './styles/home-v12.css';
+import { applyLiteClass } from './utils/lite';
+
+applyLiteClass();
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>

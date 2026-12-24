@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
+import { useLiteDevice } from '../../utils/lite';
 
 /* ─────────── MotionReveal — ورود زنده کارت‌ها با اسکرول ───────────
    همه پنل‌های اصلی سایت (کلاس‌های bg-[#070b18] و bg-[#0a0c08] و glass)
@@ -19,9 +20,10 @@ const isReduced = () =>
 
 export default function MotionReveal() {
   const { pathname } = useLocation();
+  const lite = useLiteDevice();
 
   useEffect(() => {
-    if (isReduced()) return undefined;
+    if (lite || isReduced()) return undefined;
 
     let io = null;
     let mo = null;
@@ -118,7 +120,7 @@ export default function MotionReveal() {
         el.style.removeProperty('--nx-delay');
       });
     };
-  }, [pathname]);
+  }, [pathname, lite]);
 
   return null;
 }

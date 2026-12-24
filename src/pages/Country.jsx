@@ -20,6 +20,7 @@ const DAY = 24 * 3600 * 1000;
 const UPGRADE_BASE = { wood: 100, gold: 250, iron: 150, copper: 140, silver: 200, oil: 220, gas: 210, uranium: 400 };
 const upgradeCost = (comp) => (UPGRADE_BASE[comp.resource] || 150) * comp.level;
 const SAN_LABEL = { sell_mult: 'فروش بازار', buy_mult: 'خرید بازار', tax_mult: 'مالیات روزانه', collect_mult: 'استخراج شرکت‌ها', buy_cost_mult: 'خرید تجهیزات' };
+const SAN_TYPE_FA = { oil: 'نفتی', financial: 'مالی', naval: 'دریایی', arms: 'تسلیحاتی', cyber: 'سایبری' };
 
 /* ─────────── درجه‌های نظامی واقعی ─────────── */
 const IR_RANKS = [
@@ -103,7 +104,8 @@ function ResourceCard({ r, value, delay }) {
 function Ring({ value, max = 100, size = 92, stroke = 8, color = '#fbbf24', children }) {
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
-  const pct = Math.min(1, max > 0 ? value / max : 0);
+  const safeVal = Number.isFinite(Number(value)) ? Number(value) : 0;
+  const pct = Math.min(1, max > 0 ? Math.max(0, safeVal / max) : 0);
   return (
     <div className="relative" style={{ width: size, height: size }}>
       <svg width={size} height={size}>
@@ -255,7 +257,7 @@ export default function Country() {
   }
 
   /* ─── محاسبات ─── */
-  const totalPower = mil.reduce((s, m) => s + Number(m.power) * m.qty, 0);
+  const totalPower = mil.reduce((s, m) => s + (Number(m.power) || 0) * (Number(m.qty) || 0), 0);
   const finishedMine = matches.filter((m) => m.status === 'finished' && m.winner_country);
   const wins = finishedMine.filter((m) => m.winner_country === country.id).length;
   const losses = finishedMine.length - wins;
@@ -266,8 +268,8 @@ export default function Country() {
   const spyByMe = spies.filter((s) => s.spy_country === country.id);
   const sanActive = country.sanctions && country.sanctions.until && new Date(country.sanctions.until) > new Date() ? country.sanctions : null;
   const threat = Math.min(100, spyOnMe.filter((s) => new Date(s.created_at).getTime() > now - DAY).length * 25 + (sanActive ? 30 : 0));
-  const dailyProd = companies.reduce((s, c) => s + c.rate_per_day * c.level, 0);
-  const xp = wins * 100 + Math.floor(totalPower / 10) + companies.reduce((s, c) => s + c.level * 20, 0) + (country.cabinet || []).length * 10;
+  const dailyProd = companies.reduce((s, c) => s + (Number(c.rate_per_day) || 0) * (Number(c.level) || 0), 0);
+  const xp = Math.max(0, wins * 100 + Math.floor(totalPower / 10) + companies.reduce((s, c) => s + (Number(c.level) || 0) * 20, 0) + (country.cabinet || []).length * 10);
   const level = Math.floor(xp / 300) + 1;
   const countdown = (ts) => {
     const dd = new Date(ts).getTime() - now;
@@ -282,7 +284,7 @@ export default function Country() {
   const natFeed = [
     ...finishedMine.map((m) => ({ t: m.finished_at || m.created_at, txt: (m.winner_country === country.id ? '🏆 ' : '💀 ') + (m.public_result || 'نبرد'), c: m.winner_country === country.id ? 'text-emerald-300' : 'text-red-300' })),
     ...spyOnMe.map((s) => ({ t: s.created_at, txt: '🕵️ عملیات جاسوسی دشمن از کشور', c: 'text-purple-300' })),
-    ...mySans.map((s) => ({ t: s.created_at, txt: '🥶 تحریم جدید روی تو: ' + s.type, c: 'text-cyan-300' })),
+    ...mySans.map((s) => ({ t: s.created_at, txt: '🥶 تحریم جدید روی تو: ' + (SAN_TYPE_FA[s.type] || s.type || 'اقتصادی'), c: 'text-cyan-300' })),
   ].sort((a, b) => new Date(b.t) - new Date(a.t)).slice(0, 8);
   const ORDERS = [
     { i: '💵', t: 'دریافت مالیات روزانه', ok: !taxReady },

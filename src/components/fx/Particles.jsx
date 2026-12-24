@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { useLiteDevice } from '../../utils/lite';
 
 /* ═══════════════════════════════════════════════════════════════
    Particles v3 — میدان ستاره‌ای عمقدار NEXUS
@@ -20,10 +21,12 @@ const PALETTE = [
 
 export default function Particles({ count = 56 }) {
   const canvasRef = useRef(null);
+  const lite = useLiteDevice();
 
   useEffect(() => {
+    if (lite) return undefined;
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    if (!canvas) return undefined;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
@@ -182,7 +185,9 @@ export default function Particles({ count = 56 }) {
       window.removeEventListener('mousemove', onMouse);
       document.removeEventListener('visibilitychange', onVisibility);
     };
-  }, [count]);
+  }, [count, lite]);
+
+  if (lite) return null;
 
   return (
     <canvas
