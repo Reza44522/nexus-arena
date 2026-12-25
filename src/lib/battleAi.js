@@ -30,23 +30,47 @@ export function normalizeReport(raw) {
   return v;
 }
 
+/** دیبریف شخصی رئیس‌جمهور را اگر ساختار معتبر دارد برمی‌گرداند */
+function cleanDebriefClient(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const str = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
+  const list = (v, max) => (Array.isArray(v) ? v.map((x) => str(x, 240)).filter(Boolean).slice(0, max) : []);
+  const headline = str(raw.headline, 140);
+  const message = str(raw.message, 720);
+  if (!headline && !message) return null;
+  return {
+    headline: headline || 'دیبریف محرمانهٔ ستاد کل',
+    message,
+    keyDecisions: list(raw.keyDecisions, 4),
+    risks: list(raw.risks, 4),
+    recommendations: list(raw.recommendations, 4),
+    nextSteps: list(raw.nextSteps, 4),
+  };
+}
+
 /** دیدِ یک طرف (att/def) را از گزارش AI برمی‌دارد؛ اگر گزارش مال طرف مقابل باشد null است */
 function perspectiveOf(ai, side) {
   if (!ai || typeof ai !== 'object') return null;
   const wanted = side === 'def' ? 'def' : 'att';
   const p = ai.perspectives && typeof ai.perspectives === 'object' ? ai.perspectives[wanted] : null;
+  const sameSideRoot = !ai.perspectiveSide || ai.perspectiveSide === wanted;
   if (p && typeof p === 'object') {
+    const debrief = cleanDebriefClient(p.presidentDebrief)
+      || (ai.perspectiveSide === wanted ? cleanDebriefClient(ai.presidentDebrief) : null);
     return {
       myStrengths: Array.isArray(p.myStrengths) ? p.myStrengths : [],
       myWeaknesses: Array.isArray(p.myWeaknesses) ? p.myWeaknesses : [],
       lessons: Array.isArray(p.lessons) ? p.lessons : [],
+      ...(debrief ? { presidentDebrief: debrief } : {}),
     };
   }
-  if (!ai.perspectiveSide || ai.perspectiveSide === wanted) {
+  if (sameSideRoot) {
+    const debrief = cleanDebriefClient(ai.presidentDebrief);
     return {
       myStrengths: Array.isArray(ai.myStrengths) ? ai.myStrengths : [],
       myWeaknesses: Array.isArray(ai.myWeaknesses) ? ai.myWeaknesses : [],
       lessons: Array.isArray(ai.lessons) ? ai.lessons : [],
+      ...(debrief ? { presidentDebrief: debrief } : {}),
     };
   }
   return null;
@@ -69,17 +93,33 @@ export function mergeAiReport(baseReport, aiReport, side) {
   const wanted = side === 'def' ? 'def' : side === 'att' ? 'att' : (ai.perspectiveSide === 'def' ? 'def' : 'att');
   const p = perspectiveOf(ai, wanted) || {};
   const arr = (v, fb) => (Array.isArray(v) && v.length ? v : fb);
-  const perspectives = ai.perspectives && typeof ai.perspectives === 'object' ? { ...ai.perspectives } : {};
+  const basePersp = base.perspectives && typeof base.perspectives === 'object' ? base.perspectives : {};
+  const perspectives = {
+    ...basePersp,
+    ...(ai.perspectives && typeof ai.perspectives === 'object' ? ai.perspectives : {}),
+  };
   const myStrengths = arr(p.myStrengths, base.myStrengths || []);
   const myWeaknesses = arr(p.myWeaknesses, base.myWeaknesses || []);
   const lessons = arr(p.lessons, base.lessons || []);
-  if (!perspectives[wanted]) perspectives[wanted] = { myStrengths, myWeaknesses, lessons };
+  // دیبریف شخصی رئیس‌جمهور مخصوص همین طرف است؛ نسخهٔ قبلی (در صورت وجود) از دست نمی‌رود
+  const debrief = cleanDebriefClient(p.presidentDebrief)
+    || cleanDebriefClient(basePersp[wanted]?.presidentDebrief)
+    || cleanDebriefClient(base.presidentDebrief);
+  const ownPerspective = {
+    ...(perspectives[wanted] && typeof perspectives[wanted] === 'object' ? perspectives[wanted] : { myStrengths, myWeaknesses, lessons }),
+    myStrengths,
+    myWeaknesses,
+    lessons,
+    ...(debrief ? { presidentDebrief: debrief } : {}),
+  };
+  perspectives[wanted] = ownPerspective;
   const merged = {
     source: 'ai',
     provider: ai.provider || 'AI',
     model: ai.model || '',
     perspectiveSide: wanted,
     perspectives,
+    ...(debrief ? { presidentDebrief: debrief } : {}),
     phases: Array.isArray(ai.phases) && ai.phases.length ? ai.phases : base.phases,
     turning: ai.turning || base.turning,
     mvp: ai.mvp || base.mvp,

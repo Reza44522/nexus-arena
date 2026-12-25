@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Swords, Crosshair, Shield, Trophy, Banknote, Flame, Radar, X, ScrollText, Snowflake, Eye, BookOpen, Activity, Globe, Search, Terminal, Medal, FlaskConical, Zap, ShoppingCart } from 'lucide-react';
+import { Swords, Crosshair, Shield, Trophy, Banknote, Flame, Radar, X, ScrollText, Snowflake, Eye, BookOpen, Activity, Globe, Search, Terminal, Medal, FlaskConical, Zap, ShoppingCart, Gauge, LayoutDashboard, AlertTriangle, RefreshCw, ShieldCheck, Crown, Clock, TrendingUp, LockKeyhole, Building2, Lightbulb, Coins, Handshake, Sparkles, CircleDollarSign, Scale, Radio, Truck, Siren, Briefcase, BarChart2, PackageOpen, ListChecks, Star, Boxes, Layers, ShieldAlert, Hourglass, FileText } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
 import { analyzeBattle } from '../lib/battleEngine';
@@ -11,6 +11,7 @@ import AllianceWarTab from '../components/war/AllianceWarTab';
 import CoordWarTab from '../components/war/CoordWarTab';
 import WarLiveMap from '../components/war/WarLiveMap';
 import { RESOURCES, toFa, fmtNum } from '../data/countries';
+import { MILITARY_FALLBACK } from '../data/militaryCatalog';
 import { cn } from '../utils/cn';
 
 const CLIP = '[clip-path:polygon(0_0,calc(100%-22px)_0,100%_22px,100%_100%,22px_100%,0_calc(100%-22px))]';
@@ -19,6 +20,7 @@ const HAZARD = { background: 'repeating-linear-gradient(45deg, rgba(239,68,68,.1
 const pad = (n) => String(n).padStart(2, '0');
 
 const MATCH_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const DAY_MS = 24 * 60 * 60 * 1000;
 /* پاسخ RPCهای جنگ ممکن است رشتهٔ id، آبجکت match یا خود رکورد باشد. */
 function extractWarMatchId(data) {
   if (!data) return '';
@@ -33,6 +35,120 @@ function extractWarMatchId(data) {
     }
   }
   return '';
+}
+
+/* ─────────── 👑 دیبریف شخصی رئیس‌جمهور (نمایش/فال‌بک سمت کلاینت) ─────────── */
+const DEBRIEF_GREETING = 'رئیس‌جمهور گرامی';
+
+function cleanDebriefView(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const str = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
+  const list = (v, max) => (Array.isArray(v) ? v.map((x) => str(x, 240)).filter(Boolean).slice(0, max) : []);
+  const headline = str(raw.headline, 140);
+  let message = str(raw.message, 720);
+  if (message && !message.startsWith(DEBRIEF_GREETING)) message = `${DEBRIEF_GREETING}، ${message}`.slice(0, 720);
+  if (!headline && !message) return null;
+  return {
+    headline: headline || 'دیبریف محرمانهٔ ستاد کل',
+    message,
+    keyDecisions: list(raw.keyDecisions, 4),
+    risks: list(raw.risks, 4),
+    recommendations: list(raw.recommendations, 4),
+    nextSteps: list(raw.nextSteps, 4),
+  };
+}
+
+/* اگر گزارش AI قدیمی دیبریف نداشت یا خروجی مدل ناقص بود، دیبریفی از روی همان گزارش ساخته می‌شود */
+function buildDebriefFallback(rep, side, attName, defName) {
+  const r = rep && typeof rep === 'object' ? rep : {};
+  const wanted = side === 'def' ? 'def' : 'att';
+  const myName = wanted === 'att' ? (attName || 'کشور شما') : (defName || 'کشور شما');
+  const foeName = wanted === 'att' ? (defName || 'حریف') : (attName || 'حریف');
+  const sideLabel = wanted === 'att' ? 'مهاجم' : 'مدافع';
+  const scores = r.scores && typeof r.scores === 'object' ? r.scores : {};
+  const sa = Number(scores.att);
+  const sd = Number(scores.def);
+  const hasScores = Number.isFinite(sa) && Number.isFinite(sd);
+  const winner = ['att', 'def', 'draw'].includes(r.winnerSide)
+    ? r.winnerSide
+    : (hasScores ? (sa > sd ? 'att' : sd > sa ? 'def' : 'draw') : '');
+  const outcome = winner === wanted ? 'win' : winner === 'draw' ? 'draw' : winner ? 'loss' : 'unknown';
+  const myScore = wanted === 'att' ? sa : sd;
+  const foeScore = wanted === 'att' ? sd : sa;
+  const strengths = Array.isArray(r.myStrengths) ? r.myStrengths.filter(Boolean) : [];
+  const weaknesses = Array.isArray(r.myWeaknesses) ? r.myWeaknesses.filter(Boolean) : [];
+  const lessons = Array.isArray(r.lessons) ? r.lessons.filter(Boolean) : [];
+  const phases = Array.isArray(r.phases) ? r.phases.filter(Boolean) : [];
+  const wonPhases = phases.filter((p) => p?.winner === wanted).length;
+  const resultLine = hasScores
+    ? (outcome === 'win'
+      ? `نبرد به سود ${myName} پایان یافت؛ امتیاز نهایی ${toFa(Math.round(myScore))} در برابر ${toFa(Math.round(foeScore))}.`
+      : outcome === 'draw'
+        ? `نبرد با تساوی ${toFa(Math.round(myScore))} در برابر ${toFa(Math.round(foeScore))} و بدون برندهٔ قطعی پایان یافت.`
+        : `نبرد با امتیاز ${toFa(Math.round(myScore))} در برابر ${toFa(Math.round(foeScore))} به زیان ${myName} تمام شد.`)
+    : (r.verdict || 'نتیجهٔ نبرد توسط هوش مصنوعی اعلام شد.');
+  const headline = r.title
+    ? `دیبریف محرمانه: ${String(r.title).trim()}`
+    : outcome === 'win'
+      ? `${myName} در میدان پیروز شد؛ دیبریف محرمانه برای رئیس‌جمهور`
+      : outcome === 'draw'
+        ? `تساوی نفس‌گیر ${myName}؛ دیبریف محرمانه برای رئیس‌جمهور`
+        : `${myName} در این نبرد شکست خورد؛ دیبریف محرمانه برای رئیس‌جمهور`;
+  const message = [
+    `${DEBRIEF_GREETING}،`,
+    `در نقش ${sideLabel}، ${resultLine}`,
+    phases.length ? `در ${toFa(phases.length)} فاز نبرد، ${toFa(wonPhases)} فاز به سود فرماندهی شما ثبت شد.` : '',
+    r.turning ? `نقطهٔ عطف نبرد: ${r.turning}` : '',
+    outcome === 'win'
+      ? 'این پیروزی حاصل انسجام فرماندهی و اجرای دقیق طرح عملیاتی بود؛ اما حفظ آن نیازمند هوشیاری در برابر خطرهای پیش‌رو است.'
+      : outcome === 'draw'
+        ? 'نتیجهٔ مساوی نشان می‌دهد ظرفیت پیروزی در هر دو سوی میدان وجود داشت؛ تصمیم‌های بعدی مسیر آینده را تعیین می‌کند.'
+        : 'این شکست پایان راه نیست؛ شناخت دقیق کاستی‌ها و اصلاح سریع آن‌ها می‌تواند صحنهٔ نبرد بعدی را دگرگون کند.',
+  ].filter(Boolean).join(' ').slice(0, 720);
+  return {
+    headline: headline.slice(0, 140),
+    message,
+    keyDecisions: (strengths.length ? strengths : [`اجرای طرح عملیاتی ${sideLabel} در برابر ${foeName}`, 'حفظ انسجام فرماندهی و هماهنگی یگان‌ها تا پایان نبرد']).slice(0, 4),
+    risks: (weaknesses.length ? weaknesses : ['آسیب‌پذیری خطوط پشتیبانی و لجستیک در برابر فشار طولانی', 'احتمال غافلگیری در جناحین یا محورهای پدافندی پوشش‌داده‌نشده']).slice(0, 4),
+    recommendations: (lessons.length ? lessons : ['بازبینی دقیق نقاط ضعف شناسایی‌شده و تخصیص منابع به رفع آن‌ها', 'تنوع‌بخشی به تاکتیک‌ها و تقویت پدافند لایه‌ای در سناریوی بعدی']).slice(0, 4),
+    nextSteps: [
+      `بررسی کارنامهٔ این نبرد و به‌روزرسانی اولویت‌های راهبردی ${myName}`,
+      `آماده‌سازی سناریوی بعدی با تمرکز بر ${weaknesses[0] ? 'رفع ضعف شناسایی‌شده' : 'افزایش عمق تاکتیکی و لجستیک'}`,
+      `پایش تحرکات ${foeName} و تقویت آمادگی نیروهای ذخیره`,
+    ],
+  };
+}
+
+/* دیبریف معتبر گزارش AI را برای یک طرف برمی‌گرداند؛ در نبود آن، از روی گزارش می‌سازد */
+function resolveDebriefFor(rep, side, attName, defName) {
+  if (!rep || typeof rep !== 'object' || rep.source !== 'ai') return null;
+  const wanted = side === 'def' ? 'def' : 'att';
+  const direct = cleanDebriefView(rep.presidentDebrief)
+    || cleanDebriefView(rep.perspectives?.[wanted]?.presidentDebrief);
+  if (direct) return direct;
+  return buildDebriefFallback(rep, wanted, attName, defName);
+}
+
+/* نرمال‌سازی اقلام کاتالوگ نظامی (DB یا فال‌بک) برای بازار نظامی */
+function normalizeMilItem(x) {
+  if (!x || typeof x !== 'object') return null;
+  let costs = x.costs;
+  if (typeof costs === 'string') { try { costs = JSON.parse(costs); } catch { costs = {}; } }
+  if (!costs || typeof costs !== 'object' || Array.isArray(costs)) costs = {};
+  const key = x.key || x.item_key || x.slug || '';
+  const name = x.name || x.name_fa || x.title || key;
+  if (!key || !name) return null;
+  return {
+    ...x,
+    key,
+    name,
+    icon: x.icon || '🎖',
+    category: x.category || 'سایر',
+    power: Number(x.power) || 0,
+    cost_wd: Number(x.cost_wd ?? x.cost ?? 0) || 0,
+    costs,
+    descr: x.descr || x.description || '',
+  };
 }
 
 const SANCTIONS = [
@@ -211,6 +327,9 @@ export default function War() {
   const [targets, setTargets] = useState([]);
   const [powerMap, setPowerMap] = useState({});
   const [milMap, setMilMap] = useState({});
+  const [milCatalog, setMilCatalog] = useState(MILITARY_FALLBACK);
+  const [milCat, setMilCat] = useState('همه');
+  const [spiesOnMe, setSpiesOnMe] = useState([]);
   const [matches, setMatches] = useState([]);
   const [myMatches, setMyMatches] = useState([]);
   const [tours, setTours] = useState([]);
@@ -301,16 +420,18 @@ export default function War() {
       .gte('finished_at', new Date(Date.now() - 10 * 60 * 1000).toISOString())
       .order('finished_at', { ascending: false })
       .limit(20);
-    const [prRes, tgRes, mRes, tRes, sRes, saRes, invRes, myRes, finRes] = await Promise.all([
+    const [prRes, tgRes, mRes, tRes, sRes, saRes, invRes, myRes, finRes, catRes, spyRes] = await Promise.all([
       supabase.from('profiles').select('war_dollars').eq('id', user.id).single(),
       supabase.from('player_countries').select('id, name_fa, name_en, flag, user_id').neq('user_id', user.id),
       supabase.from('war_matches').select('*').order('created_at', { ascending: false }).limit(60),
       supabase.from('war_tournaments').select('*').order('created_at', { ascending: false }).limit(5),
       supabase.from('war_settings').select('*').eq('id', 1).maybeSingle(),
       supabase.from('sanctions').select('*').order('created_at', { ascending: false }).limit(20),
-      supabase.from('military_inventory').select('country_id, name, power, qty'),
+      supabase.from('military_inventory').select('country_id, name, power, qty, item_key'),
       myMatchesQuery,
       recentFinQuery,
+      supabase.from('military_catalog').select('*'),
+      c?.id ? supabase.from('spy_ops').select('*').eq('target_country', c.id).order('created_at', { ascending: false }).limit(12) : Promise.resolve({ data: [] }),
     ]);
     if (seq !== loadSeqRef.current) return;
     setWd(prRes.data?.war_dollars ?? 0);
@@ -323,11 +444,17 @@ export default function War() {
     setTours(tRes.data || []);
     setSettings(sRes.data || null);
     setSanctions(saRes.data || []);
+    const catRows = Array.isArray(catRes?.data) ? catRes.data : [];
+    const catNorm = catRows.map(normalizeMilItem).filter(Boolean);
+    setMilCatalog(catNorm.length ? catNorm : MILITARY_FALLBACK);
+    setSpiesOnMe(Array.isArray(spyRes?.data) ? spyRes.data : []);
     const pm = {}; const mm = {};
     (invRes.data || []).forEach((x) => {
-      pm[x.country_id] = (pm[x.country_id] || 0) + Number(x.power) * x.qty;
+      const qty = Number(x.qty) || 0;
+      const pw = Number(x.power) || 0;
+      pm[x.country_id] = (pm[x.country_id] || 0) + pw * qty;
       if (!mm[x.country_id]) mm[x.country_id] = [];
-      mm[x.country_id].push(x);
+      mm[x.country_id].push({ ...x, qty, power: pw });
     });
     setPowerMap(pm);
     setMilMap(mm);
@@ -793,6 +920,27 @@ export default function War() {
     load();
   };
 
+  /* 🎖 خرید تجهیزات از بازار نظامی داخل اتاق جنگ — RPC buy_military */
+  const buyMilitary = async (item) => {
+    if (!item?.key || busy) return;
+    const costWd = Number(item.cost_wd ?? item.cost ?? 0);
+    const costs = item.costs && typeof item.costs === 'object' ? item.costs : {};
+    if (wd < costWd) return flash('❌ دلار جنگ (WD) کافی نیست');
+    const lacks = Object.entries(costs).find(([k, v]) => (Number(country?.resources?.[k]) || 0) < Number(v));
+    if (lacks) return flash('❌ منبع کافی نیست: ' + (RESOURCES[lacks[0]]?.label || lacks[0]));
+    setBusy('mil-' + item.key);
+    try {
+      const { data, error } = await supabase.rpc('buy_military', { p_item_key: item.key, p_qty: 1 });
+      if (error) return flash('❌ فروشگاه نظامی در دسترس نیست: ' + error.message);
+      if (data && data.ok === false) return flash('❌ ' + (data.error || 'خرید ناموفق بود'));
+      pushLog('🎖 تجهیز نظامی «' + (item.name || item.key) + '» از بازار نظامی خریداری شد');
+      flash('✅ ' + (item.name || 'تجهیز نظامی') + ' به زرادخانه اضافه شد');
+      await load();
+    } finally {
+      setBusy(null);
+    }
+  };
+
   /* 🤖 ابزارهای مشترک تحلیل/داوری هوش مصنوعی — فقط برای «نبرد تن‌به‌تن» و «جنگ سریع» */
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const buildBaseLocal = (m, side) => {
@@ -849,12 +997,28 @@ export default function War() {
     const merged = res.report;
     // اگر گزارش قبلی AI برای طرف مقابل ساخته شده بود، دیدِ او را هم نگه دار تا با ذخیرهٔ جدید از دست نرود
     if (existing?.source === 'ai') {
-      const prevPersp = existing.perspectives && typeof existing.perspectives === 'object' ? existing.perspectives : {};
+      const prevPersp = existing.perspectives && typeof existing.perspectives === 'object' ? { ...existing.perspectives } : {};
       const prevSide = existing.perspectiveSide === 'def' ? 'def' : existing.perspectiveSide === 'att' ? 'att' : null;
-      const seed = prevSide && !prevPersp[prevSide]
-        ? { [prevSide]: { myStrengths: existing.myStrengths || [], myWeaknesses: existing.myWeaknesses || [], lessons: existing.lessons || [] } }
-        : {};
-      merged.perspectives = { ...seed, ...prevPersp, ...(merged.perspectives || {}) };
+      if (prevSide) {
+        // دیدِ طرف مقابل (قوت/ضعف/درس‌ها و دیبریف شخصی رئیس‌جمهورش) نباید با ذخیرهٔ گزارش جدید از دست برود
+        const existingDebrief = cleanDebriefView(existing.presidentDebrief)
+          || cleanDebriefView(prevPersp[prevSide]?.presidentDebrief);
+        if (!prevPersp[prevSide]) {
+          prevPersp[prevSide] = {
+            myStrengths: existing.myStrengths || [],
+            myWeaknesses: existing.myWeaknesses || [],
+            lessons: existing.lessons || [],
+            ...(existingDebrief ? { presidentDebrief: existingDebrief } : {}),
+          };
+        } else if (existingDebrief && !prevPersp[prevSide].presidentDebrief) {
+          prevPersp[prevSide] = { ...prevPersp[prevSide], presidentDebrief: existingDebrief };
+        }
+      }
+      merged.perspectives = { ...prevPersp, ...(merged.perspectives || {}) };
+      // اگر برای طرف مقابل دیبریفی در ریشهٔ گزارش قبلی بود و در perspectives نیامد، حفظ شود
+      if (prevSide && existing.presidentDebrief && existing.perspectiveSide === prevSide && !merged.perspectives[prevSide]?.presidentDebrief) {
+        merged.perspectives[prevSide] = { ...(merged.perspectives[prevSide] || {}), presidentDebrief: existing.presidentDebrief };
+      }
       // نتیجه/امتیاز/عنوانِ اعلام‌شده توسط AI (داوری) با گزارش تکمیلی تغییر نمی‌کند
       if (existing.verdict) merged.verdict = existing.verdict;
       if (existing.scores && typeof existing.scores === 'object') merged.scores = existing.scores;
@@ -1332,8 +1496,98 @@ export default function War() {
     ...sanctions.slice(0, 4).map((s) => '🥶 تحریم ' + (SANCTIONS.find((x) => x.key === s.type)?.title || s.type)),
   ];
 
+  /* ─────────── 🎖 داده‌های ستاد فرماندهی (HQ) و بازار نظامی ─────────── */
+  const myMilInv = milMap[country?.id] || [];
+  const myMilPower = myMilInv.reduce((s, x) => s + (Number(x.power) || 0) * (Number(x.qty) || 0), 0);
+  const myPower = Number(powerMap[country?.id]) || myMilPower;
+  const milQtyByKey = {};
+  myMilInv.forEach((x) => {
+    const key = x.item_key || x.name;
+    if (key) milQtyByKey[key] = (milQtyByKey[key] || 0) + (Number(x.qty) || 0);
+  });
+  const milCats = ['همه', ...Array.from(new Set(milCatalog.map((c) => c.category).filter(Boolean)))];
+  const activeMilCat = milCats.includes(milCat) ? milCat : 'همه';
+  const milItems = activeMilCat === 'همه' ? milCatalog : milCatalog.filter((c) => c.category === activeMilCat);
+  const myMilUnits = myMilInv.reduce((s, x) => s + (Number(x.qty) || 0), 0);
+  const powerRows = targets
+    .map((t) => ({ ...t, power: Number(powerMap[t.id] || 0) }))
+    .sort((a, b) => b.power - a.power);
+  const topRivalPower = powerRows.length ? powerRows[0].power : 0;
+  const maxPowerRef = Math.max(1, myPower, topRivalPower);
+  const powerBoard = [
+    { id: country?.id || 'me', name: country?.name_fa || 'کشور من', flag: country?.flag || '🏳️', power: myPower, me: true },
+    ...powerRows.slice(0, 5).map((t) => ({ id: t.id, name: t.name_fa || t.name_en || '—', flag: t.flag || '🏳️', power: t.power, me: false })),
+  ];
+  const resourcesObj = country?.resources || {};
+  const supplyScore = Math.round(['oil', 'gas', 'iron', 'copper'].reduce((s, k) => s + Math.min(100, ((Number(resourcesObj[k]) || 0) / 300) * 100), 0) / 4);
+  const winRate = finishedMine.length ? Math.round((wins / finishedMine.length) * 100) : 0;
+  const moraleScore = Math.max(5, Math.min(100, Math.round((finishedMine.length ? winRate : 55) + Math.min(12, wins * 2) - (sanActive ? 18 : 0))));
+  const arsenalTypes = new Set(myMilInv.map((x) => x.item_key || x.name).filter(Boolean)).size;
+  const arsenalScore = Math.min(100, Math.round((arsenalTypes / 8) * 100));
+  const powerScore = Math.min(100, Math.round((myPower / maxPowerRef) * 100));
+  const readinessParts = [
+    { key: 'power', label: 'قدرت آتش و بازدارندگی', value: powerScore, weight: 0.35, tone: 'from-red-500 to-amber-400', hint: `قدرت نظامی ${fmtNum(myPower)} در برابر قوی‌ترین رقیب ${fmtNum(topRivalPower)}` },
+    { key: 'supply', label: 'پشتیبانی و لجستیک', value: supplyScore, weight: 0.25, tone: 'from-amber-400 to-orange-500', hint: 'بر پایهٔ ذخایر نفت، گاز، آهن و مس' },
+    { key: 'morale', label: 'روحیه و کارنامه', value: moraleScore, weight: 0.25, tone: 'from-emerald-400 to-cyan-500', hint: finishedMine.length ? `نرخ پیروزی ${toFa(winRate)}٪ در ${toFa(finishedMine.length)} نبرد` : 'هنوز نبردی ثبت نشده؛ آمادگی پایه' },
+    { key: 'arsenal', label: 'تنوع زرادخانه', value: arsenalScore, weight: 0.15, tone: 'from-cyan-400 to-blue-500', hint: `${toFa(arsenalTypes)} نوع تجهیز • ${toFa(myMilUnits)} یگان` },
+  ];
+  const readiness = Math.round(readinessParts.reduce((s, p) => s + p.value * p.weight, 0));
+  const readinessLabel = readiness >= 75 ? 'آمادهٔ نبرد تمام‌عیار' : readiness >= 50 ? 'آماده با احتیاط' : 'نیازمند بازسازی و تقویت';
+  const readinessColor = readiness >= 75 ? 'text-emerald-300' : readiness >= 50 ? 'text-amber-300' : 'text-red-300';
+  const activeOppIds = new Set(myActive.map((m) => (m.attacker_country === country?.id ? m.defender_country : m.attacker_country)).filter(Boolean));
+  const recentSpyIds = new Set((spiesOnMe || []).filter((s) => s?.spy_country && (Date.now() - new Date(s.created_at).getTime()) < DAY_MS).map((s) => s.spy_country));
+  const recentSanctionedByMe = new Set((sanctions || []).filter((s) => s?.attacker_country === country?.id && s?.defender_country && (Date.now() - new Date(s.created_at).getTime()) < DAY_MS).map((s) => s.defender_country));
+  const topThreats = powerRows.slice(0, 12).map((t) => {
+    const activeWar = activeOppIds.has(t.id);
+    const spying = recentSpyIds.has(t.id);
+    const sanctioned = recentSanctionedByMe.has(t.id);
+    const ratio = myPower > 0 ? t.power / myPower : (t.power > 0 ? 2 : 0);
+    let score = 12 + Math.min(45, Math.round(ratio * 24));
+    if (activeWar) score += 28;
+    if (spying) score += 10;
+    if (sanctioned) score -= 8;
+    return { ...t, activeWar, spying, sanctioned, ratio, score: Math.max(5, Math.min(100, score)) };
+  }).sort((a, b) => b.score - a.score).slice(0, 6);
+  const recentForm = finishedMine.slice(0, 6).map((m) => {
+    const won = m.winner_country && m.winner_country === country?.id;
+    const draw = !m.winner_country || (m.winner_country !== m.attacker_country && m.winner_country !== m.defender_country);
+    return { id: m.id, res: draw ? 'D' : won ? 'W' : 'L' };
+  });
+  const logisticsRows = Object.entries(RESOURCES).map(([k, r]) => {
+    const value = Number(resourcesObj[k]) || 0;
+    return { key: k, icon: r.icon, label: r.label, value, pct: Math.min(100, Math.round((value / 500) * 100)) };
+  });
+  const debriefMine = finishedMine
+    .map((m) => {
+      const side = mySide(m);
+      if (!side || !isAiBattleMode(m.mode)) return null;
+      const stored = normalizeReport(m.ai_report);
+      if (stored?.source !== 'ai') return null;
+      const view = reportForSide(stored, side);
+      if (!view) return null;
+      const attNm = nameOf(m.attacker_country);
+      const defNm = m.defender_country ? nameOf(m.defender_country) : '—';
+      const debrief = resolveDebriefFor(view, side, attNm, defNm);
+      if (!debrief) return null;
+      const draw = !m.winner_country || (m.winner_country !== m.attacker_country && m.winner_country !== m.defender_country);
+      return {
+        match: m,
+        side,
+        debrief,
+        opponent: side === 'att' ? defNm : attNm,
+        won: Boolean(m.winner_country && m.winner_country === country?.id),
+        draw,
+        verdict: view.verdict || stored.verdict || '',
+        model: stored.model || '',
+        provider: stored.provider || 'هوش مصنوعی',
+      };
+    })
+    .filter(Boolean)
+    .sort((a, b) => new Date(b.match.finished_at || b.match.created_at || 0).getTime() - new Date(a.match.finished_at || a.match.created_at || 0).getTime());
+
   const TABS = [
     { id: 'live', label: '🌐 نقشه زنده', icon: Globe },
+    { id: 'hq', label: '🎖 ستاد فرماندهی', icon: LayoutDashboard },
     { id: 'duel', label: 'نبرد تن‌به‌تن', icon: Swords },
     { id: 'blitz', label: '⚡ جنگ سریع', icon: Zap },
     { id: 'tournament', label: 'جام بزرگ جنگ', icon: Trophy },
@@ -1341,7 +1595,7 @@ export default function War() {
     { id: 'history', label: 'بایگانی + فید جهانی', icon: ScrollText },
     { id: 'alliance', label: 'جنگ اتحادها', icon: Shield },
     { id: 'coord', label: 'جنگ مختصاتی', icon: Crosshair },
-    { id: 'market', label: '🎖 بازار نظامی', icon: ShoppingCart }
+    { id: 'market', label: '🎖 بازار نظامی', icon: ShoppingCart },
   ];
 
   const modeLabel = (m) => {
@@ -1772,6 +2026,367 @@ export default function War() {
             </div>
           </div>
         )}
+
+        {/* ─────────── تب بازار نظامی ─────────── */}
+        {tab === 'market' && (
+          <div className="space-y-6">
+            <div className="grid gap-4 md:grid-cols-3">
+              <div className={cn('relative border border-amber-400/40 bg-gradient-to-br from-amber-400/15 to-transparent p-5', CLIP)}>
+                <span className="pointer-events-none absolute left-2 top-2 h-3 w-3 border-l-2 border-t-2 border-amber-400/60" />
+                <p className="flex items-center gap-2 font-display text-[10px] uppercase tracking-[0.3em] text-amber-300"><Shield size={12} /> قدرت زرادخانه</p>
+                <p className="mt-2 font-display text-3xl font-black tabular-nums text-white">{fmtNum(myPower)}</p>
+                <p className="mt-1 text-[10px] text-slate-400">{toFa(myMilUnits)} یگان • {toFa(arsenalTypes)} نوع تجهیز در اختیار</p>
+              </div>
+              <div className={cn('relative border border-cyan-400/40 bg-gradient-to-br from-cyan-400/15 to-transparent p-5', CLIP)}>
+                <span className="pointer-events-none absolute left-2 top-2 h-3 w-3 border-l-2 border-t-2 border-cyan-400/60" />
+                <p className="flex items-center gap-2 font-display text-[10px] uppercase tracking-[0.3em] text-cyan-300"><Coins size={12} /> دلار جنگ (WD)</p>
+                <p className="mt-2 font-display text-3xl font-black tabular-nums text-white">{fmtNum(wd)}</p>
+                <p className="mt-1 text-[10px] text-slate-400">برای خرید تجهیزات از بازار نظامی و تقویت زرادخانه</p>
+              </div>
+              <div className={cn('relative border border-emerald-400/40 bg-gradient-to-br from-emerald-400/15 to-transparent p-5', CLIP)}>
+                <span className="pointer-events-none absolute left-2 top-2 h-3 w-3 border-l-2 border-t-2 border-emerald-400/60" />
+                <p className="flex items-center gap-2 font-display text-[10px] uppercase tracking-[0.3em] text-emerald-300"><Boxes size={12} /> اقلام بازار</p>
+                <p className="mt-2 font-display text-3xl font-black tabular-nums text-white">{toFa(milCatalog.length)}</p>
+                <p className="mt-1 text-[10px] text-slate-400">در {toFa(Math.max(0, milCats.length - 1))} دستهٔ نظامی • قیمت با WD و منابع</p>
+              </div>
+            </div>
+
+            <div className={cn('border border-white/10 bg-[#0a0c08]/85 p-5 backdrop-blur-xl', CLIP)}>
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <p className="flex items-center gap-2 font-display text-sm font-black text-amber-200"><ShoppingCart size={15} /> بازار نظامی نکسوس</p>
+                  <p className="mt-1 text-[10px] text-slate-500">با WD و منابع استراتژیک، تجهیزات خریداری و به زرادخانهٔ کشورت اضافه کن — هر قلم قدرت نظامی و آمادگی رزمی را بالا می‌برد.</p>
+                </div>
+                <button onClick={() => load()} className={cn('flex items-center gap-1.5 border border-white/15 bg-white/5 px-3 py-1.5 text-[10px] font-bold text-slate-300 transition hover:text-white', CLIP_SM)}>
+                  <RefreshCw size={11} /> بازآوری بازار
+                </button>
+              </div>
+
+              <div className="mb-4 flex flex-wrap gap-2">
+                {milCats.map((c) => (
+                  <button key={c} onClick={() => setMilCat(c)} className={cn('border px-3.5 py-1.5 text-[10px] font-black transition', CLIP_SM, activeMilCat === c ? 'border-amber-400/60 bg-amber-400/15 text-amber-200 shadow-[0_0_18px_rgba(251,191,36,0.18)]' : 'border-white/10 bg-white/5 text-slate-400 hover:text-white')}>
+                    {c}
+                  </button>
+                ))}
+              </div>
+
+              {milItems.length === 0 ? (
+                <div className={cn('border border-white/10 bg-white/5 p-10 text-center text-xs text-slate-500', CLIP_SM)}>🎖 در این دسته تجهیزاتی برای فروش نیست</div>
+              ) : (
+                <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                  {milItems.map((it) => {
+                    const costWd = Number(it.cost_wd) || 0;
+                    const costRows = Object.entries(it.costs || {}).map(([k, v]) => ({
+                      k,
+                      need: Number(v) || 0,
+                      have: Number(resourcesObj[k]) || 0,
+                      meta: RESOURCES[k],
+                    }));
+                    const lacks = costRows.some((c) => c.have < c.need);
+                    const canBuy = wd >= costWd && !lacks;
+                    const owned = milQtyByKey[it.key] || milQtyByKey[it.name] || 0;
+                    const buying = busy === 'mil-' + it.key;
+                    return (
+                      <motion.div
+                        key={it.key}
+                        whileHover={{ y: -3 }}
+                        className={cn('relative flex flex-col border p-4', CLIP_SM, canBuy ? 'border-amber-400/30 bg-gradient-to-br from-amber-400/10 via-white/[0.03] to-transparent' : 'border-white/10 bg-white/[0.03]')}
+                      >
+                        <span className="pointer-events-none absolute left-2 top-2 h-3 w-3 border-l-2 border-t-2 border-amber-400/40" />
+                        <div className="flex items-start gap-3">
+                          <span className="grid h-11 w-11 shrink-0 place-items-center border border-white/10 bg-white/5 text-2xl" style={{ clipPath: 'polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px))' }}>{it.icon}</span>
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-xs font-black text-white" title={it.name}>{it.name}</p>
+                            <p className="mt-0.5 text-[9px] text-slate-500">{it.category}</p>
+                          </div>
+                          <span className={cn('shrink-0 border border-red-400/40 bg-red-400/10 px-2 py-0.5 text-[9px] font-black text-red-200', CLIP_SM)}>⚡ {toFa(it.power)} قدرت</span>
+                        </div>
+                        {it.descr && <p className="mt-2.5 text-[10px] leading-5 text-slate-400">{it.descr}</p>}
+                        <div className="mt-3 flex flex-wrap gap-1.5">
+                          <span className={cn('border px-2 py-0.5 text-[9px] font-black tabular-nums', CLIP_SM, wd >= costWd ? 'border-emerald-400/40 bg-emerald-400/10 text-emerald-300' : 'border-red-400/40 bg-red-400/10 text-red-300')}>
+                            {fmtNum(costWd)} WD
+                          </span>
+                          {costRows.map((c) => (
+                            <span key={c.k} className={cn('border px-2 py-0.5 text-[9px] font-bold tabular-nums', CLIP_SM, c.have >= c.need ? 'border-white/10 bg-white/5 text-slate-300' : 'border-red-400/40 bg-red-400/10 text-red-300')}>
+                              {c.meta?.icon || '📦'} {c.meta?.label || c.k} {toFa(c.need)}
+                            </span>
+                          ))}
+                        </div>
+                        <div className="mt-3 flex items-center justify-between gap-2">
+                          <span className="text-[9px] text-slate-500">موجودی زرادخانه: <b className="text-slate-200">{toFa(owned)}</b></span>
+                          {owned > 0 && <span className="border border-emerald-400/30 bg-emerald-400/10 px-2 py-0.5 text-[9px] font-black text-emerald-300">در اختیار</span>}
+                        </div>
+                        <button
+                          onClick={() => buyMilitary(it)}
+                          disabled={buying || !canBuy || busy}
+                          className={cn(
+                            'mt-3 flex w-full items-center justify-center gap-2 border py-2.5 font-display text-[10px] font-black uppercase tracking-widest transition disabled:cursor-not-allowed disabled:opacity-45',
+                            CLIP_SM,
+                            canBuy ? 'border-amber-400/50 bg-gradient-to-r from-amber-400/25 to-orange-400/20 text-amber-100 hover:from-amber-400/35 hover:to-orange-400/30' : 'border-white/10 bg-white/5 text-slate-500',
+                          )}
+                        >
+                          {buying ? <RefreshCw size={12} className="animate-spin" /> : <ShoppingCart size={12} />}
+                          {buying ? 'در حال خرید…' : !canBuy ? (wd < costWd ? 'WD کافی نیست' : 'منبع کافی نیست') : owned > 0 ? 'خرید یک واحد دیگر' : 'خرید و افزودن به زرادخانه'}
+                        </button>
+                      </motion.div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* ─────────── تب ستاد فرماندهی ─────────── */}
+        {tab === 'hq' && (
+          <div className="space-y-6">
+            <div className="grid gap-6 lg:grid-cols-3">
+              {/* آمادگی رزمی */}
+              <div className={cn('relative border border-amber-300/40 bg-[#0a0c08]/85 p-5 backdrop-blur-xl', CLIP)}>
+                <span className="pointer-events-none absolute left-2 top-2 h-3 w-3 border-l-2 border-t-2 border-amber-300/60" />
+                <p className="flex items-center gap-2 font-display text-[10px] uppercase tracking-[0.3em] text-amber-300"><Gauge size={13} /> آمادگی رزمی کشور</p>
+                <div className="mt-4 flex items-end gap-3">
+                  <span className={cn('font-display text-5xl font-black tabular-nums', readinessColor)}>{toFa(readiness)}</span>
+                  <span className="pb-2 text-[10px] text-slate-500">از ۱۰۰</span>
+                </div>
+                <p className={cn('mt-1 text-xs font-black', readinessColor)}>{readinessLabel}</p>
+                <div className="mt-4 space-y-3">
+                  {readinessParts.map((p) => (
+                    <div key={p.key}>
+                      <div className="mb-1 flex items-center justify-between text-[10px]">
+                        <span className="text-slate-300">{p.label}</span>
+                        <span className="font-black tabular-nums text-white">{toFa(p.value)}٪</span>
+                      </div>
+                      <div className="h-2 overflow-hidden rounded-full bg-white/10">
+                        <div className={cn('h-full rounded-full bg-gradient-to-r', p.tone)} style={{ width: `${Math.max(0, Math.min(100, p.value))}%` }} />
+                      </div>
+                      <p className="mt-1 text-[9px] text-slate-500">{p.hint}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* مقایسه قدرت نظامی */}
+              <div className={cn('relative border border-white/10 bg-[#0a0c08]/85 p-5 backdrop-blur-xl lg:col-span-2', CLIP)}>
+                <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                  <p className="flex items-center gap-2 font-display text-[10px] uppercase tracking-[0.3em] text-cyan-300"><BarChart2 size={13} /> مقایسهٔ قدرت نظامی جهان</p>
+                  <span className="text-[9px] text-slate-500">قدرت = مجموع (قدرت هر یگان × تعداد) از زرادخانه</span>
+                </div>
+                <div className="space-y-3">
+                  {powerBoard.map((b) => {
+                    const pct = Math.max(0, Math.min(100, Math.round((b.power / maxPowerRef) * 100)));
+                    return (
+                      <div key={b.id} className={cn('border p-2.5', CLIP_SM, b.me ? 'border-cyan-400/40 bg-cyan-400/[0.07]' : 'border-white/5 bg-white/[0.03]')}>
+                        <div className="mb-1.5 flex items-center gap-2 text-[10px]">
+                          <span className="text-base">{b.flag}</span>
+                          <span className={cn('flex-1 truncate font-bold', b.me ? 'text-cyan-200' : 'text-slate-300')}>{b.name}{b.me ? ' (کشور تو)' : ''}</span>
+                          {b.me && <span className="border border-cyan-400/40 bg-cyan-400/10 px-1.5 py-0.5 text-[8px] font-black text-cyan-200">تو</span>}
+                          <span className={cn('font-display text-[11px] font-black tabular-nums', b.me ? 'text-cyan-200' : 'text-amber-200')}>{fmtNum(b.power)}</span>
+                        </div>
+                        <div className="h-2 overflow-hidden rounded-full bg-white/10">
+                          <div className={cn('h-full rounded-full bg-gradient-to-r', b.me ? 'from-cyan-400 to-emerald-400' : 'from-red-500 to-amber-400')} style={{ width: `${pct}%` }} />
+                        </div>
+                      </div>
+                    );
+                  })}
+                  {powerBoard.length <= 1 && <p className="py-3 text-center text-[10px] text-slate-600">رقیب دیگری برای مقایسه ثبت نشده است</p>}
+                </div>
+              </div>
+            </div>
+
+            <div className="grid gap-6 lg:grid-cols-2">
+              {/* ماتریس تهدید */}
+              <div className={cn('relative border border-red-400/30 bg-[#0a0c08]/85 p-5 backdrop-blur-xl', CLIP)}>
+                <span className="pointer-events-none absolute left-2 top-2 h-3 w-3 border-l-2 border-t-2 border-red-400/50" />
+                <p className="flex items-center gap-2 font-display text-[10px] uppercase tracking-[0.3em] text-red-300"><ShieldAlert size={13} /> ماتریس تهدید</p>
+                <p className="mb-3 mt-1 text-[10px] leading-5 text-slate-500">امتیاز تهدید از ترکیب قدرت نظامی رقیب، نبرد فعال، جاسوسی اخیر و تحریم‌های تو محاسبه می‌شود.</p>
+                {topThreats.length === 0 ? (
+                  <p className="py-6 text-center text-[10px] text-slate-600">داده‌ای برای ارزیابی تهدید ثبت نشده است</p>
+                ) : (
+                  <div className="space-y-2.5">
+                    {topThreats.map((t) => (
+                      <div key={t.id} className={cn('flex items-center gap-3 border border-white/5 bg-white/[0.03] px-3 py-2.5', CLIP_SM)}>
+                        <span className="text-lg">{t.flag || '🏳️'}</span>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="truncate text-[11px] font-bold text-white">{t.name_fa || t.name_en}</span>
+                            {t.activeWar && <span className="border border-red-400/50 bg-red-400/15 px-1.5 py-0.5 text-[8px] font-black text-red-200">⚔️ نبرد فعال</span>}
+                            {t.spying && <span className="border border-purple-400/50 bg-purple-400/15 px-1.5 py-0.5 text-[8px] font-black text-purple-200">🕵️ جاسوسی اخیر</span>}
+                            {t.sanctioned && <span className="border border-amber-400/50 bg-amber-400/15 px-1.5 py-0.5 text-[8px] font-black text-amber-200">🥶 تحریم‌شده توسط تو</span>}
+                          </div>
+                          <div className="mt-1.5 flex items-center gap-2">
+                            <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/10">
+                              <div className={cn('h-full rounded-full bg-gradient-to-r', t.score >= 70 ? 'from-red-500 to-red-400' : t.score >= 45 ? 'from-amber-500 to-amber-300' : 'from-emerald-500 to-emerald-300')} style={{ width: `${t.score}%` }} />
+                            </div>
+                            <span className="text-[9px] tabular-nums text-slate-400">قدرت {fmtNum(t.power)}</span>
+                          </div>
+                        </div>
+                        <div className="shrink-0 text-center">
+                          <p className={cn('font-display text-lg font-black tabular-nums', t.score >= 70 ? 'text-red-300' : t.score >= 45 ? 'text-amber-300' : 'text-emerald-300')}>{toFa(t.score)}</p>
+                          <p className="text-[8px] text-slate-500">تهدید</p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* لجستیک */}
+              <div className={cn('relative border border-white/10 bg-[#0a0c08]/85 p-5 backdrop-blur-xl', CLIP)}>
+                <span className="pointer-events-none absolute left-2 top-2 h-3 w-3 border-l-2 border-t-2 border-cyan-400/50" />
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="flex items-center gap-2 font-display text-[10px] uppercase tracking-[0.3em] text-amber-300"><Truck size={13} /> خط لجستیک و ذخایر</p>
+                  <span className="text-[9px] text-slate-500">پشتیبانی لجستیک: {toFa(supplyScore)}٪</span>
+                </div>
+                <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                  {logisticsRows.map((r) => (
+                    <div key={r.key} className={cn('border border-white/5 bg-white/[0.03] p-2.5 text-center', CLIP_SM)}>
+                      <p className="text-lg">{r.icon}</p>
+                      <p className="mt-0.5 text-[9px] text-slate-500">{r.label}</p>
+                      <p className="font-display text-[11px] font-black tabular-nums text-white">{fmtNum(r.value)}</p>
+                      <div className="mx-auto mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+                        <div className={cn('h-full rounded-full bg-gradient-to-r', r.pct >= 50 ? 'from-emerald-400 to-cyan-400' : r.pct >= 20 ? 'from-amber-400 to-orange-400' : 'from-red-500 to-red-400')} style={{ width: `${r.pct}%` }} />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <p className="mt-3 text-[9px] leading-5 text-slate-500">ذخایر پایین نفت، گاز، آهن و مس آمادگی پشتیبانی را کاهش می‌دهد؛ از بازار نظامی و منابع روزانه آن‌ها را تقویت کن.</p>
+              </div>
+            </div>
+
+            <div className="grid gap-6 lg:grid-cols-2">
+              {/* روحیه و کارنامه */}
+              <div className={cn('relative border border-emerald-400/30 bg-[#0a0c08]/85 p-5 backdrop-blur-xl', CLIP)}>
+                <span className="pointer-events-none absolute left-2 top-2 h-3 w-3 border-l-2 border-t-2 border-emerald-400/50" />
+                <p className="flex items-center gap-2 font-display text-[10px] uppercase tracking-[0.3em] text-emerald-300"><Activity size={13} /> روحیه و کارنامهٔ فرماندهی</p>
+                <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                  <div className={cn('border border-white/5 bg-white/[0.03] p-3 text-center', CLIP_SM)}>
+                    <p className="font-display text-2xl font-black tabular-nums text-emerald-300">{toFa(wins)}</p>
+                    <p className="mt-0.5 text-[9px] text-slate-500">پیروزی</p>
+                  </div>
+                  <div className={cn('border border-white/5 bg-white/[0.03] p-3 text-center', CLIP_SM)}>
+                    <p className="font-display text-2xl font-black tabular-nums text-slate-300">{toFa(draws)}</p>
+                    <p className="mt-0.5 text-[9px] text-slate-500">مساوی</p>
+                  </div>
+                  <div className={cn('border border-white/5 bg-white/[0.03] p-3 text-center', CLIP_SM)}>
+                    <p className="font-display text-2xl font-black tabular-nums text-red-300">{toFa(losses)}</p>
+                    <p className="mt-0.5 text-[9px] text-slate-500">شکست</p>
+                  </div>
+                  <div className={cn('border border-white/5 bg-white/[0.03] p-3 text-center', CLIP_SM)}>
+                    <p className={cn('font-display text-2xl font-black tabular-nums', moraleScore >= 65 ? 'text-emerald-300' : moraleScore >= 45 ? 'text-amber-300' : 'text-red-300')}>{toFa(moraleScore)}</p>
+                    <p className="mt-0.5 text-[9px] text-slate-500">روحیه (۱۰۰)</p>
+                  </div>
+                </div>
+                <div className="mt-4 flex flex-wrap items-center gap-2">
+                  <span className="text-[10px] text-slate-400">نرخ پیروزی: <b className="text-white">{toFa(winRate)}٪</b> در {toFa(finishedMine.length)} نبرد</span>
+                  <span className="border border-amber-400/40 bg-amber-400/10 px-2 py-0.5 text-[9px] font-black text-amber-200">🎖 درجه: {rank?.t || '—'}</span>
+                  {nxt && <span className="text-[9px] text-slate-500">{toFa(nxt.w - wins)} پیروزی تا «{nxt.t}»</span>}
+                </div>
+                <div className="mt-4">
+                  <p className="mb-1.5 text-[9px] uppercase tracking-widest text-slate-500">۶ نبرد اخیر</p>
+                  {recentForm.length === 0 ? <p className="text-[10px] text-slate-600">هنوز نبردی در کارنامه نیست</p> : (
+                    <div className="flex gap-1.5">
+                      {recentForm.map((f) => (
+                        <span key={f.id} className={cn('grid h-8 w-8 place-items-center border font-display text-[11px] font-black', CLIP_SM, f.res === 'W' ? 'border-emerald-400/50 bg-emerald-400/15 text-emerald-300' : f.res === 'L' ? 'border-red-400/50 bg-red-400/15 text-red-300' : 'border-slate-400/40 bg-slate-400/10 text-slate-300')}>
+                          {f.res === 'W' ? 'ب' : f.res === 'L' ? 'ش' : 'م'}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* جبهه‌های فعال */}
+              <div className={cn('relative border border-red-400/30 bg-[#0a0c08]/85 p-5 backdrop-blur-xl', CLIP)}>
+                <span className="pointer-events-none absolute left-2 top-2 h-3 w-3 border-l-2 border-t-2 border-red-400/50" />
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="flex items-center gap-2 font-display text-[10px] uppercase tracking-[0.3em] text-red-300"><Swords size={13} /> جبهه‌های فعال</p>
+                  <span className="border border-red-400/40 bg-red-400/10 px-2 py-0.5 text-[9px] font-black text-red-200">{toFa(myActive.length)} جبهه</span>
+                </div>
+                {myActive.length === 0 ? (
+                  <div className={cn('mt-4 border border-white/5 bg-white/[0.03] p-6 text-center text-[10px] leading-6 text-slate-500', CLIP_SM)}>
+                    ⚔️ هیچ جبههٔ فعالی نداری — از تب‌های «نبرد تن‌به‌تن»، «جنگ سریع» یا «جام بزرگ» نبرد تازه‌ای آغاز کن.
+                  </div>
+                ) : (
+                  <div className="mt-4 space-y-2.5">
+                    {myActive.map((m) => {
+                      const side = mySide(m);
+                      const oppId = m.attacker_country === country?.id ? m.defender_country : m.attacker_country;
+                      const submitted = side === 'att' ? m.att_sub : m.def_sub;
+                      const started = new Date(m.scheduled_at).getTime() <= now;
+                      return (
+                        <div key={m.id} className={cn('border border-red-400/25 bg-red-400/[0.05] p-3', CLIP_SM)}>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="text-[11px] font-black text-white">⚔️ {nameOf(oppId)}</span>
+                            <span className="border border-white/10 bg-white/5 px-1.5 py-0.5 text-[8px] font-bold text-slate-300">{modeLabel(m)}</span>
+                            <span className="border border-amber-400/30 bg-amber-400/10 px-1.5 py-0.5 text-[8px] font-bold text-amber-200">{side === 'att' ? 'نقش: مهاجم' : 'نقش: مدافع'}</span>
+                            <span className="mr-auto font-display text-[10px] tabular-nums text-cyan-300">⏱ {countdown(m.scheduled_at)}</span>
+                          </div>
+                          <div className="mt-2 flex flex-wrap items-center gap-2">
+                            <span className={cn('border px-2 py-0.5 text-[9px] font-bold', CLIP_SM, submitted ? 'border-emerald-400/40 bg-emerald-400/10 text-emerald-300' : 'border-amber-400/40 bg-amber-400/10 text-amber-200')}>
+                              {submitted ? '✅ برنامهٔ تو ثبت شد' : '📜 برنامه ثبت نشده'}
+                            </span>
+                            {side && !submitted && !started && (
+                              <button onClick={() => setPlan({ id: m.id, side, mode: m.mode, deadline: m.scheduled_at })} className={cn('border border-amber-400/50 bg-amber-400/15 px-3 py-1 text-[9px] font-black text-amber-100 transition hover:bg-amber-400/25', CLIP_SM)}>
+                                ثبت برنامهٔ نبرد
+                              </button>
+                            )}
+                            {side && !m.att_sub && !m.def_sub && m.attacker_country === country?.id && (
+                              <button onClick={() => forfeit(m.id)} disabled={busy === 'ff' + m.id} className={cn('border border-red-400/40 bg-red-400/10 px-3 py-1 text-[9px] font-bold text-red-300 disabled:opacity-40', CLIP_SM)}>
+                                🏳️ انصراف
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* دیبریف‌های رئیس‌جمهور */}
+            <div className={cn('relative border border-amber-300/40 bg-gradient-to-br from-amber-300/10 via-[#0a0c08]/85 to-[#0a0c08]/85 p-5 backdrop-blur-xl', CLIP)}>
+              <span className="pointer-events-none absolute left-2 top-2 h-3 w-3 border-l-2 border-t-2 border-amber-300/60" />
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <p className="flex items-center gap-2 font-display text-sm font-black text-amber-200"><Crown size={15} className="text-amber-300" /> دیبریف‌های شخصی رئیس‌جمهور</p>
+                  <p className="mt-1 text-[10px] text-slate-500">پیام محرمانهٔ هوش مصنوعی به رئیس‌جمهور پس از اعلام نتیجهٔ نبردهای AI (تن‌به‌تن و جنگ سریع)</p>
+                </div>
+                <span className="border border-amber-300/40 bg-amber-300/10 px-2.5 py-1 text-[9px] font-black text-amber-200">{toFa(debriefMine.length)} دیبریف</span>
+              </div>
+              {debriefMine.length === 0 ? (
+                <div className={cn('mt-4 border border-white/5 bg-white/[0.03] p-6 text-center text-[10px] leading-6 text-slate-500', CLIP_SM)}>
+                  👑 هنوز نبرد AI تمام‌شده‌ای نداری که دیبریف رئیس‌جمهور برایش صادر شده باشد. پس از پایان نبرد تن‌به‌تن یا جنگ سریع، دیبریف شخصی اینجا نمایش داده می‌شود.
+                </div>
+              ) : (
+                <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+                  {debriefMine.slice(0, 9).map((d) => (
+                    <motion.div key={d.match.id} whileHover={{ y: -3 }} className={cn('flex flex-col border border-amber-300/25 bg-amber-300/[0.04] p-4', CLIP_SM)}>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className={cn('border px-2 py-0.5 text-[9px] font-black', CLIP_SM, d.draw ? 'border-slate-400/40 bg-slate-400/10 text-slate-300' : d.won ? 'border-emerald-400/40 bg-emerald-400/10 text-emerald-300' : 'border-red-400/40 bg-red-400/10 text-red-300')}>
+                          {d.draw ? 'مساوی' : d.won ? 'پیروزی' : 'شکست'}
+                        </span>
+                        <span className="text-[10px] font-bold text-slate-300">{d.side === 'att' ? 'مهاجم' : 'مدافع'} در برابر {d.opponent}</span>
+                        <span className="mr-auto text-[9px] text-slate-500">{modeLabel(d.match)}</span>
+                      </div>
+                      <p className="mt-2.5 text-xs font-black leading-6 text-amber-100">{d.debrief.headline}</p>
+                      {d.debrief.message && (
+                        <p className="mt-1.5 max-h-12 overflow-hidden text-[10px] leading-6 text-slate-300">{d.debrief.message}</p>
+                      )}
+                      {d.match.finished_at && (
+                        <p className="mt-2 text-[9px] text-slate-500">{new Date(d.match.finished_at).toLocaleDateString('fa-IR')}</p>
+                      )}
+                      <button onClick={() => openAnalysis(d.match)} className={cn('mt-3 flex w-full items-center justify-center gap-1.5 border border-amber-300/40 bg-amber-300/10 py-2 text-[10px] font-black text-amber-200 transition hover:bg-amber-300/20', CLIP_SM)}>
+                        <FileText size={12} /> مشاهدهٔ دیبریف کامل
+                      </button>
+                    </motion.div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
       </div>
 
       {/* ─────────── مودال جاسوسی ─────────── */}
@@ -2036,6 +2651,21 @@ export default function War() {
                 const hasWinner = Boolean(analysis.winner_country && (analysis.winner_country === analysis.attacker_country || analysis.winner_country === analysis.defender_country));
                 const iWon = Boolean(mine && hasWinner && analysis.winner_country === country?.id);
                 const isAiRep = Boolean(aiStored && rep?.source === 'ai');
+                // دیبریف شخصی رئیس‌جمهور فقط برای گزارش AI همان طرف؛ در نبود آن (گزارش قدیمی) از روی همان گزارش ساخته می‌شود
+                const ownDebriefSource = ownView || (aiStored && storedRep?.perspectiveSide === mine ? storedRep : null);
+                const debrief = isAiRep && mine && rep?.verdict && ownDebriefSource
+                  ? (cleanDebriefView(ownDebriefSource.presidentDebrief)
+                    || cleanDebriefView(ownDebriefSource.perspectives?.[mine]?.presidentDebrief)
+                    || buildDebriefFallback(ownDebriefSource, mine, attName, defName))
+                  : null;
+                const debriefPending = Boolean(isAiRep && mine && rep?.verdict && !debrief);
+                const debriefInProgress = Boolean(debriefPending && (aiBusy || aiPerspectivePending));
+                const debriefSections = debrief ? [
+                  { key: 'keyDecisions', title: 'تصمیم‌های کلیدی', icon: Star, cls: 'border-amber-300/30 bg-amber-300/5', titleCls: 'text-amber-200', dot: 'bg-amber-300', items: debrief.keyDecisions },
+                  { key: 'risks', title: 'ریسک‌ها و تهدیدها', icon: AlertTriangle, cls: 'border-red-400/30 bg-red-400/5', titleCls: 'text-red-200', dot: 'bg-red-400', items: debrief.risks },
+                  { key: 'recommendations', title: 'توصیه‌های راهبردی', icon: Lightbulb, cls: 'border-emerald-400/30 bg-emerald-400/5', titleCls: 'text-emerald-200', dot: 'bg-emerald-400', items: debrief.recommendations },
+                  { key: 'nextSteps', title: 'اقدامات بعدی', icon: ListChecks, cls: 'border-cyan-400/30 bg-cyan-400/5', titleCls: 'text-cyan-200', dot: 'bg-cyan-400', items: debrief.nextSteps },
+                ].filter((s) => Array.isArray(s.items) && s.items.length > 0) : [];
                 const bars = [
                   { l: 'سناریو', a: aA?.scenario, d: aD?.scenario, icon: '📋', color: 'from-red-600 to-red-400' },
                   { l: 'منابع', a: aA?.asset, d: aD?.asset, icon: '⚙️', color: 'from-amber-600 to-amber-400' },
@@ -2131,6 +2761,71 @@ export default function War() {
                             <span className="border border-cyan-400/40 bg-cyan-400/10 px-2.5 py-1 text-cyan-200">🔵 امتیاز هوش مصنوعی — {defName}: {toFa(rep.scores.def ?? 0)}</span>
                             <span className="text-[9px] text-slate-400">(برندهٔ نبرد بر اساس امتیاز بالاتر تعیین شده است)</span>
                           </div>
+                        )}
+                      </motion.div>
+                    )}
+                    {/* 👑 دیبریف شخصی رئیس‌جمهور — فقط برای طرف مربوط پس از اعلام نتیجه توسط AI */}
+                    {isAiRep && rep?.verdict && mine && debrief && (
+                      <motion.div
+                        dir="rtl"
+                        initial={{ opacity: 0, y: 18 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ delay: 0.6 }}
+                        className={cn('mb-8 border-2 border-amber-300/60 bg-gradient-to-br from-amber-300/15 via-orange-400/10 to-fuchsia-500/10 p-6 shadow-[0_0_45px_rgba(251,191,36,0.14)]', CLIP_SM)}
+                      >
+                        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-amber-300/25 pb-4">
+                          <p className="flex items-center gap-2 font-display text-sm font-black tracking-wide text-amber-200">
+                            <Crown size={18} className="text-amber-300" /> دیبریف شخصی رئیس‌جمهور
+                          </p>
+                          <span className={cn('border border-amber-300/40 bg-amber-300/10 px-2.5 py-1 text-[9px] font-black text-amber-200', CLIP_SM)}>
+                            🔒 محرمانه • خطاب به رئیس‌جمهور {nameOf(country?.id)}
+                          </span>
+                        </div>
+                        <p className="mb-3 text-lg font-black leading-8 text-white">{debrief.headline}</p>
+                        {debrief.message && (
+                          <p className="whitespace-pre-line border-r-2 border-amber-300/50 bg-black/20 px-4 py-3 text-sm leading-8 text-amber-50/95">
+                            {debrief.message}
+                          </p>
+                        )}
+                        {debriefSections.length > 0 && (
+                          <div className="mt-5 grid gap-3 md:grid-cols-2">
+                            {debriefSections.map((sec) => (
+                              <div key={sec.key} className={cn('border p-4', CLIP_SM, sec.cls)}>
+                                <p className={cn('mb-2.5 flex items-center gap-2 font-display text-[11px] font-black uppercase tracking-widest', sec.titleCls)}>
+                                  <sec.icon size={13} /> {sec.title}
+                                </p>
+                                <div className="space-y-1.5">
+                                  {sec.items.map((it, i) => (
+                                    <p key={i} className="flex items-start gap-2 text-[12px] leading-6 text-slate-200">
+                                      <span className={cn('mt-2 h-1.5 w-1.5 shrink-0 rounded-full', sec.dot)} />
+                                      <span>{it}</span>
+                                    </p>
+                                  ))}
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                        <p className="mt-4 text-[9px] leading-5 text-amber-200/60">
+                          این دیبریف بر پایهٔ نتیجهٔ نبرد، فازها، نقاط قوت و ضعف و درس‌های ستاد تهیه شده و فقط برای رئیس‌جمهور کشور شماست.
+                        </p>
+                      </motion.div>
+                    )}
+                    {isAiRep && rep?.verdict && mine && debriefPending && (
+                      <motion.div
+                        dir="rtl"
+                        initial={{ opacity: 0, y: 12 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ delay: 0.6 }}
+                        className={cn('mb-8 flex items-center gap-3 border border-amber-300/40 bg-amber-300/10 px-4 py-3 text-[11px] leading-6 text-amber-100', CLIP_SM)}
+                      >
+                        {debriefInProgress ? (
+                          <>
+                            <span className="inline-block h-3.5 w-3.5 shrink-0 animate-spin rounded-full border-2 border-amber-300 border-t-transparent" />
+                            <span>👑 دیبریف محرمانهٔ رئیس‌جمهور در حال تکمیل است…</span>
+                          </>
+                        ) : (
+                          <span>👑 دیبریف محرمانهٔ رئیس‌جمهور پس از تکمیل تحلیل اختصاصی این طرف در دسترس قرار می‌گیرد.</span>
                         )}
                       </motion.div>
                     )}

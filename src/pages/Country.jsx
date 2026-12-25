@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Landmark, Users, Ruler, Factory, PackageOpen, Crown, Banknote, ArrowUpCircle, HandCoins, Pencil, X, Shield, Radar, Swords, Trophy, Search, Snowflake, Medal, Globe, Zap, Eye, Activity, Award, HeartHandshake, ChevronLeft, Flame, ScrollText, Clock, Target, TrendingUp, Bot } from 'lucide-react';
+import { Landmark, Users, Ruler, Factory, PackageOpen, Crown, Banknote, ArrowUpCircle, HandCoins, Pencil, X, Shield, Radar, Swords, Trophy, Search, Snowflake, Medal, Globe, Zap, Eye, Activity, Award, HeartHandshake, ChevronLeft, Flame, ScrollText, Clock, Target, TrendingUp, Bot, Gauge, FileText, Newspaper } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
 import { RESOURCES, CABINET_ROLES, toFa, fmtNum } from '../data/countries';
@@ -9,6 +9,10 @@ import { cn } from '../utils/cn';
 import SocietyTab from '../components/sim/SocietyTab';
 import EconomyTab from '../components/sim/EconomyTab';
 import AdvisorTab from '../components/sim/AdvisorTab';
+import NationalDashboard from '../components/sim/NationalDashboard';
+import TreatiesSim from '../components/sim/TreatiesSim';
+import UnCouncilSim from '../components/sim/UnCouncilSim';
+import NewsAgency from '../components/sim/NewsAgency';
 
 const CLIP = '[clip-path:polygon(0_0,calc(100%-22px)_0,100%_22px,100%_100%,22px_100%,0_calc(100%-22px))]';
 const CLIP_SM = '[clip-path:polygon(0_0,calc(100%-12px)_0,100%_12px,100%_100%,12px_100%,0_calc(100%-12px))]';
@@ -309,13 +313,17 @@ export default function Country() {
   ];
   const TABS = [
     { id: 'overview', label: 'نمای کلی', icon: Landmark },
+    { id: 'dashboard', label: '📊 داشبورد ملی', icon: Gauge },
     { id: 'society', label: 'جامعه', icon: Users },
     { id: 'economy', label: 'اقتصاد', icon: TrendingUp },
     { id: 'advisor', label: '🧠 مشاور AI', icon: Bot },
+    { id: 'news', label: '📰 خبرگزاری', icon: Newspaper },
     { id: 'military', label: 'ارتش', icon: Swords },
     { id: 'security', label: 'امنیت', icon: Shield },
     { id: 'record', label: 'کارنامه', icon: Trophy },
     { id: 'diplomacy', label: 'دیپلماسی', icon: HeartHandshake },
+    { id: 'treaties', label: 'معاهدات', icon: FileText },
+    { id: 'council', label: 'شورای امنیت', icon: Landmark },
     { id: 'honors', label: 'نشان‌ها', icon: Award },
   ];
   const reloadAll = () => { load(); setRefreshKey((k) => k + 1); };
@@ -444,6 +452,18 @@ export default function Country() {
         {tab === 'advisor' && (
           <AdvisorTab country={country} />
         )}
+        {tab === 'dashboard' && (
+          <NationalDashboard
+            country={country}
+            refreshKey={refreshKey}
+            onCountryReload={reloadAll}
+            onOpenEconomy={() => setTab('economy')}
+            onOpenAdvisor={() => setTab('advisor')}
+          />
+        )}
+        {tab === 'treaties' && <TreatiesSim />}
+        {tab === 'council' && <UnCouncilSim onChanged={reloadAll} />}
+        {tab === 'news' && <NewsAgency compact />}
 
         {/* ═══════════ نمای کلی ═══════════ */}
         {tab === 'overview' && (
