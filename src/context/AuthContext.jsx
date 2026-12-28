@@ -199,7 +199,15 @@ export function AuthProvider({ children }) {
 
   const updateProfile = async (updates) => {
     if (!user) return { ok: false, error: 'لاگین نیستید' };
-    const { data, error } = await supabase.from('profiles').update(updates).eq('id', user.id).select().single();
+    // امنیت: ستون‌های حساس (role, is_owner, status, deleted_at, ...) هرگز از سمت کلاینت تغییر نمی‌کنند.
+    // فقط فیلدهای امن پذیرفته می‌شوند.
+    const SAFE_FIELDS = ['username', 'full_name', 'avatar_url', 'bio', 'country_id', 'phone', 'telegram', 'rubika'];
+    const safe = {};
+    for (const k of SAFE_FIELDS) {
+      if (Object.prototype.hasOwnProperty.call(updates || {}, k)) safe[k] = updates[k];
+    }
+    if (Object.keys(safe).length === 0) return { ok: false, error: 'هیچ فیلد مجازی برای به‌روزرسانی وجود ندارد' };
+    const { data, error } = await supabase.from('profiles').update(safe).eq('id', user.id).select().single();
     if (error) return { ok: false, error: error.message };
     setProfile(data);
     return { ok: true };

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Swords, Crosshair, Shield, Trophy, Banknote, Flame, Radar, X, ScrollText, Snowflake, Eye, BookOpen, Activity, Globe, Search, Terminal, Medal, FlaskConical, Zap, ShoppingCart, Gauge, LayoutDashboard, AlertTriangle, RefreshCw, ShieldCheck, Crown, Clock, TrendingUp, LockKeyhole, Building2, Lightbulb, Coins, Handshake, Sparkles, CircleDollarSign, Scale, Radio, Truck, Siren, Briefcase, BarChart2, PackageOpen, ListChecks, Star, Boxes, Layers, ShieldAlert, Hourglass, FileText } from 'lucide-react';
+import { Swords, Crosshair, Shield, Trophy, Banknote, Flame, Radar, X, ScrollText, Snowflake, Eye, BookOpen, Activity, Globe, Search, Terminal, Medal, FlaskConical, Zap, ShoppingCart, Gauge, LayoutDashboard, AlertTriangle, RefreshCw, ShieldCheck, Crown, Clock, TrendingUp, LockKeyhole, Building2, Lightbulb, Coins, Handshake, Sparkles, CircleDollarSign, Scale, Radio, Truck, Siren, Briefcase, BarChart2, PackageOpen, ListChecks, Star, Boxes, Layers, ShieldAlert, Hourglass, FileText, Map as MapIcon } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
 import { analyzeBattle } from '../lib/battleEngine';
@@ -10,6 +10,7 @@ import { notifyEvent } from '../lib/notify';
 import AllianceWarTab from '../components/war/AllianceWarTab';
 import CoordWarTab from '../components/war/CoordWarTab';
 import WarLiveMap from '../components/war/WarLiveMap';
+import ScenarioStudio from '../components/war/ScenarioStudio';
 import { RESOURCES, toFa, fmtNum } from '../data/countries';
 import { MILITARY_FALLBACK } from '../data/militaryCatalog';
 import { cn } from '../utils/cn';
@@ -21,6 +22,14 @@ const pad = (n) => String(n).padStart(2, '0');
 
 const MATCH_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DAY_MS = 24 * 60 * 60 * 1000;
+/* خطای «تابع/جدول مهاجرت ۱۳ روی سرور نصب نیست» → پیش‌نویس محلی و ادامهٔ جریان فعلی */
+function isMissingRpcError(error) {
+  if (!error) return false;
+  const code = String(error.code || '');
+  const msg = String(error.message || '');
+  return code === 'PGRST202' || code === '42P01' || code === '42883'
+    || /could not find the (function|table)|does not exist|schema cache|relation .* does not exist/i.test(msg);
+}
 /* پاسخ RPCهای جنگ ممکن است رشتهٔ id، آبجکت match یا خود رکورد باشد. */
 function extractWarMatchId(data) {
   if (!data) return '';
@@ -342,6 +351,9 @@ export default function War() {
   const [busy, setBusy] = useState(null);
   const [notice, setNotice] = useState('');
   const [plan, setPlan] = useState(null);
+  const [studioOpen, setStudioOpen] = useState(false);
+  const studioRef = useRef(null);
+  const effectsRequestedRef = useRef(new Set());
   const [commit, setCommit] = useState(50);
   const [attText, setAttText] = useState('');
   const [defText, setDefText] = useState('');
@@ -384,6 +396,49 @@ export default function War() {
   useEffect(() => () => { if (noticeTimerRef.current) clearTimeout(noticeTimerRef.current); }, []);
   // به‌روزرسانی Refs برای استفاده در closure ها
   const pushLog = (m) => setLog((L) => [...L.slice(-40), { t: new Date().toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }), m }]);
+
+  /* 📦 اعمال یک‌بارهٔ اثر طرح عملیاتی (تخصیص منابع/تجهیزات، رضایت و بودجه) پس از پایان نبرد.
+     سرور با دفتر یکتای اثرها از کسر دوباره جلوگیری می‌کند؛ در نبود مهاجرت ۱۳ بی‌صدا نادیده گرفته می‌شود. */
+  const applyPlanEffects = async (matchId) => {
+    if (!matchId) return null;
+    try {
+      const { data, error } = await supabase.rpc('war_apply_plan_effects', { p_match: matchId });
+      if (error) {
+        // اگر مهاجرت ۱۳ نصب نشده باشد، RPC وجود ندارد — بی‌صدا رد می‌شویم.
+        if (/function .* does not exist|could not find the function/i.test(error.message || '')) return null;
+        pushLog(`⚠️ اعمال اثر طرح ناموفق: ${error.message}`);
+        return null;
+      }
+      if (!data || data.ok === false) {
+        if (data?.error) pushLog(`⚠️ اعمال اثر طرح: ${data.error}`);
+        return null;
+      }
+      const applied = Array.isArray(data.applied) ? data.applied : [];
+      if (applied.length) {
+        pushLog(`📦 اثر طرح عملیاتی اعمال شد (${toFa(applied.length)} مورد)`);
+        flash('📦 اثر طرح عملیاتی روی منابع، رضایت و بودجه اعمال شد');
+      }
+      return data;
+    } catch { return null; }
+  };
+
+  /* خواندن طرح ثبت‌شدهٔ طرف خودم (فقط برای تزریق به AI؛ سرور هم مستقل از این، طرح‌ها را می‌خواند) */
+  const loadOwnPlan = async (matchId, side) => {
+    if (!matchId || (side !== 'att' && side !== 'def')) return null;
+    try {
+      const { data, error } = await supabase.from('war_scenario_plans')
+        .select('markers, zones, allocations, commit_pct, status, att_text, def_text')
+        .eq('match_id', matchId).eq('side', side).maybeSingle();
+      if (error || !data) return null;
+      const markers = Array.isArray(data.markers) ? data.markers : [];
+      const zones = Array.isArray(data.zones) ? data.zones : [];
+      const allocations = Array.isArray(data.allocations) ? data.allocations : [];
+      const attText = String(data.att_text || '');
+      const defText = String(data.def_text || '');
+      if (!markers.length && !zones.length && !allocations.length && !attText.trim() && !defText.trim()) return null;
+      return { markers, zones, allocations, attText, defText, commitPct: data.commit_pct };
+    } catch { return null; }
+  };
 
   /* 📣 اعلام نبردهای تازه‌تمام‌شده در کانال‌های رسمی (روبیکا/تلگرام)، بدون بلاک‌کردن UI.
      فقط نبردهایی که حداکثر ۱۰ دقیقه پیش تمام شده‌اند؛ سرور هم تازگی (۶۰ دقیقه) و
@@ -480,11 +535,12 @@ export default function War() {
       }
       resolvingRef.current.set(m.id, Date.now());
       Promise.resolve(supabase.rpc('war_resolve_match', { p_id: m.id }))
-        .then(({ data, error } = {}) => {
+        .then(async ({ data, error } = {}) => {
           if (error || data?.ok === false) {
             resolvingRef.current.delete(m.id);
             return;
           }
+          await applyPlanEffects(m.id);
           load();
         })
         .catch(() => resolvingRef.current.delete(m.id));
@@ -796,6 +852,7 @@ export default function War() {
         const { data: m2 } = await supabase.from('war_matches').select('*').eq('id', m.id).single();
         setPlan(null);
         if (m2?.status === 'finished') {
+          await applyPlanEffects(m.id);
           openAnalysisRef.current?.(m2);
           flash('🏁 زمان تمام شد — نتیجهٔ نبرد سریع در حال اعلام است…');
         } else if (finErr) {
@@ -983,6 +1040,7 @@ export default function War() {
       defName: opts.defName || nameOf(m.defender_country),
       playerSide: side,
       baseReport: opts.baseReport || base?.report,
+      plan: opts.plan || await loadOwnPlan(m.id, side),
     });
     if (!res?.report) {
       const error = res?.error || 'failed';
@@ -1081,6 +1139,7 @@ export default function War() {
           attName: nameOf(m.attacker_country),
           defName: m.defender_country ? nameOf(m.defender_country) : '—',
           baseReport: buildBaseLocal(m, side)?.report,
+          plan: await loadOwnPlan(m.id, side),
         });
       } catch { judged = null; }
       if (judged?.ok) {
@@ -1097,6 +1156,7 @@ export default function War() {
             const saved = await persistBattleReport(m.id, judged.report);
             if (saved) patchMatchInLists(m.id, { ai_report: judged.report });
           }
+          await applyPlanEffects(m.id);
           return true;
         }
         // ممکن است طرف مقابل هم‌زمان نبرد را حل کرده باشد؛ گزارش داوری را ذخیره کن
@@ -1125,11 +1185,14 @@ export default function War() {
       if (res.error || res.data?.ok === false) return false;
       const saved = await persistBattleReport(m.id, local.report);
       if (saved) patchMatchInLists(m.id, { ai_report: local.report });
+      await applyPlanEffects(m.id);
       return true;
     }
     // بدون سناریوی کامل هر دو طرف (یا حالت‌های غیر AI): حل قطعی موتور داخلی
     const { data, error } = await supabase.rpc('war_resolve_match', { p_id: m.id });
-    return !error && data?.ok !== false;
+    if (error || data?.ok === false) return false;
+    await applyPlanEffects(m.id);
+    return true;
   };
 
   /* گیت اعلام نتیجه: برای نبرد AI تمام‌شده با هر دو سناریو، تا زمانی که هوش مصنوعی
@@ -1207,6 +1270,7 @@ export default function War() {
         defName: fresh.defender_country ? nameOf(fresh.defender_country) : '—',
         playerSide: side,
         baseReport: base?.report,
+        plan: await loadOwnPlan(fresh.id, side),
       });
       if (res?.report) {
         // اگر در این فاصله گزارش داوری AI ذخیره شده باشد، همان را ترجیح می‌دهیم تا بازنویسی نشود
@@ -1243,6 +1307,13 @@ export default function War() {
      یا سناریوی هر دو طرف کامل نباشد، موتور محلی نتیجه را اعلام می‌کند. */
   const openAnalysis = (m) => {
     if (!m) return;
+    // اثرهای طرح عملیاتی نبردـ تمام‌شده (مثلاً اگر دستگاه دیگری نبرد را حل کرده) یک‌بار و به‌صورت idempotent اعمال می‌شود
+    if (m.id && m.status === 'finished' && !effectsRequestedRef.current.has(m.id)) {
+      effectsRequestedRef.current.add(m.id);
+      applyPlanEffects(m.id)
+        .then((res) => { if (Array.isArray(res?.applied) && res.applied.length) load(); })
+        .catch(() => {});
+    }
     const c = countryRef.current || country;
     const side = c ? (m.attacker_country === c.id ? 'att' : m.defender_country === c.id ? 'def' : null) : null;
     const rep = normalizeReport(m.ai_report);
@@ -1283,6 +1354,9 @@ export default function War() {
     }
   };
   useEffect(() => { openAnalysisRef.current = openAnalysis; });
+
+  // با بسته‌شدن/عوض‌شدن مودال برنامه، میز طراحی جمع می‌شود (state داخلی ScenarioStudio تا بسته‌شدن مودال حفظ می‌شود)
+  useEffect(() => { setStudioOpen(false); }, [plan?.id, plan?.side]);
 
   // قفل اسکرول پس‌زمینه هنگام باز بودن مودال‌ها
   const anyModalOpen = Boolean(analysis || verdictWait || plan || (spy && spyData) || sim || help);
@@ -1329,12 +1403,32 @@ export default function War() {
         load();
         return;
       }
+      // 🗺️ ثبت و اعتبارسنجی قطعی طرح عملیاتی (نشانه‌ها/محدوده‌ها/تخصیص موجودی) پیش از ثبت نهایی؛
+      // پیش‌نویس هیچ منبعی مصرف نمی‌کند و تکرار ثبت نهایی idempotent است.
+      let savedPlanPayload = null;
+      try { savedPlanPayload = studioRef.current?.getPayload?.('submitted') || null; } catch { savedPlanPayload = null; }
+      if (!savedPlanPayload) {
+        savedPlanPayload = {
+          status: 'submitted', side: planSide, attText: att, defText: def, commitPct: planCommit,
+          markers: [], zones: [], allocations: [],
+        };
+      }
+      try {
+        const { data: planRes, error: planErr } = await supabase.rpc('war_plan_save', { p_match: planId, p_side: planSide, p_payload: savedPlanPayload });
+        if (planErr) {
+          if (!isMissingRpcError(planErr)) return flash('❌ خطای ثبت طرح عملیاتی: ' + (planErr.message || 'نامشخص'));
+        } else if (planRes && planRes.ok === false) {
+          const detail = planRes.validation?.errors?.[0]?.message || planRes.error || 'اعتبارسنجی موجودی ناموفق بود';
+          return flash('❌ ' + detail);
+        }
+      } catch { /* در نبود مهاجرت ۱۳، جریان ثبت سناریو مثل قبل ادامه می‌یابد */ }
       const combined = 'حمله: ' + att + ' || دفاع: ' + def;
       const { data, error } = await supabase.rpc('war_submit_plan', { p_match: planId, p_side: planSide, p_commit: planCommit, p_scenario: combined });
       if (error) return flash('❌ ' + error.message);
       if (data && data.ok === false) return flash('❌ ' + data.error);
       pushLog('📜 برنامه نبرد با تعهد ' + planCommit + '٪ ثبت شد');
       flash('✅ برنامه ثبت شد');
+      try { localStorage.removeItem(`nexus-plan-draft:${planId}:${planSide}:${country?.id || 'x'}`); } catch { /* ignore */ }
       setPlan(null); setAttText(''); setDefText(''); setCommit(50);
       const { data: m2 } = await supabase.from('war_matches').select('*').eq('id', planId).single();
       if (m2?.att_sub && m2?.def_sub) {
@@ -1365,6 +1459,7 @@ export default function War() {
             attName: attNameM,
             defName: defNameM,
             baseReport: battle.report,
+            plan: savedPlanPayload,
           });
           if (judged?.ok) {
             judgeResult = judged;
@@ -1405,6 +1500,7 @@ export default function War() {
             judgePendingRef.current.delete(planId);
             setVerdictWait((w) => (w && w.matchId === planId ? null : w));
             pushLog('🏁 نبرد هم‌زمان توسط طرف مقابل حل شد');
+            await applyPlanEffects(planId);
             flash('🏁 نبرد حل شد — نتیجه را ببین');
             openAnalysis(mAfter);
             load();
@@ -1413,6 +1509,7 @@ export default function War() {
           setVerdictWait((w) => (w && w.matchId === planId ? null : w));
           flash('❌ خطای حل نبرد: ' + (res.error?.message || res.data?.error || 'نامشخص'));
         } else {
+          await applyPlanEffects(planId);
           const judgeReport = judgeResult?.report || null;
           const reportToSave = judgeReport || battle.report;
           if (reportToSave) {
@@ -2479,11 +2576,11 @@ export default function War() {
         )}
       </AnimatePresence>
 
-      {/* ─────────── مودال برنامه نبرد ─────────── */}
+      {/* ─────────── مودال برنامه نبرد (متن ساده + میز طراحی روی نقشه) ─────────── */}
       <AnimatePresence>
         {plan && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[16000] grid place-items-center bg-black/80 px-4 backdrop-blur-[4px]" onClick={() => setPlan(null)}>
-            <motion.div initial={{ scale: 0.92, y: 20 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.92, y: 20 }} onClick={(e) => e.stopPropagation()} className={cn('max-h-[88vh] w-full max-w-lg overflow-y-auto border border-red-400/40 bg-[#0a0c08]/95 p-6', CLIP)}>
+            <motion.div initial={{ scale: 0.92, y: 20 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.92, y: 20 }} onClick={(e) => e.stopPropagation()} className={cn('max-h-[88vh] w-full overflow-y-auto border border-red-400/40 bg-[#0a0c08]/95 p-6 transition-all', CLIP, studioOpen ? 'max-w-5xl' : 'max-w-lg')}>
               <div className="mb-4 flex items-center justify-between border-b border-white/10 pb-3">
                 <p className="flex items-center gap-2 font-display text-sm font-black text-white"><ScrollText size={15} className="text-red-400" /> برنامه نبرد — تعهد + سناریوها</p>
                 <button onClick={() => setPlan(null)} className="grid h-7 w-7 place-items-center text-slate-500 hover:text-white"><X size={14} /></button>
@@ -2498,17 +2595,65 @@ export default function War() {
                   <p className="mb-3 rounded-md border border-amber-400/30 bg-amber-400/10 p-2 text-center text-[10px] font-black text-amber-300">⏱ مهلت ثبت سناریو: {countdown(plan.deadline)}</p>
                 )
               )}
+
+              {/* 🗺️ ورود به میز طراحی سناریو روی نقشهٔ کشور (نشانه/محدوده/تخصیص موجودی/AI) */}
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-400/25 bg-amber-400/[0.05] px-3 py-2">
+                <p className="min-w-0 flex-1 text-[9px] leading-4 text-amber-100/80">
+                  🗺️ می‌توانی سناریو را فقط با متن بنویسی، یا با «طراحی روی نقشه» نشانه‌ها، محدوده‌ها و تخصیص موجودی واقعی را به سناریو گره بزنی.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setStudioOpen((v) => !v)}
+                  className={cn(
+                    'flex shrink-0 items-center gap-1.5 border px-3 py-1.5 text-[10px] font-black transition',
+                    CLIP_SM,
+                    studioOpen
+                      ? 'border-cyan-400/60 bg-cyan-400/15 text-cyan-100 hover:bg-cyan-400/25'
+                      : 'border-amber-400/50 bg-amber-400/15 text-amber-100 hover:bg-amber-400/25',
+                  )}
+                >
+                  {studioOpen ? <><ScrollText size={12} /> بازگشت به متن ساده</> : <><MapIcon size={12} /> طراحی روی نقشه</>}
+                </button>
+              </div>
+
+              {/* میز طراحی همیشه در صورت باز بودن مودال mount است تا state نشانه‌ها/تخصیص‌ها با جمع‌شدن میز از دست نرود */}
+              <ScenarioStudio
+                key={`${plan.id}:${plan.side}`}
+                ref={studioRef}
+                visible={studioOpen}
+                plan={plan}
+                country={country}
+                attText={attText}
+                setAttText={setAttText}
+                defText={defText}
+                setDefText={setDefText}
+                commit={commit}
+                setCommit={setCommit}
+                flash={flash}
+                onFinal={submitPlan}
+                busy={busy === 'plan'}
+              />
+
               <label className="mb-1 block text-[10px] font-bold text-amber-300">درصد تجهیزات متعهدشده: {toFa(commit)}٪</label>
               <input type="range" min="10" max="100" step="5" value={commit} onChange={(e) => setCommit(Number(e.target.value))} className="w-full accent-red-500" />
               <p className="mt-1 text-[9px] text-slate-500">تعهد بیشتر = قدرت بیشتر + سوختن نفت/آهن/اورانیوم بیشتر</p>
-              <label className="mb-1 mt-4 block text-[10px] font-bold text-red-300">سناریوی حمله *</label>
-              <textarea value={attText} onChange={(e) => setAttText(e.target.value)} rows={5} placeholder={'۱) بمباران موشکی پدافند\n۲) یورش زرهی با پشتیبانی پهپاد\n۳) جنگ الکترونیک...'} className="w-full resize-none rounded-md border border-white/10 bg-black/40 px-3 py-2.5 text-sm leading-6 text-white outline-none focus:border-red-400/50" />
-              <label className="mb-1 mt-3 block text-[10px] font-bold text-cyan-300">سناریوی دفاع *</label>
-              <textarea value={defText} onChange={(e) => setDefText(e.target.value)} rows={5} placeholder={'۱) پدافند لایه‌ای\n۲) کمین زرهی در دره\n۳) ضدحمله شبانه...'} className="w-full resize-none rounded-md border border-white/10 bg-black/40 px-3 py-2.5 text-sm leading-6 text-white outline-none focus:border-cyan-400/50" />
-              <p className="mt-2 rounded-md border border-amber-400/20 bg-amber-400/5 p-2 text-[9px] leading-4 text-amber-200/80">اولویت: سناریو (۵۰٪) {'>'} منابع (۴۰٪) {'>'} شانس (۱۰٪)</p>
-              <button onClick={submitPlan} disabled={busy === 'plan'} className={cn('mt-4 w-full bg-gradient-to-r from-red-500 to-amber-500 py-3 font-display text-xs font-black uppercase tracking-[0.25em] text-slate-950 disabled:opacity-50', CLIP_SM)}>
-                {busy === 'plan' ? '⏳ ...' : '🚀 ارسال برنامه به فرماندهی'}
-              </button>
+              {!studioOpen && (
+                <>
+                  <label className="mb-1 mt-4 block text-[10px] font-bold text-red-300">سناریوی حمله *</label>
+                  <textarea value={attText} onChange={(e) => setAttText(e.target.value)} rows={5} placeholder={'۱) بمباران موشکی پدافند\n۲) یورش زرهی با پشتیبانی پهپاد\n۳) جنگ الکترونیک...'} className="w-full resize-none rounded-md border border-white/10 bg-black/40 px-3 py-2.5 text-sm leading-6 text-white outline-none focus:border-red-400/50" />
+                  <label className="mb-1 mt-3 block text-[10px] font-bold text-cyan-300">سناریوی دفاع *</label>
+                  <textarea value={defText} onChange={(e) => setDefText(e.target.value)} rows={5} placeholder={'۱) پدافند لایه‌ای\n۲) کمین زرهی در دره\n۳) ضدحمله شبانه...'} className="w-full resize-none rounded-md border border-white/10 bg-black/40 px-3 py-2.5 text-sm leading-6 text-white outline-none focus:border-cyan-400/50" />
+                  <p className="mt-2 rounded-md border border-amber-400/20 bg-amber-400/5 p-2 text-[9px] leading-4 text-amber-200/80">اولویت: سناریو (۵۰٪) {'>'} منابع (۴۰٪) {'>'} شانس (۱۰٪)</p>
+                  <button onClick={submitPlan} disabled={busy === 'plan'} className={cn('mt-4 w-full bg-gradient-to-r from-red-500 to-amber-500 py-3 font-display text-xs font-black uppercase tracking-[0.25em] text-slate-950 disabled:opacity-50', CLIP_SM)}>
+                    {busy === 'plan' ? '⏳ ...' : '🚀 ارسال برنامه به فرماندهی'}
+                  </button>
+                </>
+              )}
+              {studioOpen && (
+                <p className="mt-3 rounded-md border border-cyan-400/20 bg-cyan-400/5 p-2 text-[9px] leading-4 text-cyan-100/80">
+                  ✍️ متن سناریوی حمله و دفاع در بخش «متن سناریوی حمله و دفاع» پایین میز طراحی قابل نوشتن و ویرایش است؛ برای ثبت نهایی دکمهٔ «ثبت نهایی و ارسال طرح به فرماندهی» را در پایین میز بزن.
+                </p>
+              )}
             </motion.div>
           </motion.div>
         )}

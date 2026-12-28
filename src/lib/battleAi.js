@@ -30,6 +30,108 @@ export function normalizeReport(raw) {
   return v;
 }
 
+/* ─────────── طرح عملیاتی میز طراحی سناریو (نقشه + تخصیص موجودی) ─────────── */
+const PLAN_MAX_MARKERS = 60;
+const PLAN_MAX_ZONES = 30;
+const PLAN_MAX_ZONE_POINTS = 16;
+const PLAN_MAX_ALLOCS = 120;
+const PLAN_KEY_RE = /^[a-z0-9_-]{1,64}$/;
+
+function cleanPlanText(v, max) {
+  return String(v ?? '')
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, max);
+}
+
+/** طرح ارسالی به سرور را به شکل فشرده و امن محدود می‌کند؛ اگر داده‌ای نباشد null برمی‌گرداند. */
+export function normalizePlanForAi(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const markers = [];
+  for (const m of (Array.isArray(raw.markers) ? raw.markers : [])) {
+    if (markers.length >= PLAN_MAX_MARKERS) break;
+    if (!m || typeof m !== 'object') continue;
+    const lat = Number(m.lat); const lng = Number(m.lng);
+    if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) continue;
+    markers.push({
+      ref: cleanPlanText(m.ref, 12),
+      type: cleanPlanText(m.type, 32) || 'custom',
+      title: cleanPlanText(m.title, 80),
+      desc: cleanPlanText(m.desc, 240),
+      lat: Math.round(lat * 10000) / 10000,
+      lng: Math.round(lng * 10000) / 10000,
+      symbol: cleanPlanText(m.symbol, 8),
+      color: cleanPlanText(m.color, 16),
+      theater: m.theater === 'foe' ? 'foe' : 'own',
+    });
+  }
+  const zones = [];
+  for (const z of (Array.isArray(raw.zones) ? raw.zones : [])) {
+    if (zones.length >= PLAN_MAX_ZONES) break;
+    if (!z || typeof z !== 'object' || !Array.isArray(z.points)) continue;
+    const points = [];
+    for (const p of z.points) {
+      if (points.length >= PLAN_MAX_ZONE_POINTS) break;
+      if (!Array.isArray(p) || p.length < 2) continue;
+      const lat = Number(p[0]); const lng = Number(p[1]);
+      if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) continue;
+      points.push([Math.round(lat * 10000) / 10000, Math.round(lng * 10000) / 10000]);
+    }
+    if (points.length < 3) continue;
+    zones.push({
+      ref: cleanPlanText(z.ref, 12),
+      type: cleanPlanText(z.type, 32) || 'custom',
+      title: cleanPlanText(z.title, 80),
+      desc: cleanPlanText(z.desc, 240),
+      points,
+      symbol: cleanPlanText(z.symbol, 8),
+      color: cleanPlanText(z.color, 16),
+      theater: z.theater === 'foe' ? 'foe' : 'own',
+    });
+  }
+  const allocations = [];
+  for (const a of (Array.isArray(raw.allocations) ? raw.allocations : [])) {
+    if (allocations.length >= PLAN_MAX_ALLOCS) break;
+    if (!a || typeof a !== 'object') continue;
+    const kind = a.kind === 'military' ? 'military' : a.kind === 'resource' ? 'resource' : null;
+    const key = String(a.key || '').trim().toLowerCase();
+    const qty = Number(a.qty);
+    if (!kind || !PLAN_KEY_RE.test(key) || !Number.isFinite(qty) || qty <= 0) continue;
+    allocations.push({
+      kind, key,
+      name: cleanPlanText(a.name, 80) || key,
+      qty: Math.round(Math.min(qty, 1e9) * 100) / 100,
+    });
+  }
+  const attText = cleanPlanText(raw.attText ?? raw.att_text, 4000);
+  const defText = cleanPlanText(raw.defText ?? raw.def_text, 4000);
+  const rawCommit = Number(raw.commitPct ?? raw.commit_pct);
+  const commitPct = Number.isFinite(rawCommit) ? Math.max(0, Math.min(100, Math.round(rawCommit))) : 50;
+  if (!markers.length && !zones.length && !allocations.length && !attText && !defText) return null;
+  return { markers, zones, allocations, attText, defText, commitPct };
+}
+
+function planSignature(plan) {
+  if (!plan) return '';
+  try {
+    const str = JSON.stringify(plan);
+    let h = 5381;
+    for (let i = 0; i < str.length; i += 1) h = (((h << 5) + h) ^ str.charCodeAt(i)) >>> 0;
+    return `${str.length}:${h.toString(36)}`;
+  } catch { return ''; }
+}
+
+/** اثرهای طرح (توضیح AI از نتیجهٔ تصمیم‌های مکانی/تخصیص منابع) */
+function cleanPlanEffects(raw) {
+  const list = Array.isArray(raw) ? raw : (typeof raw === 'string' && raw.trim() ? [raw] : []);
+  const out = list
+    .map((x) => (typeof x === 'string' ? x.replace(/\s+/g, ' ').trim().slice(0, 240) : ''))
+    .filter(Boolean)
+    .slice(0, 6);
+  return out.length ? out : null;
+}
+
 /** دیبریف شخصی رئیس‌جمهور را اگر ساختار معتبر دارد برمی‌گرداند */
 function cleanDebriefClient(raw) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
@@ -57,20 +159,25 @@ function perspectiveOf(ai, side) {
   if (p && typeof p === 'object') {
     const debrief = cleanDebriefClient(p.presidentDebrief)
       || (ai.perspectiveSide === wanted ? cleanDebriefClient(ai.presidentDebrief) : null);
+    const planEffects = cleanPlanEffects(p.planEffects)
+      || (ai.perspectiveSide === wanted ? cleanPlanEffects(ai.planEffects) : null);
     return {
       myStrengths: Array.isArray(p.myStrengths) ? p.myStrengths : [],
       myWeaknesses: Array.isArray(p.myWeaknesses) ? p.myWeaknesses : [],
       lessons: Array.isArray(p.lessons) ? p.lessons : [],
       ...(debrief ? { presidentDebrief: debrief } : {}),
+      ...(planEffects ? { planEffects } : {}),
     };
   }
   if (sameSideRoot) {
     const debrief = cleanDebriefClient(ai.presidentDebrief);
+    const planEffects = cleanPlanEffects(ai.planEffects);
     return {
       myStrengths: Array.isArray(ai.myStrengths) ? ai.myStrengths : [],
       myWeaknesses: Array.isArray(ai.myWeaknesses) ? ai.myWeaknesses : [],
       lessons: Array.isArray(ai.lessons) ? ai.lessons : [],
       ...(debrief ? { presidentDebrief: debrief } : {}),
+      ...(planEffects ? { planEffects } : {}),
     };
   }
   return null;
@@ -105,12 +212,16 @@ export function mergeAiReport(baseReport, aiReport, side) {
   const debrief = cleanDebriefClient(p.presidentDebrief)
     || cleanDebriefClient(basePersp[wanted]?.presidentDebrief)
     || cleanDebriefClient(base.presidentDebrief);
+  const planEffects = cleanPlanEffects(p.planEffects)
+    || cleanPlanEffects(ai.planEffects)
+    || cleanPlanEffects(base.planEffects);
   const ownPerspective = {
     ...(perspectives[wanted] && typeof perspectives[wanted] === 'object' ? perspectives[wanted] : { myStrengths, myWeaknesses, lessons }),
     myStrengths,
     myWeaknesses,
     lessons,
     ...(debrief ? { presidentDebrief: debrief } : {}),
+    ...(planEffects ? { planEffects } : {}),
   };
   perspectives[wanted] = ownPerspective;
   const merged = {
@@ -120,6 +231,7 @@ export function mergeAiReport(baseReport, aiReport, side) {
     perspectiveSide: wanted,
     perspectives,
     ...(debrief ? { presidentDebrief: debrief } : {}),
+    ...(planEffects ? { planEffects } : {}),
     phases: Array.isArray(ai.phases) && ai.phases.length ? ai.phases : base.phases,
     turning: ai.turning || base.turning,
     mvp: ai.mvp || base.mvp,
@@ -184,9 +296,11 @@ export async function requestBattleAi(match, opts = {}) {
   });
   const baseReport = opts.baseReport || base.report;
 
+  const plan = normalizePlanForAi(opts.plan);
+  const planSig = plan ? planSignature(plan) : '';
   const cacheKey = match.id
-    ? `${match.id}|${playerSide}`
-    : `${match.mode}|${attName}|${defName}|${attScenario.length}|${defScenario.length}|${base.sa}|${base.sd}|${playerSide}`;
+    ? `${match.id}|${playerSide}${planSig ? `|p:${planSig}` : ''}`
+    : `${match.mode}|${attName}|${defName}|${attScenario.length}|${defScenario.length}|${base.sa}|${base.sd}|${playerSide}${planSig ? `|p:${planSig}` : ''}`;
   if (reportCache.has(cacheKey)) {
     return { report: reportCache.get(cacheKey) };
   }
@@ -206,6 +320,7 @@ export async function requestBattleAi(match, opts = {}) {
     winnerSide: resolveWinnerSide(match, base),
     playerSide,
   };
+  if (plan) payload.plan = plan;
 
   const task = (async () => {
     try {
@@ -284,6 +399,8 @@ export async function requestBattleJudge(match, opts = {}) {
     defCommit: Number(match.def_commit ?? 50),
     playerSide,
   };
+  const plan = normalizePlanForAi(opts.plan);
+  if (plan) payload.plan = plan;
 
   try {
     let token = '';

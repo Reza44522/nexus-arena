@@ -14,6 +14,7 @@ import { simRpc, faNum, fmt, pct, num1, dateFa, remainFa, estimateBudget, GOV_ST
 import { RESOURCES } from '../../data/countries';
 import { SimCard, Btn, Chip, MeterRow, SimError, SimInfo, SimLoading, ACCENTS, CLIP_SM } from './SimUi';
 import { cn } from '../../utils/cn';
+import PlanEffectsCard from '../war/PlanEffectsCard';
 
 function StatBox({ icon: Icon, label, value, sub, accent = 'amber', valueClass }) {
   const a = ACCENTS[accent] || ACCENTS.amber;
@@ -369,6 +370,9 @@ export default function NationalDashboard({ country, refreshKey = 0, onCountryRe
           شاخص‌ها از وضعیت واقعی کشور در شبیه‌ساز (جدول <span dir="ltr" className="font-mono text-[10px]">sim_country_state</span>) خوانده می‌شوند و هر بار با تیک روزانه به‌روز می‌شوند. تغییر مالیات، هزینه‌ها و ساخت تأسیسات را در تب «اقتصاد» و رویدادهای اجتماعی و انتخابات را در تب «جامعه» دنبال کن.
         </SimInfo>
       </SimCard>
+
+      {/* اثر طرح‌های عملیاتی (میز طراحی سناریو) روی منابع، رضایت و بودجه — در نبود طرح/جدول مخفی */}
+      <PlanEffectsCard country={country} refreshKey={refreshKey} />
     </div>
   );
 }

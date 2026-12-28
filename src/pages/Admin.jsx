@@ -21,9 +21,10 @@ import SpySettingsTab from '../components/admin/SpySettingsTab';
 import MarketAdmin from '../components/admin/MarketControl';
 import SimulatorAdmin from '../components/admin/SimulatorAdmin';
 import NotifyAdmin from '../components/admin/NotifyAdmin';
+import MapAdminTab from '../components/admin/MapAdminTab';
 import { toFa, fmtNum } from '../data/countries';
 import { cn } from '../utils/cn';
-import { Activity, Users, Shield, Swords, Search, Snowflake, Trophy, Banknote, Bell, Lock, Newspaper, Layers, Trash2, Eye, Zap, Skull, Clock, Globe, Ticket, Tv, Coins, Flame, TrendingUp, Radar, ShoppingCart, CalendarClock } from 'lucide-react';
+import { Activity, Users, Shield, Swords, Search, Snowflake, Trophy, Banknote, Bell, Lock, Newspaper, Layers, Trash2, Eye, Zap, Skull, Clock, Globe, Ticket, Tv, Coins, Flame, TrendingUp, Radar, ShoppingCart, CalendarClock, Map as MapIcon } from 'lucide-react';
 
 const CLIP = '[clip-path:polygon(0_0,calc(100%-18px)_0,100%_18px,100%_100%,18px_100%,0_calc(100%-18px))]';
 const CLIP_SM = '[clip-path:polygon(0_0,calc(100%-10px)_0,100%_10px,100%_100%,10px_100%,0_calc(100%-10px))]';
@@ -52,6 +53,7 @@ const SIDEBAR = [
     { id: 'tickets', label: 'تیکت‌ها', icon: Ticket },
   ]},
   { g: 'محتوا', items: [
+    { id: 'map', label: 'نقشهٔ کشورها', icon: MapIcon },
     { id: 'news', label: 'اخبار', icon: Newspaper },
     { id: 'tournaments', label: 'تورنومنت‌ها', icon: Trophy },
     { id: 'groups', label: 'گروه‌ها', icon: Layers },
@@ -488,6 +490,7 @@ export default function Admin() {
             {activeTab === 'news' && <NewsModerationTab />}
             {activeTab === 'groups' && <GroupsTab />}
             {activeTab === 'sim' && <SimulatorAdmin flash={flash} />}
+            {activeTab === 'map' && <MapAdminTab flash={flash} />}
 
             {activeTab === 'notify' && (
               <>

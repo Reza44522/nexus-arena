@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Landmark, Users, Ruler, Factory, PackageOpen, Crown, Banknote, ArrowUpCircle, HandCoins, Pencil, X, Shield, Radar, Swords, Trophy, Search, Snowflake, Medal, Globe, Zap, Eye, Activity, Award, HeartHandshake, ChevronLeft, Flame, ScrollText, Clock, Target, TrendingUp, Bot, Gauge, FileText, Newspaper } from 'lucide-react';
+import { Landmark, Users, Ruler, Factory, PackageOpen, Crown, Banknote, ArrowUpCircle, HandCoins, Pencil, X, Shield, Radar, Swords, Trophy, Search, Snowflake, Medal, Globe, Zap, Eye, Activity, Award, HeartHandshake, ChevronLeft, Flame, ScrollText, Clock, Target, TrendingUp, Bot, Gauge, FileText, Newspaper, Map as MapIcon } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
 import { RESOURCES, CABINET_ROLES, toFa, fmtNum } from '../data/countries';
@@ -13,6 +13,7 @@ import NationalDashboard from '../components/sim/NationalDashboard';
 import TreatiesSim from '../components/sim/TreatiesSim';
 import UnCouncilSim from '../components/sim/UnCouncilSim';
 import NewsAgency from '../components/sim/NewsAgency';
+import CountryMapTab from '../components/map/CountryMapTab';
 
 const CLIP = '[clip-path:polygon(0_0,calc(100%-22px)_0,100%_22px,100%_100%,22px_100%,0_calc(100%-22px))]';
 const CLIP_SM = '[clip-path:polygon(0_0,calc(100%-12px)_0,100%_12px,100%_100%,12px_100%,0_calc(100%-12px))]';
@@ -314,6 +315,7 @@ export default function Country() {
   const TABS = [
     { id: 'overview', label: 'نمای کلی', icon: Landmark },
     { id: 'dashboard', label: '📊 داشبورد ملی', icon: Gauge },
+    { id: 'map', label: '🗺️ نقشهٔ ماهواره‌ای', icon: MapIcon },
     { id: 'society', label: 'جامعه', icon: Users },
     { id: 'economy', label: 'اقتصاد', icon: TrendingUp },
     { id: 'advisor', label: '🧠 مشاور AI', icon: Bot },
@@ -460,6 +462,9 @@ export default function Country() {
             onOpenEconomy={() => setTab('economy')}
             onOpenAdvisor={() => setTab('advisor')}
           />
+        )}
+        {tab === 'map' && (
+          <CountryMapTab country={country} />
         )}
         {tab === 'treaties' && <TreatiesSim />}
         {tab === 'council' && <UnCouncilSim onChanged={reloadAll} />}

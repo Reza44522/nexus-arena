@@ -1,6 +1,6 @@
 # اسکریپت‌های Supabase — NEXUS ARENA
 
-این پوشه شامل یازده اسکریپت SQL است که **خودت** در پنل Supabase اجرا می‌کنی.
+این پوشه شامل **سیزده** اسکریپت SQL است که **خودت** در پنل Supabase اجرا می‌کنی.
 هیچ اتصال خودکاری به دیتابیس تو وجود ندارد؛ فقط کد آماده است.
 
 ## نحوه اجرا (مهم)
@@ -8,7 +8,7 @@
 1. به **Supabase Dashboard** برو → پروژه‌ات را باز کن.
 2. از منوی چپ **SQL Editor** را بزن.
 3. محتوای فایل را کامل کپی کن، در ادیتور بچسبان و **Run** بزن.
-4. فایل‌ها را به همین ترتیب اجرا کن (۱ → ۲ → ۳ → ۴ → ۵ → ۶ → ۷ → ۸ → ۹ → ۱۰ → ۱۱).
+4. فایل‌ها را به همین ترتیب اجرا کن (۱ → ۲ → ۳ → ۴ → ۵ → ۶ → ۷ → ۸ → ۹ → ۱۰ → ۱۱ → ۱۲ → ۱۳).
 
 > همه فایل‌ها **idempotent** هستند؛ اگر دوبار اجرا کنی خطا نمی‌دهد.
 > قبل از اجرا، ترجیحاً از دیتابیس **Backup** بگیر
@@ -320,6 +320,69 @@ column "info_leaked" of relation "spy_ops" does not exist
 
 > ⚠️ اگر فایل ۱۱ را بدون فایل ۱۰ اجرا کنی، توابع به `nx_season_state` /
 > `nx_apply_season_patch` نیاز دارند و خطا می‌دهند. اول ۱۰، بعد ۱۱.
+
+---
+
+## ۱۲) `12_country_simulator.sql` — شبیه‌ساز کشور (Country Simulator)
+
+پیش‌نیاز: فایل‌های ۰۱ تا ۱۱ اجرا شده باشند. این فایل:
+
+- Schema کامل شبیه‌ساز: `sim_countries`، `sim_country_state`، `sim_events`،
+  `sim_news`، `sim_world_state` و توابع `sim_world_overview`، `sim_admin_trigger_event`،
+  `sim_admin_resolve_event`، `sim_admin_tick_all`، `sim_ai_generate_news`،
+  `sim_ai_un_sg` و...
+- رویدادهای طبیعی/سیاسی/اقتصادی با شدت‌های مختلف که روی منابع، رضایت،
+  اقتصاد و بودجهٔ کشورها اثر می‌گذارند.
+- تولید خبر توسط AI (GapGPT) برای رویدادها و بیانیهٔ دبیرکل سازمان ملل.
+- تیک جهانی (`sim_admin_tick_all`) برای پیشرفت زمانی همهٔ کشورها.
+- تعریف مجدد توابع اعلان کانال (`nx_claim_channel_notification` و
+  `nx_finish_channel_notification`) برای سازگاری با شبیه‌ساز.
+
+نکات:
+- همه توابع idempotent هستند؛ اجرای مکرر بی‌خطر است.
+- اگر جدول یا ستونی وجود نداشته باشد، فقط `NOTICE` می‌دهد.
+
+---
+
+## ۱۳) `13_country_map_scenario_studio.sql` — نقشه کشور و سناریو استودیو (Country Map & Scenario Studio)
+
+پیش‌نیاز: فایل ۱۲ اجرا شده باشد (و فایل‌های قبلی). این فایل **جدیدترین ویژگی**
+پروژه است و این امکانات را اضافه می‌کند:
+
+- جدول `war_scenario_plans`: ذخیرهٔ طرح عملیاتی هر طرف (markers, zones, allocations,
+  commit_pct, att_text, def_text) برای نبردهای duel/blitz.
+- جدول `war_plan_ledger`: دفتر یکتای اثرها — از اعمال دوبارهٔ کسر منابع/تجهیزات
+  جلوگیری می‌کند.
+- جدول `country_map_annotations` و `country_map_notes`: حاشیه‌نویسی و یادداشت
+  روی نقشهٔ جهان (برای ادمین‌ها).
+- تابع `war_plan_validate`: اعتبارسنجی طرح قبل از ثبت.
+- تابع `war_plan_save`: ذخیرهٔ امن طرح (با بررسی شرکت‌کننده‌بودن).
+- تابع `war_apply_plan_effects`: اعمال یک‌بارهٔ اثر طرح (تخصیص منابع/تجهیزات،
+  رضایت، بودجه) پس از پایان نبرد. با دفتر یکتای اثرها از کسر دوباره جلوگیری
+  می‌کند.
+- تابع `country_map_snapshot`: عکس فوری از وضعیت نقشه برای نمایش در سناریو استودیو.
+
+**RLS و قضاوت AI (مهم):**
+- پالیسی `war_scenario_plans_select` طرح **حریف** را تا وقتی نبرد `finished` نباشد
+  مخفی می‌کند. بنابراین هوش مصنوعی داور (که با توکن فراخواننده اجرا می‌شود)
+  نمی‌تواند طرح حریف را بخواند مگر اینکه `SUPABASE_SERVICE_ROLE_KEY` در متغیرهای
+  محیطی سرور (Vercel) تنظیم شده باشد. برای فعال‌سازی قضاوت plan-aware:
+  1. در Vercel → Project Settings → Environment Variables متغیر
+     `SUPABASE_SERVICE_ROLE_KEY` را (بدون پیشوند `VITE_`) اضافه کن.
+  2. Redeploy کن.
+  3. در صورت نبود این کلید، قضاوت AI همچنان کار می‌کند اما بدون دید طرح حریف
+     (fallback به سناریوی خود کاربر).
+
+**فرانت‌اند مرتبط:**
+- `src/components/war/ScenarioStudio.jsx`: ویرایشگر طرح عملیاتی (نقشه تعاملی،
+  markers, zones, allocations).
+- `src/components/war/PlanEffectsCard.jsx`: نمایش اثر طرح پس از پایان نبرد.
+- `src/components/map/CountryMap.jsx` و `CountryMapTab.jsx`: نمایش نقشهٔ جهان.
+- `src/components/admin/MapAdminTab.jsx`: تب ادمین برای حاشیه‌نویسی نقشه.
+- `src/data/mapLayers.js` و `src/lib/countryMap.js`: داده‌های نقشه و توابع کمکی.
+- `public/geo/`: فایل‌های GeoJSON (Natural Earth) برای رندر نقشه.
+
+> ⚠️ این فایل‌ها باید همراه کد (commit) باشند؛ در غیر این صورت build شکسته می‌شود.
 
 ---
 
