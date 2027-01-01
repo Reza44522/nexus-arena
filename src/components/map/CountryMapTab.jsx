@@ -373,7 +373,9 @@ export default function CountryMapTab({ country }) {
               <span className={cn('flex items-center gap-1.5 border border-white/10 bg-white/5 px-2.5 py-1', CLIP_SM)}><MapPin size={11} className="text-amber-300" /> پایتخت: {country?.capital_fa || '—'}</span>
               <span className={cn('flex items-center gap-1.5 border border-white/10 bg-white/5 px-2.5 py-1', CLIP_SM)}>مساحت: {(country?.area_km2 ?? snapshot?.area_km2) ? `${fmtNum(country?.area_km2 ?? snapshot?.area_km2)} km²` : '—'}</span>
               <span className={cn('flex items-center gap-1.5 border border-white/10 bg-white/5 px-2.5 py-1', CLIP_SM)}>جمعیت: {(country?.population ?? snapshot?.population) ? fmtNum(country?.population ?? snapshot?.population) : '—'}</span>
-              <span className={cn('flex items-center gap-1.5 border border-cyan-400/25 bg-cyan-400/5 px-2.5 py-1 font-mono text-cyan-200', CLIP_SM)}>مرکز: {center.lat.toFixed(3)}° , {center.lng.toFixed(3)}°</span>
+              <span className={cn('flex items-center gap-1.5 border border-cyan-400/25 bg-cyan-400/5 px-2.5 py-1 font-mono text-cyan-200', CLIP_SM)}>
+                مرکز: {geo && !geoError ? `${center.lat.toFixed(3)}° , ${center.lng.toFixed(3)}°` : '—'}
+              </span>
               <span className={cn('flex items-center gap-1.5 border border-fuchsia-400/25 bg-fuchsia-400/5 px-2.5 py-1', CLIP_SM)}>مرزها: Natural Earth (واقعی)</span>
             </div>
           </div>

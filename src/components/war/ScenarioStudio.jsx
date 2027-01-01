@@ -15,7 +15,7 @@ import {
 import {
   Map as MapIcon, MapPin, Pentagon, Layers, Crosshair, Save, Eye, Trash2, X, Check,
   AlertTriangle, Package, Info, Swords, Shield, RefreshCw, Navigation, Undo2, Wand2,
-  Send, ChevronDown, ChevronUp, Target, Plus,
+  Send, ChevronDown, ChevronUp, Target, Plus, BookOpen,
 } from 'lucide-react';
 import CountryMap from '../map/CountryMap';
 import { loadCountryGeo } from '../../lib/countryMap';
@@ -33,6 +33,28 @@ const MAX_ZONES = 10;
 const MAX_ZONE_POINTS = 16;
 const EMPTY_VIS = {};
 const EMPTY_ROUTES = [];
+
+/* 📘 راهنمای گام‌به‌گام استفاده از نقشه برای حمله و دفاع (ساده و بدون اصطلاحات فنی) */
+const GUIDE_STEPS = {
+  attack: [
+    { t: 'صحنه را انتخاب کن', d: 'در حالت مهاجم، نقشهٔ کشور حریف («🏴 حریف») صحنهٔ اصلی است. با زدن «🏳️ خودی» می‌توانی روی نقشهٔ کشور خودت هم نشانه یا محدوده بگذاری.' },
+    { t: 'نشانه بگذار', d: 'دکمهٔ «نشانه‌گذاری» را بزن، نوع نماد را انتخاب کن (نقطهٔ دلخواه، میدان نفت، پدافند، بندر، …) و روی نقشه کلیک کن. سپس در کادر «ویرایش نشانه» عنوان، توضیح مأموریت، نماد و رنگ را بنویس.' },
+    { t: 'محدوده بگذار (اختیاری)', d: 'دکمهٔ «محدوده» را بزن، حداقل ۳ رأس روی نقشه کلیک کن (مثلاً منطقهٔ نفوذ یا محور تهاجم) و «ثبت محدوده» را بزن.' },
+    { t: 'به متن حمله وصل کن', d: 'در کادر ویرایش نشانه یا محدوده، «افزودن به متن حمله» را بزن تا خط ارجاع (مثل «- [نشانه #N1] …») در کادر «سناریوی حمله» بنشیند. نوشتن آزاد در متن هم مثل قبل ممکن است.' },
+    { t: 'موجودی و تخصیص', d: 'در ستون «موجودی تجهیزات و منابع»، جنگنده/زرهی و نفت/آهن مورد نیاز را وارد کن یا «تخصیص ۵۰٪ (تعهد)» را بزن. سبز شدن «اعتبارسنجی کلاینت» و «سرور: تأیید» یعنی موجودی کافی است.' },
+    { t: 'پیش‌نمایش و ثبت نهایی', d: '«پیش‌نمایش» را بزن تا متن، نشانه‌ها، هزینه و منابع باقی‌مانده را ببینی؛ سپس «ثبت نهایی و ارسال طرح به فرماندهی» را بزن. «ذخیرهٔ پیش‌نویس» هیچ منبعی مصرف نمی‌کند.' },
+    { t: 'دیدن نتیجه روی نقشه', d: 'پس از پایان نبرد، نتیجه و اثر طرح (فرسایش تجهیزات، رضایت عمومی و بودجه) را در «کشور من ← 🗺️ نقشهٔ ماهواره‌ای» و کارت «اثر طرح‌های نبرد» ببین.' },
+  ],
+  defense: [
+    { t: 'صحنه را انتخاب کن', d: 'در حالت مدافع، نقشهٔ کشور خودت («🏳️ خودی») صحنهٔ اصلی است. با زدن «🏴 حریف» می‌توانی نقشهٔ کشور مهاجم را هم ببینی.' },
+    { t: 'پدافند و نقاط حیاتی را علامت بزن', d: 'دکمهٔ «نشانه‌گذاری» را بزن، نوع نماد را انتخاب کن (پدافند، پالایشگاه، بندر، انبار، …) و روی نقشه کلیک کن. در کادر «ویرایش نشانه» عنوان و مأموریت دفاعی آن را بنویس.' },
+    { t: 'محدودهٔ دفاعی بکش (اختیاری)', d: 'دکمهٔ «محدوده» را بزن، حداقل ۳ رأس دور منطقهٔ حیاتی کلیک کن و «ثبت محدوده» را بزن؛ مثلاً محدودهٔ پوشش پدافند هوایی.' },
+    { t: 'به متن دفاع وصل کن', d: 'در کادر ویرایش نشانه یا محدوده، «افزودن به متن دفاع» را بزن تا خط ارجاع در کادر «سناریوی دفاع» درج شود. نوشتن آزاد در متن هم مثل قبل ممکن است.' },
+    { t: 'موجودی دفاعی را تخصیص بده', d: 'در ستون «موجودی تجهیزات و منابع»، تجهیزات و سوخت دفاعی را وارد کن و منتظر بمان «اعتبارسنجی قطعی سرور: موجودی کافی است» نمایش داده شود.' },
+    { t: 'پیش‌نمایش و ثبت نهایی', d: '«پیش‌نمایش» را بزن، سپس «ثبت نهایی و ارسال طرح به فرماندهی» را بزن. طرح تو تا اعلام نتیجه از طرف حریف مخفی می‌ماند.' },
+    { t: 'دیدن نتیجه روی نقشه', d: 'پس از پایان نبرد، نتیجه و اثر طرح را در «کشور من ← 🗺️ نقشهٔ ماهواره‌ای» و کارت «اثر طرح‌های نبرد» ببین.' },
+  ],
+};
 
 const round5 = (n) => Math.round(Number(n) * 100000) / 100000;
 const round2 = (n) => Math.round(Number(n) * 100) / 100;
@@ -82,7 +104,7 @@ function zoneLine(z) {
   return `${tag} ${title} (${faNumSafe(pts.length)} رأس؛ ${c.lat.toFixed(3)}, ${c.lng.toFixed(3)})${desc ? ` — ${desc}` : ''}`;
 }
 
-function faNumSafe(n) { return String(n ?? ''); }
+function faNumSafe(n) { return toFa(n ?? ''); }
 
 function itemLine(item, kind) {
   return kind === 'zone' ? zoneLine(item) : markerLine(item);
@@ -266,6 +288,18 @@ const ScenarioStudio = forwardRef(function ScenarioStudio({
   const [mobilePanel, setMobilePanel] = useState('text');
   const [hydrated, setHydrated] = useState(false);
   const [note, setNote] = useState('');
+  // 📘 آموزش گام‌به‌گام حمله/دفاع روی نقشه — بار اول باز است و بستنش به‌خاطر سپرده می‌شود
+  const [showGuide, setShowGuide] = useState(() => {
+    try { return localStorage.getItem('nexus-studio-guide-closed') !== '1'; } catch { return true; }
+  });
+  const [guideTab, setGuideTab] = useState(side === 'att' ? 'attack' : 'defense');
+  const toggleGuide = () => {
+    setShowGuide((v) => {
+      const next = !v;
+      try { localStorage.setItem('nexus-studio-guide-closed', next ? '0' : '1'); } catch { /* ignore */ }
+      return next;
+    });
+  };
 
   const editRef = useRef(null);
   const latestRef = useRef({});
@@ -718,15 +752,15 @@ const ScenarioStudio = forwardRef(function ScenarioStudio({
   const ownLabel = `${country?.flag || '🏳️'} ${country?.name_fa || country?.name_en || 'کشور خودی'}`;
   const foeLabel = `${opponent?.flag || '🏴'} ${opponent?.name_fa || opponent?.name_en || 'کشور حریف'}`;
 
-  /* ── نقشه: نشانه‌ها/محدوده‌ها ── */
-  const mapMarkers = useMemo(() => markers.map((m) => ({
+  /* ── نقشه: نشانه‌ها/محدوده‌ها (فقط صحنهٔ فعلی؛ انتخاب ارجاع در صحنهٔ دیگر خودکار نقشه را عوض می‌کند) ── */
+  const mapMarkers = useMemo(() => markers.filter((m) => (m.theater || 'own') === theater).map((m) => ({
     id: m.id, layer: 'custom', type: m.type, title: m.title || 'نشانه', desc: m.desc || '',
     meta: `#${m.ref} • ${Number(m.lat).toFixed(3)}, ${Number(m.lng).toFixed(3)}`,
     lat: m.lat, lng: m.lng, symbol: m.symbol, color: m.color,
-  })), [markers]);
+  })), [markers, theater]);
 
   const mapZones = useMemo(() => {
-    const list = zones.map((z) => ({
+    const list = zones.filter((z) => (z.theater || 'own') === theater).map((z) => ({
       id: z.id, layer: 'custom', type: z.type, title: z.title || 'محدوده',
       desc: z.desc || '', points: z.points, color: z.color, label: `#${z.ref} ${z.title || ''}`.trim(),
     }));
@@ -738,7 +772,7 @@ const ScenarioStudio = forwardRef(function ScenarioStudio({
       });
     }
     return list;
-  }, [zones, tool, draftZone]);
+  }, [zones, theater, tool, draftZone]);
 
   /* ── فیلتر موجودی ── */
   const filteredMil = useMemo(() => {
@@ -792,6 +826,58 @@ const ScenarioStudio = forwardRef(function ScenarioStudio({
             <Eye size={11} /> پیش‌نمایش
           </button>
         </div>
+      </div>
+
+      {/* ── 📘 آموزش حمله و دفاع روی نقشه ── */}
+      <div className="nx-card overflow-hidden border-amber-400/25">
+        <button
+          type="button"
+          onClick={toggleGuide}
+          aria-expanded={showGuide}
+          className="flex w-full flex-wrap items-center justify-between gap-2 bg-amber-400/[0.06] px-3 py-2 text-right transition hover:bg-amber-400/[0.1]"
+        >
+          <span className="flex min-w-0 flex-wrap items-center gap-2 text-[10px] font-black text-amber-200">
+            <BookOpen size={13} className="shrink-0 text-amber-300" />
+            آموزش حمله و دفاع روی نقشه
+            <span className="text-[9px] font-normal text-amber-100/70">— راهنمای گام‌به‌گام برای نبرد تن‌به‌تن و جنگ سریع</span>
+          </span>
+          <span className="nx-btn !px-2 !py-1 !text-[9px]">
+            {showGuide ? <><ChevronUp size={11} /> بستن آموزش</> : <><ChevronDown size={11} /> باز کردن آموزش</>}
+          </span>
+        </button>
+        {showGuide && (
+          <div className="space-y-2.5 p-3">
+            <div className="grid grid-cols-2 gap-1.5">
+              <button type="button" onClick={() => setGuideTab('attack')} className={cn('nx-btn', guideTab === 'attack' && 'on')}>
+                <Swords size={11} /> آموزش حمله
+              </button>
+              <button type="button" onClick={() => setGuideTab('defense')} className={cn('nx-btn', guideTab === 'defense' && 'on')}>
+                <Shield size={11} /> آموزش دفاع
+              </button>
+            </div>
+            <p className="rounded-md border border-white/10 bg-black/25 px-2.5 py-1.5 text-[9px] leading-4 text-slate-300">
+              {guideTab === 'attack'
+                ? 'هدف: با نقشه مشخص کن از کدام محورها و روی چه نقاطی حمله می‌کنی، چه تجهیزاتی می‌فرستی و چرا. ۷ قدم ساده:'
+                : 'هدف: با نقشه مشخص کن کدام مناطق و تأسیسات را پدافند می‌کنی، چه تجهیزاتی برای دفاع می‌گذاری و چرا. ۷ قدم ساده:'}
+            </p>
+            <ol className="grid gap-1.5 md:grid-cols-2">
+              {(GUIDE_STEPS[guideTab] || GUIDE_STEPS.attack).map((s, i) => (
+                <li key={i} className={cn('flex items-start gap-2 rounded-lg border p-2', guideTab === 'attack' ? 'border-red-400/20 bg-red-400/[0.04]' : 'border-cyan-400/20 bg-cyan-400/[0.04]')}>
+                  <span className={cn('grid h-5 w-5 shrink-0 place-items-center rounded-full text-[9px] font-black', guideTab === 'attack' ? 'bg-red-400/20 text-red-200' : 'bg-cyan-400/20 text-cyan-200')}>
+                    {toFa(i + 1)}
+                  </span>
+                  <span className="min-w-0 text-[9px] leading-4 text-slate-300">
+                    <b className={cn('block text-[10px]', guideTab === 'attack' ? 'text-red-200' : 'text-cyan-200')}>{s.t}</b>
+                    {s.d}
+                  </span>
+                </li>
+              ))}
+            </ol>
+            <p className="text-[8px] leading-4 text-slate-400">
+              💡 نکته: در موبایل، دکمه‌های کشویی پایین نقشه («متن سناریو» / «موجودی» / «پیش‌نمایش») بخش‌های میز را باز و بسته می‌کنند. برای بستن این آموزش روی «بستن آموزش» بزن؛ دیگر خودکار باز نمی‌شود.
+            </p>
+          </div>
+        )}
       </div>
 
       <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_330px]">
