@@ -21,6 +21,7 @@ const ROW_EVENTS = new Set([
   'war_started', 'alliance_war_started', 'coord_war_started', 'admin_announcement',
   'peace_deal', 'resolution_passed', 'economic_crisis', 'natural_disaster',
   'riot', 'government_change', 'un_news',
+  'urgent_announcement', 'public_transfer',
 ]);
 const SEASON_EVENTS = new Set(['season_opened', 'season_closed', 'season_ended']);
 const EVENTS = new Set([...ROW_EVENTS, ...SEASON_EVENTS]);
@@ -440,6 +441,86 @@ function formatAnnouncementMessage(notification) {
   const lines = ['📢 اعلامیهٔ رسمی NEXUS ARENA', '', `📌 ${title}`];
   if (body) lines.push('', body);
   if (sender) lines.push('', `✍️ ${sender}`);
+  lines.push('', FOOTER);
+  return lines.join('\n');
+}
+
+/* ─────────── اعلان بسیار فوری (سراسری در سایت + هم‌زمان تلگرام/روبیکا) ─────────── */
+const URGENT_LEVEL = {
+  critical: { icon: '🚨', label: 'بحرانی' },
+  warning: { icon: '⚠️', label: 'هشدار مهم' },
+  info: { icon: '📣', label: 'اطلاعیهٔ فوری' },
+};
+
+function formatUrgentAnnouncementMessage(a) {
+  const lv = URGENT_LEVEL[String(a?.level || 'critical')] || URGENT_LEVEL.critical;
+  const title = cleanText(a?.title, 160) || 'اعلان فوری';
+  const body = cleanMultiline(a?.message, 1800);
+  const sender = cleanText(a?.sender_name, 40);
+  const lines = [
+    `${lv.icon} اعلان بسیار فوری — ${lv.label}`,
+    '',
+    `📌 ${title}`,
+  ];
+  if (body) lines.push('', body);
+  if (sender) lines.push('', `✍️ ${sender}`);
+  if (a?.expires_at) {
+    const exp = formatJalali(a.expires_at);
+    if (exp !== '—') lines.push(`⏳ اعتبار اعلان تا: ${exp}`);
+  }
+  lines.push('', '🌐 برای مشاهدهٔ کامل به سایت NEXUS ARENA سر بزن.', '', FOOTER);
+  return lines.join('\n');
+}
+
+/* ─────────── انتقال عمومی منابع/تجهیزات (رسید همگانی) ─────────── */
+const RESOURCE_LABEL_FA = {
+  wood: 'چوب', gold: 'طلا', iron: 'آهن', copper: 'مس',
+  silver: 'نقره', oil: 'نفت', gas: 'گاز', uranium: 'اورانیوم',
+};
+const RESOURCE_ICON_FA = {
+  wood: '🌲', gold: '🪙', iron: '⚙️', copper: '🟠',
+  silver: '🥈', oil: '🛢️', gas: '🔥', uranium: '☢️',
+};
+
+function fmtQtyFa(value) {
+  const n = Math.round((Number(value) || 0) * 100) / 100;
+  try {
+    return faNum(n.toLocaleString('en-US', { maximumFractionDigits: 2 }));
+  } catch {
+    return faNum(n);
+  }
+}
+
+function formatPublicTransferMessage(t) {
+  const isMilitary = String(t?.kind || '') === 'military';
+  const kindLabel = isMilitary ? 'تجهیزات نظامی' : 'منابع';
+  const itemLabel = cleanText(t?.item_name, 80)
+    || (isMilitary ? cleanText(t?.item_key, 60) : (RESOURCE_LABEL_FA[String(t?.item_key || '')] || cleanText(t?.item_key, 60)))
+    || 'قلم نامشخص';
+  const icon = isMilitary ? '🎖️' : (RESOURCE_ICON_FA[String(t?.item_key || '')] || '📦');
+  const fromUser = cleanText(t?.from_username, 40) || 'فرمانده';
+  const toUser = cleanText(t?.to_username, 40) || 'فرمانده';
+  const isAlliance = String(t?.scope || '') === 'alliance';
+  const fromSrc = isAlliance
+    ? '🏛 خزانهٔ اتحاد'
+    : (t?.from_country ? countryLabel(t.from_country) : '—');
+  const toDest = t?.to_country ? countryLabel(t.to_country) : '—';
+  const lines = [
+    '📦 انتقال عمومی ثبت شد!',
+    '',
+    `🎖 نوع: ${kindLabel} ${icon}`,
+    `🏷 قلم: ${itemLabel}`,
+    `📤 فرستنده: ${fromUser} — ${fromSrc}`,
+    `📥 گیرنده: ${toUser} — ${toDest}`,
+    `📊 مقدار ارسالی: ${fmtQtyFa(t?.qty)}`,
+    `💸 کارمزد (${fmtQtyFa(t?.fee_pct)}٪): ${fmtQtyFa(t?.fee_amount)}`,
+    `✅ دریافتی گیرنده: ${fmtQtyFa(t?.received)}`,
+  ];
+  if (isAlliance) lines.push('🏛 منبع انتقال: خزانهٔ اتحاد');
+  const note = cleanText(t?.note, 240);
+  if (note) lines.push(`📝 یادداشت: ${note}`);
+  const when = formatJalali(t?.created_at);
+  if (when !== '—') lines.push(`⏰ زمان: ${when}`);
   lines.push('', FOOTER);
   return lines.join('\n');
 }
@@ -939,6 +1020,74 @@ async function loadEvent({ sb, token, user, event, id, allowStale = false }) {
       key: `sim-news:${id}:un`,
       type: 'un_news',
       message: formatUnNewsMessage(news),
+    };
+  }
+
+  if (event === 'urgent_announcement') {
+    const res = await restGet(sb, token, `urgent_announcements?id=eq.${encodeURIComponent(id)}&select=*&limit=1`);
+    if (!res.ok) return dbFail();
+    const ann = res.rows[0];
+    if (!ann) return { ok: false, status: 404, error: 'event_not_found' };
+    if (!allowStale) {
+      if (ann.active === false) return { ok: false, status: 409, error: 'announcement_closed' };
+      if (!isRecent(ann.created_at)) return { ok: false, status: 409, error: 'event_too_old' };
+      if (ann.expires_at) {
+        const exp = new Date(ann.expires_at).getTime();
+        if (Number.isFinite(exp) && exp <= Date.now()) return { ok: false, status: 409, error: 'announcement_expired' };
+      }
+      if (!(await userIsAdmin(sb, token, user?.id))) return { ok: false, status: 403, error: 'not_allowed' };
+    }
+    return {
+      ok: true,
+      key: `urgent:${id}`,
+      type: 'urgent_announcement',
+      message: formatUrgentAnnouncementMessage(ann),
+    };
+  }
+
+  if (event === 'public_transfer') {
+    const res = await restGet(sb, token, `resource_transfers?id=eq.${encodeURIComponent(id)}&select=*&limit=1`);
+    if (!res.ok) return dbFail();
+    const transfer = res.rows[0];
+    if (!transfer) return { ok: false, status: 404, error: 'event_not_found' };
+    if (transfer.is_public !== true) return { ok: false, status: 409, error: 'transfer_not_public' };
+    if (String(transfer.status || '') !== 'completed') return { ok: false, status: 409, error: 'transfer_not_completed' };
+    if (!allowStale) {
+      if (!isRecent(transfer.created_at)) return { ok: false, status: 409, error: 'event_too_old' };
+      const involved = transfer.from_user === user?.id || transfer.to_user === user?.id;
+      if (!involved && !(await userIsAdmin(sb, token, user?.id))) {
+        return { ok: false, status: 403, error: 'not_allowed' };
+      }
+    }
+    const userIds = [transfer.from_user, transfer.to_user].filter((v) => UUID_RE.test(String(v || '')));
+    const countryIds = [transfer.from_country, transfer.to_country].filter((v) => UUID_RE.test(String(v || '')));
+    const userMap = new Map();
+    const countryMap = new Map();
+    const tasks = [];
+    const uFilter = postgrestIn(userIds);
+    if (uFilter) {
+      tasks.push(restGet(sb, token, `profiles?id=${uFilter}&select=id,username`).then((r) => {
+        if (r.ok) r.rows.forEach((p) => userMap.set(p.id, p));
+      }));
+    }
+    const cFilter = postgrestIn(countryIds);
+    if (cFilter) {
+      tasks.push(restGet(sb, token, `player_countries?id=${cFilter}&select=id,name_fa,name_en,flag`).then((r) => {
+        if (r.ok) r.rows.forEach((c) => countryMap.set(c.id, c));
+      }));
+    }
+    await Promise.all(tasks);
+    return {
+      ok: true,
+      key: `transfer:${id}:public`,
+      type: 'public_transfer',
+      message: formatPublicTransferMessage({
+        ...transfer,
+        from_username: userMap.get(transfer.from_user)?.username || '',
+        to_username: userMap.get(transfer.to_user)?.username || '',
+        from_country: countryMap.get(transfer.from_country) || null,
+        to_country: countryMap.get(transfer.to_country) || null,
+      }),
     };
   }
 

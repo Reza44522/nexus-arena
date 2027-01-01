@@ -255,9 +255,22 @@ const ScenarioStudio = forwardRef(function ScenarioStudio({
   flash = () => {},
   onFinal,
   busy = false,
+  deadline = null,
+  now = null,
 }, ref) {
   const side = plan?.side === 'def' ? 'def' : 'att';
   const matchId = plan?.id || '';
+  // ⏱ قفل مهلت ثبت طرح (۳۰ دقیقه پس از شروع نبرد) — سرور هم همین را اعمال می‌کند
+  const [tickNow, setTickNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!deadline) return undefined;
+    const t = setInterval(() => setTickNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, [deadline]);
+  const deadlineMs = deadline ? new Date(deadline).getTime() : 0;
+  const clockNow = Number.isFinite(Number(now)) && Number(now) > 0 ? Math.max(Number(now), tickNow) : tickNow;
+  const deadlinePassed = Boolean(deadlineMs && deadlineMs <= clockNow);
+  const deadlineLeftMs = deadlineMs ? Math.max(0, deadlineMs - clockNow) : null;
   const localKey = `nexus-plan-draft:${matchId}:${side}:${country?.id || 'x'}`;
 
   const [theater, setTheater] = useState(side === 'att' ? 'foe' : 'own');
@@ -1510,6 +1523,20 @@ const ScenarioStudio = forwardRef(function ScenarioStudio({
         </div>
       )}
 
+      {/* ⏱ هشدار مهلت ثبت طرح */}
+      {deadlineMs > 0 && deadlinePassed && (
+        <div className="mt-3 flex flex-wrap items-center gap-2 rounded-lg border-2 border-red-500/70 bg-red-500/15 px-3 py-2 text-[10px] font-black text-red-100">
+          <AlertTriangle size={14} className="shrink-0" />
+          <span>⏱ زمان این نبرد تمام شده — مهلت ثبت سناریو به پایان رسیده و امکان ارسال طرح وجود ندارد.</span>
+        </div>
+      )}
+      {deadlineMs > 0 && !deadlinePassed && deadlineLeftMs != null && deadlineLeftMs <= 5 * 60 * 1000 && (
+        <div className={`mt-3 flex flex-wrap items-center gap-2 rounded-lg border px-3 py-2 text-[10px] font-black ${deadlineLeftMs <= 60 * 1000 ? 'border-red-500/70 bg-red-500/15 text-red-100' : 'border-amber-400/60 bg-amber-400/10 text-amber-100'}`}>
+          <AlertTriangle size={13} className="shrink-0" />
+          <span>⏱ فقط {toFa(Math.floor(deadlineLeftMs / 60000))}:{toFa(String(Math.floor((deadlineLeftMs % 60000) / 1000)).padStart(2, '0'))} تا پایان مهلت ثبت سناریو باقی مانده!</span>
+        </div>
+      )}
+
       {/* ── نوار ثبت نهایی ── */}
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-wrap items-center gap-2 text-[9px]">
@@ -1528,11 +1555,15 @@ const ScenarioStudio = forwardRef(function ScenarioStudio({
           </button>
           <button
             type="button"
-            onClick={() => onFinal?.()}
-            disabled={busy || !effectiveOk || attText.trim().length < 30 || defText.trim().length < 30}
+            onClick={() => {
+              if (deadlinePassed) { flash('⏱ زمان این نبرد تمام شده — سناریو قابل ثبت نیست'); return; }
+              onFinal?.();
+            }}
+            disabled={busy || deadlinePassed || !effectiveOk || attText.trim().length < 30 || defText.trim().length < 30}
+            title={deadlinePassed ? 'مهلت ثبت طرح این نبرد به پایان رسیده است' : ''}
             className="nx-btn !border-transparent !bg-gradient-to-r !from-red-500 !to-amber-500 !px-5 !py-2.5 !text-[11px] !font-black !text-slate-950 disabled:!opacity-40"
           >
-            <Send size={12} /> {busy ? '⏳ در حال ارسال…' : '🚀 ثبت نهایی و ارسال طرح به فرماندهی'}
+            <Send size={12} /> {busy ? '⏳ در حال ارسال…' : deadlinePassed ? '⏱ مهلت ثبت به پایان رسیده' : '🚀 ثبت نهایی و ارسال طرح به فرماندهی'}
           </button>
         </div>
       </div>

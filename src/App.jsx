@@ -12,6 +12,7 @@ import VoiceRoom from './components/calls/VoiceRoom';
 import PrivateCallOverlay from './components/calls/PrivateCallOverlay';
 import FriendMessagePopup from './components/FriendMessagePopup';
 import GlobalWarAlert from './components/GlobalWarAlert';
+import UrgentAnnouncementOverlay from './components/UrgentAnnouncementOverlay';
 import SiteLockdown from './components/SiteLockdown';
 import SeasonAccessGate from './components/SeasonAccessGate';
 import SeasonStatusBar from './components/SeasonStatusBar';
@@ -328,6 +329,7 @@ export default function App() {
       <PrivateCallOverlay />
       <FriendMessagePopup />
       <GlobalWarAlert />
+      <UrgentAnnouncementOverlay />
       <BackgroundFX />
       <RouteAtmosphere />
       <CursorGlow />

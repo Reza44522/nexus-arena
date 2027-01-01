@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
+import { fmtNum } from '../../data/countries';
 import { cn } from '../../utils/cn';
 
 const CLIP_SM = '[clip-path:polygon(0_0,calc(100%-12px)_0,100%_12px,100%_100%,12px_100%,0_calc(100%-12px))]';
@@ -17,6 +18,12 @@ export default function WarControlTab() {
   const [users, setUsers] = useState([]);
   const [grantUser, setGrantUser] = useState('');
   const [grantAmt, setGrantAmt] = useState('500');
+  const [fundUser, setFundUser] = useState('');
+  const [fundKind, setFundKind] = useState('wd');
+  const [fundDir, setFundDir] = useState('grant');
+  const [fundAmt, setFundAmt] = useState('100');
+  const [fundReason, setFundReason] = useState('');
+  const [fundResult, setFundResult] = useState(null);
   const [newItem, setNewItem] = useState({ key: '', name: '', category: 'سلاح و تجهیزات', icon: '🎖', power: 20, cost_wd: 100 });
   const [busy, setBusy] = useState(null);
   const [notice, setNotice] = useState('');
@@ -58,6 +65,26 @@ export default function WarControlTab() {
     if (!grantUser) return flash('❌ کاربر را انتخاب کن');
     const { data, error } = await supabase.rpc('admin_grant_wd', { p_user: grantUser, p_amount: Number(grantAmt) || 0 });
     flash(error ? '❌ ' + error.message : data?.ok === false ? '❌ ' + data.error : '✅ WD اعطا شد');
+  });
+
+  const adjustFunds = () => run('funds', async () => {
+    if (!fundUser) return flash('❌ کاربر را انتخاب کن');
+    const amt = Math.floor(Number(fundAmt) || 0);
+    if (amt <= 0) return flash('❌ مبلغ باید بزرگ‌تر از صفر باشد');
+    const { data, error } = await supabase.rpc('admin_adjust_funds', {
+      p_user: fundUser,
+      p_kind: fundKind,
+      p_amount: amt,
+      p_direction: fundDir,
+      p_reason: fundReason.trim(),
+    });
+    if (error) { flash('❌ ' + error.message); return; }
+    if (data?.ok === false) { flash('❌ ' + data.error); return; }
+    setFundResult({ ...data, username: users.find((u) => u.id === fundUser)?.username || '' });
+    const dirLabel = fundDir === 'grant' ? 'کمک مالی' : 'برداشت';
+    const kindLabel = fundKind === 'wd' ? 'WD' : 'واحد بودجهٔ کشور';
+    flash(`✅ ${dirLabel} ${fmtNum(data?.applied ?? amt)} ${kindLabel} انجام شد${data?.notified ? ' — اعلان خصوصی در سایت ارسال شد' : ' — (اعلان خصوصی ذخیره نشد)'}`);
+    load();
   });
 
   const saveCat = (row) => run('cat' + row.key, async () => {
@@ -124,6 +151,46 @@ export default function WarControlTab() {
             <input type="number" value={grantAmt} onChange={(e) => setGrantAmt(e.target.value)} className={cn(inputCls, 'w-24')} />
             <button onClick={grant} disabled={busy === 'grant'} className={btnCls}>اعطا</button>
           </div>
+        </div>
+
+        {/* کمک مالی / برداشت پول */}
+        <div className={cn('border border-amber-400/30 bg-[#0a0c08]/85 p-5 lg:col-span-2', CLIP_SM)}>
+          <p className="mb-1 text-sm font-black text-white">💸 کمک مالی / برداشت پول از بازیکن یا کشور</p>
+          <p className="mb-3 text-[10px] leading-5 text-slate-500">
+            با «کمک» مبلغ به حساب کاربر اضافه می‌شود و با «برداشت» از موجودی او کم می‌شود (حداکثر تا سقف موجودی؛ اگر موجودی صفر باشد خطا می‌دهد).
+            اعلان این عملیات <b className="text-amber-200">فقط به‌صورت خصوصی در سایت</b> به خود کاربر نمایش داده می‌شود و به تلگرام/روبیکا ارسال نمی‌شود.
+          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <select value={fundUser} onChange={(e) => setFundUser(e.target.value)} className={cn(inputCls, 'min-w-[180px] flex-1')} style={{ colorScheme: 'dark' }}>
+              <option value="">انتخاب کاربر...</option>
+              {users.map((u) => (<option key={u.id} value={u.id}>{u.username}</option>))}
+            </select>
+            <div className="flex overflow-hidden rounded-md border border-white/10">
+              <button type="button" onClick={() => setFundKind('wd')} className={cn('px-3 py-2 text-[10px] font-black transition', fundKind === 'wd' ? 'bg-emerald-400/20 text-emerald-200' : 'bg-black/30 text-slate-400 hover:bg-white/5')}>WD (جنگ‌دلار)</button>
+              <button type="button" onClick={() => setFundKind('budget')} className={cn('px-3 py-2 text-[10px] font-black transition', fundKind === 'budget' ? 'bg-cyan-400/20 text-cyan-200' : 'bg-black/30 text-slate-400 hover:bg-white/5')}>بودجهٔ کشور</button>
+            </div>
+            <div className="flex overflow-hidden rounded-md border border-white/10">
+              <button type="button" onClick={() => setFundDir('grant')} className={cn('px-3 py-2 text-[10px] font-black transition', fundDir === 'grant' ? 'bg-emerald-400/20 text-emerald-200' : 'bg-black/30 text-slate-400 hover:bg-white/5')}>⬇️ کمک (افزودن)</button>
+              <button type="button" onClick={() => setFundDir('take')} className={cn('px-3 py-2 text-[10px] font-black transition', fundDir === 'take' ? 'bg-red-400/20 text-red-200' : 'bg-black/30 text-slate-400 hover:bg-white/5')}>⬆️ برداشت (کسر)</button>
+            </div>
+            <input type="number" min="1" value={fundAmt} onChange={(e) => setFundAmt(e.target.value)} placeholder="مبلغ" className={cn(inputCls, 'w-28')} />
+            <input value={fundReason} onChange={(e) => setFundReason(e.target.value)} maxLength={300} placeholder="دلیل / توضیح (اختیاری)" className={cn(inputCls, 'min-w-[160px] flex-1')} />
+            <button onClick={adjustFunds} disabled={busy === 'funds'} className={cn(btnCls, fundDir === 'take' && 'from-red-400 to-rose-500')}>
+              {busy === 'funds' ? '...' : fundDir === 'take' ? 'برداشت' : 'کمک'}
+            </button>
+          </div>
+          {fundResult && (
+            <div className="mt-3 grid gap-1.5 border border-white/10 bg-black/30 p-3 text-[10px] leading-5 text-slate-300 sm:grid-cols-2">
+              <span>👤 کاربر: <b className="text-white">{fundResult.username || '—'}</b></span>
+              <span>📌 عملیات: <b className={fundResult.direction === 'grant' ? 'text-emerald-300' : 'text-red-300'}>{fundResult.direction === 'grant' ? 'کمک مالی' : 'برداشت'}</b> ({fundResult.kind === 'wd' ? 'WD' : 'بودجهٔ کشور'})</span>
+              <span>💵 مبلغ درخواستی: <b className="font-mono">{fmtNum(fundResult.requested ?? 0)}</b></span>
+              <span>✅ مبلغ اعمال‌شده: <b className="font-mono">{fmtNum(fundResult.applied ?? 0)}</b></span>
+              <span>📉 موجودی قبل: <b className="font-mono">{fmtNum(fundResult.before ?? 0)}</b></span>
+              <span>📈 موجودی بعد: <b className="font-mono">{fmtNum(fundResult.after ?? 0)}</b></span>
+              {fundResult.reason && <span className="sm:col-span-2">📝 دلیل: {fundResult.reason}</span>}
+              <span className="sm:col-span-2 text-amber-200">🔔 {fundResult.message}</span>
+            </div>
+          )}
         </div>
 
         {/* تحریم‌ها */}

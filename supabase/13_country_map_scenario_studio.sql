@@ -411,7 +411,7 @@ declare
   v_preview jsonb;
   v_note text;
   v_check jsonb;
-  v_m jsonb;
+  v_m integer;
   v_match public.war_matches%rowtype;
 begin
   if v_uid is null then return jsonb_build_object('ok', false, 'error', 'ورود لازم است'); end if;
@@ -445,7 +445,7 @@ begin
     if v_match.status = 'finished' then
       return jsonb_build_object('ok', false, 'error', 'این نبرد تمام شده است');
     end if;
-    if v_match.scheduled_at is not null and v_match.scheduled_at < now() and v_match.mode = 'blitz' then
+    if v_match.scheduled_at is not null and v_match.scheduled_at < now() and v_match.mode in ('blitz', 'duel') then
       return jsonb_build_object('ok', false, 'error', 'مهلت ثبت طرح این نبرد به پایان رسیده است');
     end if;
   end if;

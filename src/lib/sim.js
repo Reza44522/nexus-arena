@@ -149,7 +149,7 @@ export const ACTION_LABEL = {
 export const ADMIN_EVENT_TYPES = Object.keys(EVENT_META);
 export const SEVERITIES = ['minor', 'moderate', 'severe', 'catastrophic'];
 
-/* گزینه‌های اعلان کانال: ۸ دسته و ۱۸ رویداد (هم‌خوان با sim_notify_settings) */
+/* گزینه‌های اعلان کانال: ۸ دسته و ۲۰ رویداد (هم‌خوان با sim_notify_settings) */
 export const NOTIFY_CATEGORIES = [
   { key: 'war_enabled', label: 'جنگ‌ها', icon: '⚔️' },
   { key: 'diplomacy_enabled', label: 'دیپلماسی', icon: '🤝' },
@@ -167,6 +167,7 @@ export const NOTIFY_EVENTS = [
   { type: 'coord_war_started', label: 'جنگ مختصاتی', cat: 'war_enabled', icon: '🎯' },
   { type: 'alliance_created', label: 'اتحاد جدید', cat: 'diplomacy_enabled', icon: '🤝' },
   { type: 'peace_deal', label: 'پیمان صلح/تجارت/اتحاد', cat: 'diplomacy_enabled', icon: '🕊️' },
+  { type: 'public_transfer', label: 'انتقال عمومی منابع/تجهیزات', cat: 'diplomacy_enabled', icon: '📦' },
   { type: 'resolution_passed', label: 'قطعنامهٔ تصویب‌شده', cat: 'un_enabled', icon: '🏛️' },
   { type: 'un_news', label: 'اخبار سازمان ملل', cat: 'un_enabled', icon: '📰' },
   { type: 'economic_crisis', label: 'بحران اقتصادی', cat: 'economy_enabled', icon: '📉' },
@@ -177,6 +178,7 @@ export const NOTIFY_EVENTS = [
   { type: 'season_closed', label: 'بسته‌شدن ثبت‌نام', cat: 'season_enabled', icon: '⏸️' },
   { type: 'season_ended', label: 'پایان سیزن', cat: 'season_enabled', icon: '🏁' },
   { type: 'admin_announcement', label: 'اعلامیهٔ ادمین', cat: 'admin_enabled', icon: '📢' },
+  { type: 'urgent_announcement', label: 'اعلان بسیار فوری (همیشه فعال)', cat: 'admin_enabled', icon: '🚨' },
   { type: 'statement_created', label: 'بیانیهٔ جدید', cat: 'admin_enabled', icon: '📜' },
   { type: 'country_claimed', label: 'انتخاب کشور', cat: 'admin_enabled', icon: '🚩' },
 ];

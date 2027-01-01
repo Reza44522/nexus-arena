@@ -1,6 +1,6 @@
 # اسکریپت‌های Supabase — NEXUS ARENA
 
-این پوشه شامل **سیزده** اسکریپت SQL است که **خودت** در پنل Supabase اجرا می‌کنی.
+این پوشه شامل **چهارده** اسکریپت SQL است که **خودت** در پنل Supabase اجرا می‌کنی.
 هیچ اتصال خودکاری به دیتابیس تو وجود ندارد؛ فقط کد آماده است.
 
 ## نحوه اجرا (مهم)
@@ -8,7 +8,7 @@
 1. به **Supabase Dashboard** برو → پروژه‌ات را باز کن.
 2. از منوی چپ **SQL Editor** را بزن.
 3. محتوای فایل را کامل کپی کن، در ادیتور بچسبان و **Run** بزن.
-4. فایل‌ها را به همین ترتیب اجرا کن (۱ → ۲ → ۳ → ۴ → ۵ → ۶ → ۷ → ۸ → ۹ → ۱۰ → ۱۱ → ۱۲ → ۱۳).
+4. فایل‌ها را به همین ترتیب اجرا کن (۱ → ۲ → ۳ → ۴ → ۵ → ۶ → ۷ → ۸ → ۹ → ۱۰ → ۱۱ → ۱۲ → ۱۳ → ۱۴).
 
 > همه فایل‌ها **idempotent** هستند؛ اگر دوبار اجرا کنی خطا نمی‌دهد.
 > قبل از اجرا، ترجیحاً از دیتابیس **Backup** بگیر
@@ -386,6 +386,36 @@ column "info_leaked" of relation "spy_ops" does not exist
 
 ---
 
+## ۱۴) `14_urgent_transfers_war_health.sql` — اعلان بسیار فوری، انتقال منابع/تجهیزات، برداشت مالی ادمین و سلامت تجهیزات در جنگ
+
+پیش‌نیاز: فایل‌های ۰۱ تا ۱۳ اجرا شده باشند (به‌ویژه ۱۳). این فایل **افزایشی و idempotent** است؛ هیچ جدول/داده‌ای را حذف نمی‌کند و برای رفع ارور ثبت سناریو (`LEAST types integer and jsonb cannot be matched`) و مهلت ۳۰ دقیقه‌ای نبرد تن‌به‌تن هم نسخهٔ اصلاح‌شدهٔ `war_plan_save` را دوباره می‌سازد.
+
+چه می‌کند:
+
+- **رفع باگ ثبت سناریو + مهلت نبرد:** `war_plan_save` بازنویسی می‌شود (`v_m integer` به‌جای `jsonb` و رد کردن ثبت طرح پس از `scheduled_at` برای هر دو حالت `blitz` و `duel` با پیام «مهلت ثبت طرح این نبرد به پایان رسیده است»). در صورت وجود `war_touch_updated_at` تریگر بروزرسانی زمان هم ساخته می‌شود.
+- **سلامت و نابودی تجهیزات در جنگ:** ستون‌های `health numeric not null default 100` و `destroyed_at timestamptz` به `military_inventory` اضافه می‌شوند. تابع `war_apply_plan_effects` بازنویسی می‌شود تا کسر واقعی منابع/تجهیزات را اعمال کند، برای هر قلم در دفتر `war_plan_ledger` مقدار `before`، `after`، `destroyed_qty`، `wiped_out`، `health_pct`، `loss_pct` و `allocated` را ثبت کند و تجهیزات کاملاً نابودشده را با `destroyed_at` علامت بزند. در UI، `PlanEffectsCard` سلامت/نابودی هر قلم را نمایش می‌دهد.
+- **اعلان بسیار فوری سراسری:** جدول `urgent_announcements` با RLS (خواندن برای همهٔ کاربران لاگین‌کرده؛ نوشتن/تغییر/حذف فقط ادمین) ساخته می‌شود. RPCهای `admin_urgent_announce(p_title, p_message, p_level, p_duration_minutes, p_channels)` و `admin_urgent_close(p_id)` اضافه می‌شوند. جدول به Realtime اضافه می‌شود و در سایت به‌صورت بنر گرافیکی و غیرقابل‌بستن (تا پایان دستی یا انقضای مدت) برای همه نمایش داده می‌شود. هم‌زمان رویداد `urgent_announcement` در `/api/notify` به تلگرام و روبیکا ارسال می‌شود (این رویداد همیشه فعال است).
+- **انتقال منابع و تجهیزات با کارمزد/کول‌داون:** جدول تک‌ردیفی `transfer_settings` (ردیف `id = 1`؛ پیش‌فرض کارمزد ۵٪ و کول‌داون ۶۰ ثانیه) و جدول `resource_transfers` (رسید/فید انتقال‌ها) ساخته می‌شوند. RPC امن `transfer_assets(p_to_user, p_scope, p_kind, p_item_key, p_qty, p_is_public, p_note, p_item_name)` انتقال شخصی منابع/تجهیزات یا از خزانهٔ اتحاد (فقط لیدر/ادمین اتحاد، صرفاً منابع) را با کسر کارمزد، اعمال کول‌داون بر اساس آخرین انتقال موفق فرستنده و ثبت رسید انجام می‌دهد. RPC ادمین `admin_set_transfer_settings(p_fee_pct, p_cooldown_seconds)` تنظیمات را تغییر می‌دهد. انتقال‌های `is_public = true` در RLS برای همه قابل خواندن‌اند و با رویداد `public_transfer` در سایت و کانال‌های تلگرام/روبیکا منتشر می‌شوند؛ انتقال‌های محرمانه فقط برای فرستنده/گیرنده (و ادمین) قابل مشاهده‌اند.
+- **کمک/برداشت مالی ادمین:** RPC `admin_adjust_funds(p_user, p_kind, p_amount, p_direction, p_reason)` با `p_kind = 'wd' | 'budget'` و `p_direction = 'grant' | 'take'`. در حالت برداشت، مبلغ به سقف موجودی محدود می‌شود و اگر موجودی صفر باشد خطا می‌دهد. نتیجه در `admin_audit_log` ثبت و یک اعلان خصوصی در جدول `notifications` (`type = 'private'`) فقط برای همان کاربر درج می‌شود؛ **هیچ ارسال کانالی (تلگرام/روبیکا) ندارد**.
+- **رویدادهای جدید کانال:** محدودیت CHECK جدول `channel_notifications`، توابع `nx_claim_channel_notification`، `sim_admin_set_notify_settings` و `sim_notify_event_enabled` با دو رویداد جدید `urgent_announcement` و `public_transfer` بازنویسی می‌شوند. `urgent_announcement` همیشه فعال است و `public_transfer` از دستهٔ `diplomacy` پیروی می‌کند.
+- **Realtime و دسترسی‌ها:** `urgent_announcements`، `resource_transfers` و `profiles` (برای نمایش آنلاین بودن در پنل ادمین) به publication `supabase_realtime` اضافه می‌شوند (در صورت خطای عضویت قبلی نادیده گرفته می‌شود). در پایان `notify pgrst, 'reload schema'` اجرا می‌شود.
+
+**فرانت‌اند/سرور مرتبط:**
+- `src/components/UrgentAnnouncementOverlay.jsx`: بنر سراسری اعلان بسیار فوری (Realtime + polling).
+- `src/components/admin/UrgentAndTransferAdmin.jsx` (داخل `NotifyAdmin.jsx`): پنل اعلان بسیار فوری + تنظیمات کارمزد/کول‌داون انتقال.
+- `src/components/TransferCenter.jsx` (داخل صفحهٔ `Alliances.jsx`): فرم انتقال، رسید گرافیکی و فید عمومی انتقال‌ها.
+- `src/components/admin/WarControlTab.jsx`: فرم «کمک مالی / برداشت پول».
+- `src/pages/Admin.jsx`: نمایش Real-time آنلاین/آفلاین بودن کاربران.
+- `src/components/war/PlanEffectsCard.jsx`: نمایش سلامت/نابودی تجهیزات پس از نبرد.
+- `server/notifyCore.js` و `src/lib/notify.js` و `src/lib/sim.js`: رویدادهای `urgent_announcement` و `public_transfer`.
+
+**نکات اجرا:**
+- اگر ارور `Could not find the function public.transfer_assets` یا `admin_urgent_announce` دیدی، یعنی این فایل هنوز اجرا نشده است.
+- برای ارسال اعلان‌های بسیار فوری و انتقال‌های عمومی به کانال‌ها، متغیرهای `TELEGRAM_BOT_TOKEN` (و در صورت نیاز `TELEGRAM_CHANNEL_ID`) و `RUBIKA_BOT_TOKEN`/`RUBIKA_CHAT_ID` باید در Vercel تنظیم باشند.
+- برای داوری plan-aware نبردهای AI، `SUPABASE_SERVICE_ROLE_KEY` را هم در Vercel اضافه کن.
+
+---
+
 ## بعد از اجرا (چک‌لیست)
 
 - [ ] بخش AI در پنل ادمین دیگر وجود ندارد ✅ (از سمت کد حذف شد)
@@ -425,6 +455,12 @@ column "info_leaked" of relation "spy_ops" does not exist
 - [ ] در روبیکا به بات `/admin` بده، با ایمیل/رمز ادمین سایت وارد شو و یک
       عملیات (مثلاً بروزرسانی یا تغییر وضعیت) را تست کن.
 - [ ] کلید Gemini قدیمی را در Google AI Studio **revoke** کن.
+- [ ] فایل ۱۴ را اجرا کن؛ سپس یک سناریوی نبرد تن‌به‌تن ثبت کن و مطمئن شو خطای `LEAST types integer and jsonb` دیگر ظاهر نمی‌شود.
+- [ ] در `/admin` بخش اعلانات یک «اعلان بسیار فوری» بساز؛ باید در همهٔ صفحات سایت به‌صورت بنر گرافیکی باقی بماند تا وقتی «پایان اعلان» را بزنی و هم‌زمان در تلگرام و روبیکا ارسال شود.
+- [ ] در `/admin` تب جنگ، «کمک مالی» و «برداشت» را روی یک کاربر تست کن؛ اعلان فقط در سایت و به‌صورت خصوصی به همان کاربر برسد.
+- [ ] در `/alliances` یک انتقال شخصی/اتحاد انجام بده؛ رسید گرافیکی، کارمزد و کول‌داون رعایت شود و انتقال همگانی در فید عمومی و کانال‌ها دیده شود.
+- [ ] پس از یک نبرد، در کارت اثر طرح سلامت هر تجهیز و نشان «کاملاً نابود شد» را بررسی کن.
+- [ ] در `/admin` تب کاربران، آنلاین/آفلاین بودن بازیکنان به‌صورت Real-time به‌روز شود.
 
 ---
 

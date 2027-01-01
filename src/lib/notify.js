@@ -18,6 +18,7 @@ const ROW_EVENTS = new Set([
   'war_started', 'alliance_war_started', 'coord_war_started', 'admin_announcement',
   'peace_deal', 'resolution_passed', 'economic_crisis', 'natural_disaster',
   'riot', 'government_change', 'un_news',
+  'urgent_announcement', 'public_transfer',
 ]);
 const SEASON_EVENTS = new Set(['season_opened', 'season_closed', 'season_ended']);
 const EVENTS = new Set([...ROW_EVENTS, ...SEASON_EVENTS]);
@@ -48,7 +49,7 @@ function markSent(key) {
 /**
  * یک رویداد را برای اعلام در کانال‌ها به سرور می‌فرستد.
  * برای رویدادهای سیزن، id همان updated_at دریافتی از سرور است.
- * @param {'war_finished'|'alliance_created'|'statement_created'|'country_claimed'|'war_started'|'alliance_war_started'|'coord_war_started'|'admin_announcement'|'season_opened'|'season_closed'|'season_ended'|'peace_deal'|'resolution_passed'|'economic_crisis'|'natural_disaster'|'riot'|'government_change'|'un_news'} event
+ * @param {'war_finished'|'alliance_created'|'statement_created'|'country_claimed'|'war_started'|'alliance_war_started'|'coord_war_started'|'admin_announcement'|'season_opened'|'season_closed'|'season_ended'|'peace_deal'|'resolution_passed'|'economic_crisis'|'natural_disaster'|'riot'|'government_change'|'un_news'|'urgent_announcement'|'public_transfer'} event
  * @param {string} id شناسهٔ ردیف در دیتابیس (یا updated_at برای رویدادهای سیزن)
  * @returns {Promise<{ok: boolean, skipped?: boolean, duplicate?: boolean, error?: string}>}
  */

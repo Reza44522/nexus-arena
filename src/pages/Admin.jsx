@@ -104,12 +104,39 @@ export default function Admin() {
 
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, []);
 
-  const refreshUsers = async () => {
-    setLoadingUsers(true);
+  const refreshUsers = async (silent = false) => {
+    if (!silent) setLoadingUsers(true);
     const data = await getAllUsers();
     setUsers(data || []);
-    setLoadingUsers(false);
+    if (!silent) setLoadingUsers(false);
   };
+
+  /* ─── وضعیت آنلاین Real-time کاربران (profiles.last_seen + status) ─── */
+  useEffect(() => {
+    if (!isAdmin) return undefined;
+    let ch = null;
+    try {
+      ch = supabase
+        .channel('nx-admin-profiles-online')
+        .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'profiles' }, (payload) => {
+          const row = payload?.new;
+          if (!row?.id) return;
+          setUsers((prev) => {
+            if (!prev.some((u) => u.id === row.id)) return prev;
+            return prev.map((u) => (u.id === row.id ? { ...u, ...row } : u));
+          });
+        })
+        .subscribe();
+    } catch { /* realtime اختیاری است؛ polling جایگزین فعال است */ }
+    return () => { if (ch) { try { supabase.removeChannel(ch); } catch { /* ignore */ } } };
+  }, [isAdmin]);
+
+  useEffect(() => {
+    if (!isAdmin || activeTab !== 'users') return undefined;
+    const t = setInterval(() => { refreshUsers(true); }, 15000);
+    return () => clearInterval(t);
+    // eslint-disable-next-line
+  }, [isAdmin, activeTab]);
 
   const loadWar = async () => {
     const [m, a, c, s, cc, pr] = await Promise.all([
@@ -437,8 +464,17 @@ export default function Admin() {
             {activeTab === 'users' && (
               <GlassCard className="p-6">
                 <div className="mb-5 flex items-center justify-between">
-                  <h2 className="font-display text-sm font-bold uppercase tracking-[0.25em] text-white">مدیریت کاربران</h2>
-                  <NeonButton size="sm" variant="ghost" onClick={refreshUsers}>🔄 تازه‌سازی</NeonButton>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <h2 className="font-display text-sm font-bold uppercase tracking-[0.25em] text-white">مدیریت کاربران</h2>
+                    <span className="inline-flex items-center gap-1.5 border border-emerald-400/40 bg-emerald-400/10 px-2.5 py-1 text-[10px] font-black text-emerald-200" style={{ clipPath: 'polygon(0 0,calc(100% - 8px) 0,100% 8px,100% 100%,8px 100%,0 calc(100% - 8px))' }}>
+                      <span className="relative flex h-2 w-2">
+                        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+                        <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
+                      </span>
+                      {toFa(users.filter((u) => !u.deleted_at && u.status === 'active' && u.last_seen && (now - new Date(u.last_seen).getTime()) < 90000).length)} آنلاین از {toFa(users.filter((u) => !u.deleted_at).length)}
+                    </span>
+                  </div>
+                  <NeonButton size="sm" variant="ghost" onClick={() => refreshUsers()}>🔄 تازه‌سازی</NeonButton>
                 </div>
                 {loadingUsers ? (
                   <div className="grid place-items-center py-16"><div className="h-10 w-10 animate-spin rounded-full border-4 border-cyan-400 border-t-transparent" /></div>
@@ -447,15 +483,42 @@ export default function Admin() {
                     <table className="w-full text-sm">
                       <thead>
                         <tr className="border-b border-white/10 text-left text-xs uppercase tracking-wider text-slate-400">
-                          <th className="pb-3">کاربر</th><th className="pb-3">نقش</th><th className="pb-3">وضعیت</th><th className="pb-3">عملیات</th>
+                          <th className="pb-3">کاربر</th><th className="pb-3">وضعیت آنلاین</th><th className="pb-3">نقش</th><th className="pb-3">وضعیت</th><th className="pb-3">عملیات</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-white/5">
-                        {users.map((u) => (
+                        {users.map((u) => {
+                          const lastSeenMs = u.last_seen ? new Date(u.last_seen).getTime() : 0;
+                          const seenRecently = lastSeenMs > 0 && (now - lastSeenMs) < 90000;
+                          const online = !u.deleted_at && u.status === 'active' && seenRecently;
+                          return (
                           <tr key={u.id} className={cn(u.deleted_at && 'opacity-40')}>
                             <td className="py-3">
                               <p className="text-white">{u.username}{u.is_owner && <span className="mr-2 text-amber-400">👑</span>}{u.warnings > 0 && <Badge color="amber">⚠ {u.warnings}</Badge>}</p>
                               {u.id === user.id && <span className="text-[10px] text-cyan-400">(خودم)</span>}
+                            </td>
+                            <td className="py-3">
+                              {u.deleted_at ? (
+                                <span className="text-[10px] text-slate-500">حذف‌شده</span>
+                              ) : online ? (
+                                <span className="inline-flex items-center gap-1.5 text-[11px] font-black text-emerald-300">
+                                  <span className="relative flex h-2 w-2">
+                                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+                                    <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
+                                  </span>
+                                  آنلاین
+                                </span>
+                              ) : (
+                                <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-slate-500">
+                                  <span className="h-2 w-2 rounded-full bg-slate-600" /> آفلاین
+                                </span>
+                              )}
+                              <p className="mt-0.5 text-[9px] text-slate-500">
+                                {online ? 'هم‌اکنون فعال' : lastSeenMs > 0 ? `آخرین بازدید: ${new Date(lastSeenMs).toLocaleString('fa-IR')}` : 'بدون سابقهٔ بازدید'}
+                              </p>
+                              {seenRecently && u.status !== 'active' && (
+                                <p className="mt-0.5 text-[9px] text-amber-300/80">اخیراً فعال بوده (حساب {u.status === 'banned' ? 'بن' : 'مسدود'} است)</p>
+                              )}
                             </td>
                             <td className="py-3"><Badge color={u.role === 'admin' ? 'magenta' : 'cyan'}>{u.role === 'admin' ? '👑 ادمین' : '🎮 کاربر'}</Badge></td>
                             <td className="py-3">
@@ -472,7 +535,8 @@ export default function Admin() {
                               </div>
                             </td>
                           </tr>
-                        ))}
+                          );
+                        })}
                       </tbody>
                     </table>
                   </div>

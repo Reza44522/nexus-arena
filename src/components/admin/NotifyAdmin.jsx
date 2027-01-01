@@ -3,6 +3,7 @@ import { BellRing, RefreshCw, RotateCcw, AlertTriangle, CheckCircle2, XCircle, C
 import { simRpc, faNum, dateFa, NOTIFY_CATEGORIES, NOTIFY_EVENTS } from '../../lib/sim';
 import { retryChannelNotification } from '../../lib/notify';
 import { SimCard, Btn, Chip, SimError, SimInfo, SimEmpty, SimLoading, CLIP_SM } from '../sim/SimUi';
+import { UrgentAnnounceAdmin, TransferSettingsAdmin } from './UrgentAndTransferAdmin';
 import { cn } from '../../utils/cn';
 
 const EVENT_LABEL = Object.fromEntries(NOTIFY_EVENTS.map((e) => [e.type, e]));
@@ -117,6 +118,9 @@ export default function NotifyAdmin({ flash: outerFlash }) {
       )}
       {error && <SimError>{error}</SimError>}
 
+      {/* ─────────── اعلان بسیار فوری سراسری ─────────── */}
+      <UrgentAnnounceAdmin flash={flash} />
+
       {settings && (
         <SimCard
           accent="cyan"
@@ -194,6 +198,9 @@ export default function NotifyAdmin({ flash: outerFlash }) {
           </div>
         </SimCard>
       )}
+
+      {/* ─────────── تنظیمات انتقال (کارمزد/کول‌داون) ─────────── */}
+      <TransferSettingsAdmin flash={flash} />
 
       {/* ─────────── تلاش‌های ناموفق و ناقص ─────────── */}
       <SimCard

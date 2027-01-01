@@ -1887,6 +1887,7 @@ export default function War() {
                 myActive.filter((m) => m.mode === 'duel').map((m) => {
                   const side = mySide(m);
                   const submitted = side === 'att' ? m.att_sub : m.def_sub;
+                  const expired = m.scheduled_at && new Date(m.scheduled_at).getTime() <= now;
                   return (
                     <motion.div key={m.id} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className={cn('relative border p-5', CLIP, m.mode === 'blitz' ? 'border-amber-400/50 bg-amber-400/5' : 'border-red-400/40 bg-red-400/5')}>
                       <span className="pointer-events-none absolute left-2 top-2 h-3 w-3 border-l-2 border-t-2 border-red-400/60" />
@@ -1896,10 +1897,13 @@ export default function War() {
                       </p>
                       <p className="mt-1 text-[10px] text-slate-500">۱) درصد تعهد ۲) سناریوی حمله و دفاع ۳) داوری ستاد کل. (اول با شبیه‌ساز تست کن!)</p>
                       <div className="mt-3 flex flex-wrap items-center gap-2">
-                        {!submitted && (
+                        {!submitted && !expired && (
                           <button onClick={() => setPlan({ id: m.id, side, mode: m.mode, deadline: m.scheduled_at })} className={cn('bg-gradient-to-r from-amber-400 to-red-500 px-5 py-2.5 font-display text-[10px] font-black uppercase tracking-[0.2em] text-slate-950', CLIP_SM)}>
                             📜 ثبت برنامه نبرد
                           </button>
+                        )}
+                        {!submitted && expired && (
+                          <span className={cn('border border-red-400/40 bg-red-400/10 px-3 py-1.5 text-[10px] font-black text-red-300', CLIP_SM)}>⏱ زمان ثبت سناریو گذشته است</span>
                         )}
                         {submitted && <span className={cn('border border-emerald-400/40 bg-emerald-400/10 px-3 py-1.5 text-[10px] font-bold text-emerald-300', CLIP_SM)}>✅ برنامه ثبت شد</span>}
                         <button onClick={() => forfeit(m.id)} disabled={busy === 'ff' + m.id} className={cn('border border-red-400/40 bg-red-400/10 px-4 py-2 text-[10px] font-bold text-red-300 transition hover:bg-red-400/20', CLIP_SM)}>
@@ -2015,6 +2019,7 @@ export default function War() {
                             {tms.filter((m) => m.round === r).map((m) => {
                               const side = mySide(m);
                               const submitted = side === 'att' ? m.att_sub : side === 'def' ? m.def_sub : false;
+                              const expired = m.scheduled_at && new Date(m.scheduled_at).getTime() <= now;
                               return (
                                 <div key={m.id} className={cn('border p-4', CLIP_SM, m.status === 'finished' ? 'border-white/10 bg-white/5' : 'border-red-400/40 bg-red-400/5')}>
                                   <p className="flex items-center justify-between text-xs font-bold text-white">
@@ -2025,8 +2030,11 @@ export default function War() {
                                       <span className="font-display text-[10px] tabular-nums text-amber-300">⏱ {countdown(m.scheduled_at)}</span>
                                     )}
                                   </p>
-                                  {m.status !== 'finished' && side && !submitted && (
+                                  {m.status !== 'finished' && side && !submitted && !expired && (
                                     <button onClick={() => setPlan({ id: m.id, side, mode: m.mode, deadline: m.scheduled_at })} className={cn('mt-2 bg-gradient-to-r from-amber-400 to-red-500 px-4 py-1.5 text-[9px] font-black uppercase text-slate-950', CLIP_SM)}>📜 ثبت برنامه</button>
+                                  )}
+                                  {m.status !== 'finished' && side && !submitted && expired && (
+                                    <p className="mt-2 text-[9px] font-black text-red-300">⏱ مهلت ثبت سناریو گذشته است</p>
                                   )}
                                   {m.status !== 'finished' && side && submitted && <p className="mt-2 text-[9px] text-emerald-300">✅ برنامه تو ثبت شد</p>}
                                   {m.status === 'finished' && m.winner_country && <p className="mt-1 text-[9px] text-emerald-300">برنده: {nameOf(m.winner_country)}</p>}
@@ -2430,6 +2438,9 @@ export default function War() {
                                 ثبت برنامهٔ نبرد
                               </button>
                             )}
+                            {side && !submitted && started && (
+                              <span className="text-[9px] font-black text-red-300">⏱ مهلت ثبت سناریو گذشته است</span>
+                            )}
                             {side && !m.att_sub && !m.def_sub && m.attacker_country === country?.id && (
                               <button onClick={() => forfeit(m.id)} disabled={busy === 'ff' + m.id} className={cn('border border-red-400/40 bg-red-400/10 px-3 py-1 text-[9px] font-bold text-red-300 disabled:opacity-40', CLIP_SM)}>
                                 🏳️ انصراف
@@ -2598,6 +2609,12 @@ export default function War() {
                   <p className="mb-3 rounded-md border border-amber-400/30 bg-amber-400/10 p-2 text-center text-[10px] font-black text-amber-300">⏱ مهلت ثبت سناریو: {countdown(plan.deadline)}</p>
                 )
               )}
+              {plan.deadline && new Date(plan.deadline).getTime() <= now && (
+                <div className="mb-3 border-2 border-red-500/70 bg-red-500/15 p-3 text-center">
+                  <p className="font-display text-xs font-black text-red-200">⏱ زمان این نبرد تمام شده — سناریو قابل ثبت نیست</p>
+                  <p className="mt-1 text-[9px] leading-5 text-red-200/80">مهلت ثبت طرح (۳۰ دقیقه پس از شروع نبرد) به پایان رسیده است. نتیجهٔ نبرد به‌صورت خودکار توسط سامانه مشخص می‌شود.</p>
+                </div>
+              )}
 
               {/* 🗺️ ورود به میز طراحی سناریو روی نقشهٔ کشور (نشانه/محدوده/تخصیص موجودی/AI) */}
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-400/25 bg-amber-400/[0.05] px-3 py-2">
@@ -2635,6 +2652,8 @@ export default function War() {
                 flash={flash}
                 onFinal={submitPlan}
                 busy={busy === 'plan'}
+                deadline={plan.deadline}
+                now={now}
               />
 
               <label className="mb-1 block text-[10px] font-bold text-amber-300">درصد تجهیزات متعهدشده: {toFa(commit)}٪</label>
@@ -2647,8 +2666,12 @@ export default function War() {
                   <label className="mb-1 mt-3 block text-[10px] font-bold text-cyan-300">سناریوی دفاع *</label>
                   <textarea value={defText} onChange={(e) => setDefText(e.target.value)} rows={5} placeholder={'۱) پدافند لایه‌ای\n۲) کمین زرهی در دره\n۳) ضدحمله شبانه...'} className="w-full resize-none rounded-md border border-white/10 bg-black/40 px-3 py-2.5 text-sm leading-6 text-white outline-none focus:border-cyan-400/50" />
                   <p className="mt-2 rounded-md border border-amber-400/20 bg-amber-400/5 p-2 text-[9px] leading-4 text-amber-200/80">اولویت: سناریو (۵۰٪) {'>'} منابع (۴۰٪) {'>'} شانس (۱۰٪)</p>
-                  <button onClick={submitPlan} disabled={busy === 'plan'} className={cn('mt-4 w-full bg-gradient-to-r from-red-500 to-amber-500 py-3 font-display text-xs font-black uppercase tracking-[0.25em] text-slate-950 disabled:opacity-50', CLIP_SM)}>
-                    {busy === 'plan' ? '⏳ ...' : '🚀 ارسال برنامه به فرماندهی'}
+                  <button
+                    onClick={submitPlan}
+                    disabled={busy === 'plan' || (plan.deadline && new Date(plan.deadline).getTime() <= now)}
+                    className={cn('mt-4 w-full bg-gradient-to-r from-red-500 to-amber-500 py-3 font-display text-xs font-black uppercase tracking-[0.25em] text-slate-950 disabled:opacity-50', CLIP_SM)}
+                  >
+                    {busy === 'plan' ? '⏳ ...' : (plan.deadline && new Date(plan.deadline).getTime() <= now) ? '⏱ مهلت ثبت به پایان رسیده' : '🚀 ارسال برنامه به فرماندهی'}
                   </button>
                 </>
               )}

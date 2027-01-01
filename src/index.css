@@ -1114,3 +1114,7 @@ footer {
   .nxcd-dot { animation: none !important; }
 }
 
+
+/* ── نوار انیمیشنی اعلان بسیار فوری ── */
+@keyframes nxUrgentBar { from { background-position: 0% 0; } to { background-position: 200% 0; } }
+

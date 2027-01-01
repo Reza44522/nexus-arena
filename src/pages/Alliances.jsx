@@ -4,6 +4,7 @@ import { Shield, Users, Crown, Plus, LogOut, Trash2, Package, X, UserX, HeartHan
 import { supabase } from '../lib/supabase';
 import { notifyEvent } from '../lib/notify';
 import { useAuth } from '../context/AuthContext';
+import TransferCenter from '../components/TransferCenter';
 import { RESOURCES, fmtNum, toFa } from '../data/countries';
 import { cn } from '../utils/cn';
 
@@ -507,6 +508,13 @@ export default function Alliances() {
                 </div>
               </div>
             </div>
+          </div>
+        )}
+
+        {/* مرکز انتقال منابع و تجهیزات (کارمزد/کول‌داون/رسید گرافیکی/فید همگانی) */}
+        {user && (
+          <div className="mt-12">
+            <TransferCenter onChanged={load} />
           </div>
         )}
 

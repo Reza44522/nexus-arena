@@ -37,6 +37,14 @@ function signed(n) {
   return v > 0 ? `+${fmtNum(v)}` : `−${fmtNum(Math.abs(v))}`;
 }
 
+function parseDelta(raw) {
+  if (!raw) return {};
+  if (typeof raw === 'string') {
+    try { const v = JSON.parse(raw); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; } catch { return {}; }
+  }
+  return typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+}
+
 function dateFaShort(iso) {
   if (!iso) return '';
   try { return new Date(iso).toLocaleDateString('fa-IR'); } catch { return ''; }
@@ -231,14 +239,72 @@ export default function PlanEffectsCard({ country, refreshKey = 0, className, co
                 <div className="mt-2 space-y-1.5">
                   <p className="text-[9px] font-black text-red-200">📉 اثرهای اعمال‌شدهٔ سرور (یک‌بار و idempotent با دفتر یکتا):</p>
                   <div className="flex flex-wrap gap-1.5">
-                    {losses.slice(0, compact ? 8 : 14).map((l) => (
-                      <span
-                        key={`${l.item_kind}:${l.item_key}:${l.side}`}
-                        className="rounded-md border border-red-400/25 bg-red-400/[0.07] px-2 py-0.5 text-[9px] font-bold text-red-200"
-                      >
-                        {l.item_kind === 'military' ? '🎖️' : '📦'} {l.item_name || l.item_key}: {signed(-Math.abs(Number(l.amount) || 0))}
-                      </span>
-                    ))}
+                    {losses.slice(0, compact ? 8 : 14).map((l) => {
+                      const d = parseDelta(l.delta);
+                      const isMil = l.item_kind === 'military';
+                      const before = d.before != null && Number.isFinite(Number(d.before)) ? Number(d.before) : null;
+                      const after = d.after != null && Number.isFinite(Number(d.after))
+                        ? Number(d.after)
+                        : (before != null ? Math.max(0, before - (Number(l.amount) || 0)) : null);
+                      const destroyedQty = d.destroyed_qty != null && Number.isFinite(Number(d.destroyed_qty))
+                        ? Number(d.destroyed_qty)
+                        : (Number(l.amount) || 0);
+                      const wiped = d.wiped_out === true || (after != null && after <= 0);
+                      const healthPct = d.health_pct != null && Number.isFinite(Number(d.health_pct))
+                        ? Math.max(0, Math.min(100, Number(d.health_pct)))
+                        : (before != null && before > 0 && after != null ? Math.round(100 * after / before) : null);
+                      const lossPct = d.loss_pct != null && Number.isFinite(Number(d.loss_pct)) ? Number(d.loss_pct) : null;
+                      return (
+                        <div
+                          key={`${l.item_kind}:${l.item_key}:${l.side}`}
+                          className={cn(
+                            'min-w-[190px] flex-1 rounded-md border px-2.5 py-1.5 sm:min-w-[220px]',
+                            wiped ? 'border-red-500/60 bg-red-500/[0.14] shadow-[0_0_18px_rgba(239,68,68,0.18)]' : 'border-red-400/25 bg-red-400/[0.07]',
+                          )}
+                        >
+                          <div className="flex flex-wrap items-center gap-1.5 text-[9px] font-bold">
+                            <span className={cn(wiped ? 'text-red-50' : 'text-red-200')}>
+                              {`${isMil ? '🎖️' : '📦'} ${l.item_name || l.item_key}: `}
+                            </span>
+                            <span className="font-mono text-[10px] font-black text-red-200">−{fmtNum(destroyedQty)}</span>
+                            {lossPct != null && (
+                              <span className="rounded border border-white/10 bg-black/30 px-1.5 py-0.5 text-[8px] font-bold text-slate-300">
+                                {toFa(lossPct)}٪ خسارت
+                              </span>
+                            )}
+                            {wiped && (
+                              <span className="animate-pulse rounded border border-red-400/70 bg-red-500/30 px-1.5 py-0.5 text-[8px] font-black text-red-50">
+                                💥 کاملاً نابود شد
+                              </span>
+                            )}
+                          </div>
+                          {(before != null || after != null || (isMil && healthPct != null)) && (
+                            <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[8px] text-slate-400">
+                              {before != null && (
+                                <span>قبل: <b className="font-mono text-slate-200">{fmtNum(before)}</b></span>
+                              )}
+                              {before != null && after != null && <span className="text-slate-500">←</span>}
+                              {after != null && (
+                                <span>بعد: <b className={cn('font-mono font-black', after <= 0 ? 'text-red-300' : 'text-emerald-200')}>{fmtNum(after)}</b></span>
+                              )}
+                              {isMil && healthPct != null && (
+                                <span className="flex min-w-[130px] flex-1 items-center gap-1.5">
+                                  <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/10" dir="ltr">
+                                    <span
+                                      className={cn('block h-full rounded-full transition-all', healthPct <= 0 ? 'bg-red-500' : healthPct < 50 ? 'bg-amber-400' : 'bg-emerald-400')}
+                                      style={{ width: `${healthPct}%` }}
+                                    />
+                                  </span>
+                                  <span className={cn('font-mono font-black', healthPct <= 0 ? 'text-red-300' : healthPct < 50 ? 'text-amber-300' : 'text-emerald-300')}>
+                                    سلامت {toFa(Math.round(healthPct))}٪
+                                  </span>
+                                </span>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
                     {losses.length > (compact ? 8 : 14) && (
                       <span className="text-[9px] text-slate-500">و {toFa(losses.length - (compact ? 8 : 14))} قلم دیگر</span>
                     )}
@@ -272,7 +338,7 @@ export default function PlanEffectsCard({ country, refreshKey = 0, className, co
               )}
 
               <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[8px] text-slate-500">
-                <Swords size={9} /> قواعد اثر: برنده ۱۰٪ فرسایش، بازنده ۱۰۰٪ از دست دادن تخصیص‌ها، تساوی ۵۰٪ • رضایت: +۲ / −۳ / −۱ • بودجه: +۱۰۰ / −۱۵۰ / −۵۰
+                <Swords size={9} /> قواعد اثر: برنده ۱۰٪ فرسایش، بازنده ۱۰۰٪ از دست دادن تخصیص‌ها، تساوی ۵۰٪ • رضایت: +۲ / −۳ / −۱ • بودجه: +۱۰۰ / −۱۵۰ / −۵۰ • سلامت تجهیزات و نابودی کامل هر قلم در همان ردیف نمایش داده می‌شود
               </div>
             </div>
           );
