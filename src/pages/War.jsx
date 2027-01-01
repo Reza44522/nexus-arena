@@ -19,6 +19,13 @@ const CLIP = '[clip-path:polygon(0_0,calc(100%-22px)_0,100%_22px,100%_100%,22px_
 const CLIP_SM = '[clip-path:polygon(0_0,calc(100%-12px)_0,100%_12px,100%_100%,12px_100%,0_calc(100%-12px))]';
 const HAZARD = { background: 'repeating-linear-gradient(45deg, rgba(239,68,68,.14) 0 10px, transparent 10px 20px)' };
 const pad = (n) => String(n).padStart(2, '0');
+/* 🟢 پنجرهٔ آنلاین‌بودن بازیکن — هم‌راستا با PresenceHeartbeat (هر ۳۰ ثانیه) و پنل ادمین/دوست‌ها */
+const ONLINE_WINDOW_MS = 90000;
+const isProfileOnlineNow = (p, ts = Date.now()) => {
+  if (!p || p.deleted_at || p.status !== 'active' || !p.last_seen) return false;
+  const seen = new Date(p.last_seen).getTime();
+  return Number.isFinite(seen) && (ts - seen) < ONLINE_WINDOW_MS;
+};
 
 const MATCH_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -334,6 +341,7 @@ export default function War() {
   const [country, setCountry] = useState(null);
   const [wd, setWd] = useState(0);
   const [targets, setTargets] = useState([]);
+  const [onlineMap, setOnlineMap] = useState({});
   const [powerMap, setPowerMap] = useState({});
   const [milMap, setMilMap] = useState({});
   const [milCatalog, setMilCatalog] = useState(MILITARY_FALLBACK);
@@ -492,8 +500,23 @@ export default function War() {
     ]);
     if (seq !== loadSeqRef.current) return;
     setWd(prRes.data?.war_dollars ?? 0);
-    targetsRef.current = tgRes.data || [];
-    setTargets(tgRes.data || []);
+    const tgRows = tgRes.data || [];
+    targetsRef.current = tgRows;
+    setTargets(tgRows);
+    // 🟢 وضعیت آنلاین مالک هر کشور هدف (برای قفل کردن نبرد تن‌به‌تن با بازیکنان آفلاین)
+    const ownerIds = [...new Set(tgRows.map((t) => t.user_id).filter(Boolean))];
+    if (ownerIds.length) {
+      try {
+        const { data: profRows } = await supabase
+          .from('profiles')
+          .select('id, status, last_seen, deleted_at')
+          .in('id', ownerIds);
+        if (seq !== loadSeqRef.current) return;
+        setOnlineMap(Object.fromEntries((profRows || []).map((r) => [r.id, r])));
+      } catch { /* وضعیت آنلاین اختیاری است */ }
+    } else {
+      setOnlineMap({});
+    }
     const ms = mRes.data || [];
     setMatches(ms);
     announceFinishedMatches(finRes?.data || []);
@@ -606,6 +629,13 @@ export default function War() {
         pushLog('🥶 یک تحریم جدید در جهان ثبت شد'); 
         load(); 
       })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, (p) => {
+        const row = p.new;
+        if (!row?.id) return;
+        setOnlineMap((prev) => (prev && Object.prototype.hasOwnProperty.call(prev, row.id)
+          ? { ...prev, [row.id]: { ...prev[row.id], ...row } }
+          : prev));
+      })
       .subscribe();
 
     return () => { 
@@ -691,6 +721,26 @@ export default function War() {
 }, [country, targets, openBlitzPlan]);
 
   useEffect(() => { matchesRef.current = matches; }, [matches]);
+
+  /* 🟢 تازه‌سازی دوره‌ای وضعیت آنلاین هدف‌ها (در کنار Realtime و تیک هر ثانیه) */
+  useEffect(() => {
+    if (!user?.id) return undefined;
+    const tick = async () => {
+      const ids = [...new Set((targetsRef.current || []).map((t) => t.user_id).filter(Boolean))];
+      if (!ids.length) return;
+      try {
+        const { data } = await supabase
+          .from('profiles')
+          .select('id, status, last_seen, deleted_at')
+          .in('id', ids);
+        if (Array.isArray(data)) {
+          setOnlineMap(Object.fromEntries(data.map((r) => [r.id, r])));
+        }
+      } catch { /* ignore */ }
+    };
+    const iv = setInterval(tick, 15000);
+    return () => clearInterval(iv);
+  }, [user?.id]);
 
   /* ⚡ حل خودکار نبردهای بلیتز بعد از ۹۰ ثانیه + توزیع غنایم
      اگر هر دو طرف سناریو فرستاده باشند، ابتدا داوری AI انجام می‌شود؛ فقط در صورت
@@ -935,11 +985,16 @@ export default function War() {
 
   const declareDuel = async () => {
     if (!target) return flash('❌ اول هدف را انتخاب کن');
+    // ⛔ نبرد تن‌به‌تن فقط با بازیکن آنلاین (سرور هم با تریگر همین را بررسی می‌کند)
+    const freshTarget = (targetsRef.current || []).find((x) => x.id === target.id) || target;
+    if (!isProfileOnlineNow(onlineMap[freshTarget.user_id], Date.now())) {
+      return flash('❌ حریف آفلاین است — نبرد تن‌به‌تن فقط با بازیکنان آنلاین ممکن است');
+    }
     setBusy('duel');
     const { data, error } = await supabase.rpc('war_declare_duel', { p_defender: target.id });
     setBusy(null);
-    if (error) return flash('❌ ' + error.message);
-    if (data && data.ok === false) return flash('❌ ' + data.error);
+    if (error) return flash('❌ ' + (error.message || 'اعلام جنگ ناموفق بود'));
+    if (data && data.ok === false) return flash('❌ ' + (data.error || 'اعلام جنگ ناموفق بود'));
     notifyWarStarted(data, { defender: target.id });
     pushLog('⚔️ اعلام جنگ به ' + target.name_fa + ' — آژیر سراسری فعال شد');
     flash('🚨 اعلام جنگ! آژیر سراسری پخش شد — نبرد به‌زودی');
@@ -1684,6 +1739,12 @@ export default function War() {
     .filter(Boolean)
     .sort((a, b) => new Date(b.match.finished_at || b.match.created_at || 0).getTime() - new Date(a.match.finished_at || a.match.created_at || 0).getTime());
 
+  /* 🟢 وضعیت آنلاین هدف‌های نبرد تن‌به‌تن (با تیک هر ثانیه‌ای now به‌روز می‌شود) */
+  const isTargetOnline = (t, ts = now) => isProfileOnlineNow(onlineMap[t?.user_id], ts);
+  const onlineTargetsCount = targets.filter((t) => isTargetOnline(t)).length;
+  const selectedTarget = target ? (targets.find((x) => x.id === target.id) || target) : null;
+  const selectedTargetOnline = selectedTarget ? isTargetOnline(selectedTarget) : false;
+
   const TABS = [
     { id: 'live', label: '🌐 نقشه زنده', icon: Globe },
     { id: 'hq', label: '🎖 ستاد فرماندهی', icon: LayoutDashboard },
@@ -1859,26 +1920,53 @@ export default function War() {
           <div className="grid gap-6 lg:grid-cols-4">
             <div className={cn('border border-white/10 bg-[#0a0c08]/85 p-5 backdrop-blur-xl lg:col-span-1', CLIP)}>
               <p className="mb-3 font-display text-[10px] uppercase tracking-[0.3em] text-red-400">🎯 انتخاب هدف</p>
+              {targets.length > 0 && (
+                <p className="mb-2 flex items-center justify-between gap-2 text-[9px] text-slate-400">
+                  <span className="inline-flex items-center gap-1"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" /> {toFa(onlineTargetsCount)} بازیکن آنلاین</span>
+                  <span>از {toFa(targets.length)} کشور</span>
+                </p>
+              )}
               <div className="chat-scroll max-h-72 space-y-1.5 overflow-y-auto">
                 {targets.length === 0 && <p className="py-6 text-center text-xs text-slate-600">کشور دیگری نیست!</p>}
-                {targets.map((t) => (
-                  <button key={t.id} onClick={() => setTarget(t)} className={cn('flex w-full items-center gap-2 border p-2.5 text-right transition', CLIP_SM, target?.id === t.id ? 'border-red-400/60 bg-red-400/15' : 'border-white/5 bg-white/5 hover:bg-white/10')}>
-                    <span className="text-xl">{t.flag}</span>
-                    <span className="flex-1 text-xs font-bold text-white">{t.name_fa || t.name_en}</span>
-                    <span className="text-[9px] text-amber-300">⚡ {fmtNum(powerMap[t.id] || 0)}</span>
-                    {target?.id === t.id && <Crosshair size={13} className="text-red-400" />}
-                  </button>
-                ))}
+                {targets.map((t) => {
+                  const online = isTargetOnline(t);
+                  return (
+                    <button
+                      key={t.id}
+                      onClick={() => { if (online) setTarget(t); }}
+                      disabled={!online}
+                      title={online ? 'آنلاین — قابل انتخاب برای نبرد تن‌به‌تن' : 'آفلاین — نبرد تن‌به‌تن فقط با بازیکنان آنلاین ممکن است'}
+                      className={cn('flex w-full items-center gap-2 border p-2.5 text-right transition', CLIP_SM, !online ? 'cursor-not-allowed border-white/5 bg-white/[0.02] opacity-50' : target?.id === t.id ? 'border-red-400/60 bg-red-400/15' : 'border-white/5 bg-white/5 hover:bg-white/10')}
+                    >
+                      <span className="text-xl">{t.flag}</span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-xs font-bold text-white">{t.name_fa || t.name_en}</span>
+                        <span className={cn('mt-0.5 inline-flex items-center gap-1 text-[8px] font-black', online ? 'text-emerald-300' : 'text-slate-500')}>
+                          <span className={cn('inline-block h-1.5 w-1.5 rounded-full', online ? 'animate-pulse bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.9)]' : 'bg-slate-600')} />
+                          {online ? 'آنلاین' : 'آفلاین'}
+                        </span>
+                      </span>
+                      <span className="text-[9px] text-amber-300">⚡ {fmtNum(powerMap[t.id] || 0)}</span>
+                      {target?.id === t.id && online && <Crosshair size={13} className="text-red-400" />}
+                    </button>
+                  );
+                })}
               </div>
-              <button onClick={declareDuel} disabled={busy === 'duel' || !target} className={cn('mt-4 flex w-full items-center justify-center gap-2 bg-gradient-to-r from-red-500 to-amber-500 py-3 font-display text-xs font-black uppercase tracking-[0.25em] text-slate-950 shadow-[0_0_26px_rgba(239,68,68,0.4)] disabled:opacity-40', CLIP_SM)}>
+              <button onClick={declareDuel} disabled={busy === 'duel' || !selectedTarget || !selectedTargetOnline} className={cn('mt-4 flex w-full items-center justify-center gap-2 bg-gradient-to-r from-red-500 to-amber-500 py-3 font-display text-xs font-black uppercase tracking-[0.25em] text-slate-950 shadow-[0_0_26px_rgba(239,68,68,0.4)] disabled:opacity-40', CLIP_SM)}>
                 <Swords size={15} /> اعلام جنگ
               </button>
-              {target && (
-                <button onClick={() => doSpy(target)} disabled={busy === 'spy' + target.id} className={cn('mt-2 flex w-full items-center justify-center gap-2 border border-purple-400/40 bg-purple-400/10 py-2.5 text-[10px] font-black text-purple-300 transition hover:bg-purple-400/20 disabled:opacity-40', CLIP_SM)}>
+              {selectedTarget && !selectedTargetOnline && (
+                <p className="mt-2 border border-red-400/30 bg-red-400/10 px-2 py-1.5 text-[9px] leading-4 text-red-300">⛔ این بازیکن آفلاین شد — نبرد تن‌به‌تن فقط با بازیکنان آنلاین ممکن است.</p>
+              )}
+              {!selectedTarget && (
+                <p className="mt-2 text-[9px] leading-4 text-slate-500">🟢 فقط کشورهای بازیکنان آنلاین برای اعلام جنگ قابل انتخاب هستند.</p>
+              )}
+              {selectedTarget && selectedTargetOnline && (
+                <button onClick={() => doSpy(selectedTarget)} disabled={busy === 'spy' + selectedTarget.id} className={cn('mt-2 flex w-full items-center justify-center gap-2 border border-purple-400/40 bg-purple-400/10 py-2.5 text-[10px] font-black text-purple-300 transition hover:bg-purple-400/20 disabled:opacity-40', CLIP_SM)}>
                   <Search size={13} /> 🕵️ عملیات جاسوسی (۵۰ WD)
                 </button>
               )}
-              <p className="mt-2 text-[9px] leading-4 text-slate-500">⚡ قدرت نظامی • 🕵️ جاسوسی = ذخایر + کابینه + تجهیزات حریف</p>
+              <p className="mt-2 text-[9px] leading-4 text-slate-500">⚡ قدرت نظامی • 🟢 فقط بازیکن آنلاین قابل جنگ • 🕵️ جاسوسی = ذخایر + کابینه + تجهیزات حریف</p>
             </div>
             <div className="space-y-4 lg:col-span-2">
               {myActive.filter((m) => m.mode === 'duel').length === 0 ? (
