@@ -78,14 +78,17 @@ function fmtWhen(iso) {
 }
 
 export default function UrgentAnnouncementOverlay() {
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
+  // 🛡 اعلان بسیار فوری برای خودِ ادمین نمایش داده نمی‌شود (فقط بازیکنان آن را می‌بینند)
+  const isAdmin = profile?.role === 'admin';
+  const profileReady = Boolean(profile);
   const [rows, setRows] = useState([]);
   const [now, setNow] = useState(() => Date.now());
   const aliveRef = useRef(true);
   const loadedOnceRef = useRef(false);
 
   const load = useCallback(async () => {
-    if (!user?.id) {
+    if (!user?.id || !profileReady || isAdmin) {
       if (aliveRef.current) setRows([]);
       return;
     }
@@ -101,7 +104,7 @@ export default function UrgentAnnouncementOverlay() {
       loadedOnceRef.current = true;
       setRows(Array.isArray(data) ? data : []);
     } catch { /* ignore */ }
-  }, [user?.id]);
+  }, [user?.id, profileReady, isAdmin]);
 
   useEffect(() => {
     aliveRef.current = true;
@@ -109,7 +112,7 @@ export default function UrgentAnnouncementOverlay() {
   }, []);
 
   useEffect(() => {
-    if (!user?.id) { setRows([]); return undefined; }
+    if (!user?.id || !profileReady || isAdmin) { setRows([]); return undefined; }
     load();
     // polling جایگزین در صورت غیرفعال بودن Realtime
     const poll = setInterval(load, 20000);
@@ -131,7 +134,7 @@ export default function UrgentAnnouncementOverlay() {
       document.removeEventListener('visibilitychange', onFocus);
       if (ch) { try { supabase.removeChannel(ch); } catch { /* ignore */ } }
     };
-  }, [user?.id, load]);
+  }, [user?.id, profileReady, isAdmin, load]);
 
   const active = useMemo(() => {
     return (rows || [])
@@ -151,6 +154,9 @@ export default function UrgentAnnouncementOverlay() {
 
   const top = active[0];
   const topLevel = LEVELS[top?.level] || LEVELS.critical;
+
+  // تا وقتی نقش کاربر مشخص نشده یا کاربر ادمین است، هیچ بنری (حتی لحظه‌ای) رندر نمی‌شود
+  if (!user?.id || !profileReady || isAdmin) return null;
 
   return (
     <div className="pointer-events-none fixed inset-x-0 bottom-0 z-[17000] flex select-none flex-col items-center justify-end" dir="rtl" aria-live="assertive">
