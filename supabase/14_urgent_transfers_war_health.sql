@@ -751,7 +751,7 @@ begin
     from public.resource_transfers
    where from_user = v_uid and status = 'completed';
   if v_last is not null and v_cooldown > 0 then
-    v_wait := ceil(extract(epoch from (v_last + (v_cooldown || ' seconds')::interval) - now())))::integer;
+    v_wait := ceil(extract(epoch from (v_last + (v_cooldown * interval '1 second') - now())))::integer;
     if v_wait > 0 then
       return jsonb_build_object(
         'ok', false, 'error', 'تا انتقال بعدی ' || v_wait || ' ثانیه صبر کن',
