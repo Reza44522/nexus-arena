@@ -137,7 +137,7 @@ export default function UrgentAnnouncementOverlay() {
     return (rows || [])
       .filter((r) => r && r.active !== false)
       .filter((r) => !r.expires_at || new Date(r.expires_at).getTime() > now)
-      .slice(0, 3);
+      .slice(0, 2);
   }, [rows, now]);
 
   const hasActive = active.length > 0;
@@ -153,7 +153,7 @@ export default function UrgentAnnouncementOverlay() {
   const topLevel = LEVELS[top?.level] || LEVELS.critical;
 
   return (
-    <div className="pointer-events-none fixed inset-0 z-[17000] flex flex-col items-center" dir="rtl" aria-live="assertive">
+    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-[17000] flex select-none flex-col items-center justify-end" dir="rtl" aria-live="assertive">
       {/* کادر هشدار سراسری (بدون بلوک کردن صفحه) */}
       <AnimatePresence>
         {hasActive && (
@@ -163,13 +163,14 @@ export default function UrgentAnnouncementOverlay() {
             animate={{ opacity: [0.55, 1, 0.55] }}
             exit={{ opacity: 0 }}
             transition={{ duration: 1.6, repeat: Infinity, ease: 'easeInOut' }}
-            className={cn('absolute inset-0 border-[3px]', topLevel.frame)}
+            className={cn('pointer-events-none absolute inset-0 border-[3px]', topLevel.frame)}
             style={{ boxShadow: 'inset 0 0 90px rgba(239,68,68,0.18)' }}
           />
         )}
       </AnimatePresence>
 
-      <div className="relative flex w-full max-w-3xl flex-col items-stretch gap-2 px-2 pt-2 sm:px-4 sm:pt-4">
+      {/* بنر پایین صفحه — منوی بالا را نمی‌پوشاند و هیچ کلیکی را هم نمی‌گیرد (pointer-events-none) */}
+      <div className="pointer-events-none relative flex w-full max-w-2xl flex-col items-stretch gap-2 px-2 pb-2 sm:px-4 sm:pb-3" style={{ paddingBottom: 'max(0.5rem, env(safe-area-inset-bottom))' }}>
         <AnimatePresence initial={false}>
           {active.map((a, idx) => {
             const lv = LEVELS[a.level] || LEVELS.critical;
@@ -179,15 +180,15 @@ export default function UrgentAnnouncementOverlay() {
               <motion.div
                 key={a.id}
                 layout
-                initial={{ opacity: 0, y: -40, scale: 0.96 }}
+                initial={{ opacity: 0, y: 40, scale: 0.96 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: -24, scale: 0.97 }}
+                exit={{ opacity: 0, y: 24, scale: 0.97 }}
                 transition={{ type: 'spring', stiffness: 260, damping: 24 }}
-                className="pointer-events-auto relative overflow-hidden rounded-xl"
+                className="pointer-events-none relative overflow-hidden rounded-xl"
               >
                 {/* نوار انیمیشنی بالای کارت */}
                 <div className={cn('h-1 w-full bg-gradient-to-r bg-[length:200%_100%] animate-[nxUrgentBar_2.2s_linear_infinite]', lv.bar)} />
-                <div className={cn('relative border-2 backdrop-blur-xl', lv.card, lv.glow)}>
+                <div className={cn('relative max-h-[38vh] overflow-hidden border-2 backdrop-blur-xl', lv.card, lv.glow)}>
                   {/* افکت اسکن خطی */}
                   <motion.div
                     aria-hidden
